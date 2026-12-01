@@ -22,6 +22,9 @@
       pairs_row               auc_row 에 쓴 (정답, 오답) 쌍 수
       e_pos_med, e_neg_med    묶음에서 정답 · 오답의 사건인기 e 중앙값
   result.json                     위 전체
+  <run>_<split>_by_age_k.csv      "최신이면서 클릭이 적은" 후보: 나이 ≤ a 시간 그리고 자기 클릭 ≤ k (a = 1 · 2 · 3 · 6 · 12 · 전체)
+      by_k 와 같은 열 + age_h. 갓 나와서 아직 클릭이 안 쌓인 기사만 골라 사건인기가 도움이 되는지 본다.
+      (나이 = 노출 시각 − 발행 시각, 시간)
 보는 법: auc_row (가장 직접적인 기준) 가 0.55 ~ 0.6 이상인 k 가 있으면 결합 실험(사건인기 × [자기 클릭 ≤ k])을 해 볼 만하다.
          0.5 근처면 자기 클릭이 적은 후보 안에서도 사건인기가 정답을 못 가려내므로 결합해도 오르지 않는다.
 """
@@ -35,9 +38,11 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from analyze_test import REPO  # noqa: E402
-from surge_fusion import count_window, load_click_log, load_split, paths, sorted_times_by  # noqa: E402
+from surge_fusion import count_window, load_click_log, load_split, paths, sorted_times_by, to_s  # noqa: E402
 
 KS = [0, 1, 2, 3, 5, 10, 20, 50]
+AGES = [1, 2, 3, 6, 12, None]          # None = 나이 조건 없음
+KS_AGE = [0, 2, 5, 10, 20, 50]
 BINS = [(0, 0), (1, 1), (2, 2), (3, 4), (5, 9), (10, 19), (20, 49), (50, 99), (100, 199), (200, 499), (500, 10 ** 9)]
 
 
@@ -66,6 +71,17 @@ def row_auc(e: np.ndarray, y: np.ndarray, low: np.ndarray) -> tuple:
     return (float((gt + 0.5 * eq) / n) if n else float("nan")), n
 
 
+def stats(e, n_ev, y, low):
+    pos = y == 1
+    lp, ln = low & pos, low & ~pos
+    ra, rn = row_auc(e, y, low)
+    return {"n_pos": int(lp.sum()), "n_neg": int(ln.sum()), "pos_share": float(lp.sum() / max(low.sum(), 1)),
+            "rows_pos_low": float(lp.reshape(-1, 5).any(1).mean()),
+            "auc_pool": auc(e[lp], e[ln]), "auc_pool_incl": auc(n_ev[lp], n_ev[ln]), "auc_row": ra, "pairs_row": rn,
+            "e_pos_med": float(np.median(e[lp])) if lp.any() else float("nan"),
+            "e_neg_med": float(np.median(e[ln])) if ln.any() else float("nan")}
+
+
 def new_out_dir(base: Path) -> Path:
     d, i = base, 2
     while d.exists():
@@ -92,6 +108,8 @@ def main():
     log("클릭 기록 읽는 중")
     clicks = load_click_log(raw)
     by_art = sorted_times_by(clicks.a.to_numpy(), clicks.t.to_numpy())
+    arts = pd.read_parquet(raw / "articles.parquet", columns=["article_id", "published_time"])
+    pub = dict(zip(arts.article_id.astype(np.int64), to_s(arts.published_time)))
 
     out = None
     result = {"window_hours": a.window_hours, "ks": KS, "runs": {}}
@@ -127,22 +145,18 @@ def main():
                              "정답 누적": float((n_own[pos] <= hi).mean()), "오답 누적": float((n_own[~pos] <= hi).mean())})
             q = lambda x: {f"p{k}": float(np.percentile(x, k)) for k in (10, 25, 50, 75, 90)}
 
-            byk = []
-            for k in KS:
-                low = n_own <= k
-                lp, ln = low & pos, low & ~pos
-                ra, rn = row_auc(e_other, y, low)
-                byk.append({"k": k, "n_pos": int(lp.sum()), "n_neg": int(ln.sum()),
-                            "pos_share": float(lp.sum() / max(low.sum(), 1)),
-                            "rows_pos_low": float(lp.reshape(-1, 5).any(1).mean()),
-                            "auc_pool": auc(e_other[lp], e_other[ln]), "auc_pool_incl": auc(n_ev[lp], n_ev[ln]),
-                            "auc_row": ra, "pairs_row": rn,
-                            "e_pos_med": float(np.median(e_other[lp])) if lp.any() else float("nan"),
-                            "e_neg_med": float(np.median(e_other[ln])) if ln.any() else float("nan")})
+            byk = [{"k": k, **stats(e_other, n_ev, y, n_own <= k)} for k in KS]
+            pt = np.array([pub.get(int(x), np.nan) for x in aid], dtype="float64")
+            age_h = np.nan_to_num(np.clip((t - pt) / 3600.0, 0, None), nan=1e9)
+            byak = [{"age_h": "전체" if a_ is None else a_, "k": k,
+                     **stats(e_other, n_ev, y, (n_own <= k) & (age_h <= (1e18 if a_ is None else a_)))}
+                    for a_ in AGES for k in KS_AGE]
             pd.DataFrame(dist).to_csv(out / f"{run}_{split}_click_dist.csv", index=False, encoding="utf-8-sig")
             pd.DataFrame(byk).to_csv(out / f"{run}_{split}_by_k.csv", index=False, encoding="utf-8-sig")
+            pd.DataFrame(byak).to_csv(out / f"{run}_{split}_by_age_k.csv", index=False, encoding="utf-8-sig")
             result["runs"][run][split] = {"rows": int(len(y) // 5), "own_clicks_pos": q(n_own[pos]), "own_clicks_neg": q(n_own[~pos]),
-                                          "dist": dist, "by_k": byk}
+                                          "dist": dist, "by_k": byk, "by_age_k": byak,
+                                          "age_pos": q(age_h[pos]), "age_neg": q(age_h[~pos])}
 
             log(f"\n===== {run.upper()} · {split} ({len(y) // 5:,}행, 창 {a.window_hours:g}시간) =====")
             log(f"자기 클릭 수 분위수 (p10 / p25 / p50 / p75 / p90)  정답 {[round(v) for v in q(n_own[pos]).values()]}"
@@ -154,6 +168,13 @@ def main():
             for r in byk:
                 log(f"{r['k']:>4} {r['n_pos']:>8,} {r['n_neg']:>8,} {r['pos_share']:9.2%} {r['rows_pos_low']:8.2%} "
                     f"{r['auc_pool']:8.3f} {r['auc_pool_incl']:7.3f} {r['auc_row']:8.3f} {r['pairs_row']:>8,} {r['e_pos_med']:10.0f} {r['e_neg_med']:10.0f}")
+            log(f"\n[최신 · 클릭 적은 후보] 나이 분위수 (p10 / p25 / p50 / p75 / p90, 시간)  정답 {[round(v, 1) for v in q(age_h[pos]).values()]}"
+                f"  오답 {[round(v, 1) for v in q(age_h[~pos]).values()]}")
+            log(f"{'나이≤':>6} {'k':>4} {'정답 수':>8} {'오답 수':>8} {'정답 비율':>9} {'영향 행':>8} {'AUC 행안':>8} {'쌍 수':>8} {'e 정답':>7} {'e 오답':>7}")
+            for r in byak:
+                a_ = r["age_h"]
+                log(f"{(str(a_) + 'h') if a_ != '전체' else '전체':>6} {r['k']:>4} {r['n_pos']:>8,} {r['n_neg']:>8,} {r['pos_share']:9.2%} "
+                    f"{r['rows_pos_low']:8.2%} {r['auc_row']:8.3f} {r['pairs_row']:>8,} {r['e_pos_med']:7.0f} {r['e_neg_med']:7.0f}")
 
     if out is None:
         sys.exit("돌린 실험이 없습니다 (입력 경로 확인)")
