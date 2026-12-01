@@ -478,17 +478,21 @@ legend(s, "Win24 legend", MARGIN + 52, 920, [("24h", "24시간 창"), ("12hH", "
 s = d.new("아이디어 1 · 2는 지난 미팅에서 제안한 것. 모든 항은 재학습 없이 학습된 Transformer 점수에 더한다.")
 d.frame(s, "02", CH["02"], "점수에 항을 하나씩 더해 본다",
         "SID를 안 쓰는 항(인기 · 나이)과 SID를 쓰는 항(SID · 사건인기 · 매칭)")
-parts = [("인기", "amber", "노출 직전 12시간 클릭 수 ln(1 + n)", "SID 안 씀 · 모든 사용자 같음"),
-         ("나이", "amber", "발행 후 지난 시간 ln(1 + 시간)", "SID 안 씀 · 모든 사용자 같음"),
-         ("SID (Transformer 점수)", "blue", "log P(c1) + log P(c2|c1) + log P(c3|c1,c2)", "SID 사용 · 사용자마다 다름"),
-         ("사건인기 (아이디어 1)", "purple", "같은 사건 (c1, c2) 기사들의 직전 12시간 클릭 수", "SID 사용 · 모든 사용자 같음"),
-         ("매칭 (아이디어 2)", "purple", "최근 클릭 50개 중 후보와 같은 사건의 비율 (없으면 같은 c1 × ν)",
-          "SID 사용 · 사용자마다 다름")]
-for i, (nm, kind, what, who) in enumerate(parts):
-    y = 292 + i * 92
-    chip(s, f"Part {i} chip", MARGIN, y + 14, nm, kind, h=48, size=22, w=330, align="l")
-    text(s, f"Part {i} what", MARGIN + 360, y + 4, 960, 34, what, "body", "charcoal", size=22, one_line=True)
-    text(s, f"Part {i} who", MARGIN + 360, y + 42, 960, 30, who, "footer", "steel", one_line=True)
+parts = [("[[λ]] ×", "인기", "amber", "노출 직전 12시간 클릭 수 n → ln(1 + n)", "SID 안 씀 · 모든 사용자 같음"),
+         ("[[μ]] ×", "나이", "amber", "발행 후 지난 시간 → ln(1 + 시간)", "SID 안 씀 · 모든 사용자 같음"),
+         ("1 ×", "SID 점수", "blue", "log P(c1) + [[a2]] · log P(c2|c1) + [[a3]] · log P(c3|c1,c2)  (7단계 전에는 a2 = a3 = 1)",
+          "SID 사용 · 사용자마다 다름"),
+         ("[[w]] ×", "사건인기 (아이디어 1)", "purple", "같은 사건 (c1, c2) 기사들의 직전 12시간 클릭 수 → ln(1 + ·)",
+          "SID 사용 · 모든 사용자 같음"),
+         ("[[c]] ×", "매칭 (아이디어 2)", "purple", "최근 클릭 50개를 사건별 비율표로 → 후보 사건의 비율 (없으면 [[ν]] × 같은 c1 비율)",
+          "SID 사용 · 사용자마다 다름 · 클릭마다 무게 exp(−지난 시간 / [[τ]])")]
+for i, (wt, nm, kind, what, who) in enumerate(parts):
+    y = 284 + i * 86
+    text(s, f"Part {i} weight", MARGIN, y + 10, 96, 48, wt, "body", "ink", anchor="m", align="r", size=24, weight=700,
+         one_line=True)
+    chip(s, f"Part {i} chip", MARGIN + 110, y + 10, nm, kind, h=48, size=22, w=300, align="l")
+    text(s, f"Part {i} what", MARGIN + 430, y, 900, 34, what, "body", "charcoal", size=21, one_line=True)
+    text(s, f"Part {i} who", MARGIN + 430, y + 38, 900, 30, who, "footer", "steel", one_line=True)
 sub(s, "Combo heading", MARGIN + 1340, 300, 388, "조합 이름 = 순서대로 더한 것", color="ink", size=24)
 for i, (k, v) in enumerate([("인기·나이", "SID 없음"), ("+SID", "인기·나이에 SID 점수"), ("+매칭", "+SID에 매칭"),
                             ("+레벨 = 최종", "+매칭에 레벨 가중치")]):
@@ -497,10 +501,19 @@ for i, (k, v) in enumerate([("인기·나이", "SID 없음"), ("+SID", "인기·
          one_line=True)
     if v:
         text(s, f"Combo {i} val", MARGIN + 1340, y + 36, 388, 30, v, "footer", "steel", one_line=True)
-takeaway(s, "Combo takeaway", MARGIN, 790, 1728,
-         "가중치 λ · μ · c · ν · τ는 validation Top-1로 고르고 test에는 한 번만 적용 (seed · H/R마다 따로)")
-text(s, "Combo note", MARGIN + 22, 850, 1700, 30, "점수 = Transformer + λ · 인기 + μ · 나이 + (아이디어 항 × 가중치) — Transformer는 다시 학습하지 않는다",
-     "caption", "steel", one_line=True)
+rect(s, "Formula box", MARGIN, 728, 1728, 196, fill="surface", radius=12)
+text(s, "Formula main", MARGIN + 28, 744, 1680, 44,
+     "후보 점수 = SID 점수 + [[λ]] · 인기 + [[μ]] · 나이 + [[w]] · 사건인기 + [[c]] · 매칭",
+     "heading-md", "ink", anchor="m", size=28, weight=700, one_line=True)
+text(s, "Formula match", MARGIN + 28, 800, 1680, 34,
+     "매칭 = Σ (클릭 무게 × [후보와 같은 사건]) ÷ Σ 클릭 무게,   클릭 무게 = exp(−그 클릭부터 지난 시간 / [[τ]])   · 같은 사건이 없으면 [[ν]] × (같은 c1 칸들의 비율 합)",
+     "body", "charcoal", size=20, one_line=True)
+text(s, "Formula rule", MARGIN + 28, 846, 1680, 34,
+     "파란 글자 = validation Top-1이 가장 높은 값으로 고른 가중치 (seed · H · R마다 따로, test는 한 번) · Transformer는 다시 학습하지 않는다",
+     "body", "steel", size=20, one_line=True)
+text(s, "Formula steps", MARGIN + 28, 884, 1680, 30,
+     "단계마다 켜는 항: 인기·나이 = λ · μ만 · +SID = SID 점수 추가 · +사건인기 = w 추가 · +매칭 = c · τ · ν 추가 · +레벨 = a2 · a3 조정",
+     "footer", "steel", one_line=True)
 
 # ════════ 6-1. 가중치 정하는 법 ════════
 s = d.new("surge_fusion.py · popularity_fusion.py. +SID: λ × μ = 130조합. +사건인기: λ × μ × w = 1,170조합. "
