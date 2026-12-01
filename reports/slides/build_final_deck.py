@@ -48,6 +48,7 @@ C24 = {"H": 44.93, "R": 44.76}           # A + 아이디어 2 (24시간 창)
 PAST_POP = {"V1": 42.94, "H": 42.93, "R": 42.97}      # 인기만 (24h)
 PAST_FUSED = {"V1": 43.66, "H": 44.24, "R": 44.22}    # 결합 + 나이 (24h)
 PAST_TIGER = {"V1": 16.69, "H": 17.30, "R": 17.77}    # 공개 TIGER, 공개 설정, seed 42
+AGE_ONLY = {"V1": 18.61, "H": 18.59, "R": 18.57}      # 나이만: 가장 최근에 발행된 후보 (모델 · 인기 없음)
 TIGER_AUC = {"H": 0.509, "R": 0.518, "V1": 0.511}
 OTHER = {"T": {"H": (0.5845, 0.5233, 0.6409), "R": (0.5850, 0.5228, 0.6405)},
          "A": {"H": (0.7433, 0.6621, 0.7469), "R": (0.7445, 0.6629, 0.7475)},
@@ -377,16 +378,18 @@ dotplot(s, "Past seeds", MARGIN, 340, 820,
 text(s, "Past seed note", MARGIN, 720, 820, 30, "○ seed별 값 · ● 평균", "footer", "steel", one_line=True)
 x0 = MARGIN + 900
 sub(s, "Past table heading", x0, 290, 828, "인기 결합 (24시간 창, 3-seed)", color="ink", size=24)
-table(s, "Past table", x0, 340, [348, 160, 160, 160], 64,
+table(s, "Past table", x0, 336, [348, 160, 160, 160], 52,
       [["방식", "V1", "H", "R"],
        ["모델만", f2(M["T"]["V1"]), f2(M["T"]["H"]), f2(M["T"]["R"])],
+       ["무작위", "20.00", "20.00", "20.00"],
+       ["나이만 (가장 최근 기사)", f2(AGE_ONLY["V1"]), f2(AGE_ONLY["H"]), f2(AGE_ONLY["R"])],
        ["인기만", f2(PAST_POP["V1"]), f2(PAST_POP["H"]), f2(PAST_POP["R"])],
        ["결합 + 나이 (나중에 더하기)", f2(PAST_FUSED["V1"]), f"**{f2(PAST_FUSED['H'])}**", f"**{f2(PAST_FUSED['R'])}**"],
        ["TIGER 공개 설정 (seed 42)", f2(PAST_TIGER["V1"]), f2(PAST_TIGER["H"]), f2(PAST_TIGER["R"])]],
-      highlight_rows=(3,), align=["l", "r", "r", "r"], bold_cols=(0,))
-bullets(s, "Past points", x0, 680, 828, 200,
-        ["인기 · 나이를 **학습에 넣으면** 나중에 더하기보다 낮음 → 사후 결합으로",
-         "test 정답의 **98%가 처음 보는 기사**",
+      highlight_rows=(5,), align=["l", "r", "r", "r"], bold_cols=(0,))
+bullets(s, "Past points", x0, 722, 828, 200,
+        ["**나이만은 무작위보다 낮고, 인기만은 43%** — 인기가 핵심",
+         "인기 · 나이를 **학습에 넣으면** 나중에 더하기보다 낮음 → 사후 결합으로",
          "제안: #1 사건 인기도 · #2 후보-관심 매칭 → 이 덱의 **사건인기 · 매칭**"],
         "body", gap=10)
 
@@ -754,6 +757,7 @@ d.frame(s, "08", CH["08"], "인기 · 나이와 더하면 순서는 그대로, �
         "test Top-1 (3-seed 평균, 인기도 창 12시간) · 파랑 = H, 보라 = R, 회색 = SID 안 쓰는 NRMS")
 hbars2(s, "All bars", MARGIN, 280, 1728,
        [("—", "모델 단독"),
+        ("나이만 (가장 최근 기사)", AGE_ONLY["H"], AGE_ONLY["R"], False),
         ("무작위 (후보 5개)", 20.00, 20.00, False),
         ("공개 TIGER (우리 설정)", M["TIGER"]["H"], M["TIGER"]["R"], False),
         ("오리지널 NRMS", M["NRMS"]["H"], None, False),
@@ -764,7 +768,7 @@ hbars2(s, "All bars", MARGIN, 280, 1728,
         ("+SID", M["A"]["H"], M["A"]["R"], False),
         ("+매칭", M["C"]["H"], M["C"]["R"], False),
         ("+레벨 = 최종", M["G"]["H"], M["G"]["R"], True)],
-       50, row_h=62, label_w=560, val_w=120, bar_h=20)
+       50, row_h=57, label_w=560, val_w=120, bar_h=19)
 
 # ════════ 18. 정리: 최종 표 ════════
 s = d.new("AUC · MRR · nDCG@5도 3-seed 평균. 인기 + 나이만의 다른 지표는 따로 계산하지 않았다. "
