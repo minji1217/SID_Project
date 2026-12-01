@@ -212,9 +212,9 @@ pre { background:#f3f4f7; border-radius:8px; padding:10px 12px; overflow-x:auto;
 <p>설정을 맞추면 공개 설정(17%대)보다 3%p 오르지만 무작위(20%) 근처다. 생성 학습은 best epoch 1에서 멈추고 이후 validation이 떨어졌다. 정답의 98%가 처음 보는 기사라 "다음에 누를 SID 생성"이 일반화되지 않는 것으로 본다.</p>
 
 <h2><span class="step">4단계</span>매칭 넓히기</h2>
-<dl class="qa"><dt>질문</dt><dd>매칭 가중치가 후보 끝 값(τ 168h, ν 0.3, c 16)에서 뽑혀서 후보를 넓혀야 하나? history를 전부 쓰면?</dd><dt>후보 추가</dt><dd>τ에 336 · 720 · ∞, ν에 0.5 · 0.75 · 1, c에 32 · 64 · 128 → τ 7 × ν 7 × c 12</dd><dt>history 비교</dt><dd>마지막 50개 vs 전체 history(평균 300개 이상), seed 42 · 24시간 창, 다른 조건 같음</dd><dt>결과</dt><dd>τ = ∞(모든 클릭 같은 무게)가 뽑힘 → 최근 클릭을 더 쳐줄 필요 없음. ν 0.2, c는 최종 조합에서 H 32 · R 16</dd></dl>
-<div class="tbl"><table><tr><th>history (seed 42, 24h)</th><th class=n>H test Top-1</th><th class=n>R</th></tr><tr><td>마지막 50개</td><td class=n>44.88</td><td class=n>기준</td></tr><tr><td>전체</td><td class=n>44.47 (−0.41)</td><td class=n>−0.40</td></tr></table></div>
-<p>전체 history는 validation에서도 낮았다. 오래된 클릭이 섞이면 지금 관심과 멀어진다 → 마지막 50개(Transformer 입력과 같은 범위)를 유지했다. MIND에는 클릭 시각이 없어 τ = ∞이면 두 데이터셋에 같은 정의를 쓸 수 있다.</p>
+<dl class="qa"><dt>질문</dt><dd>매칭 가중치가 후보 끝 값(τ 168h, ν 0.3, c 16)에서 뽑혀서 후보를 넓혀야 하나? history를 전부 쓰면?</dd><dt>후보 추가</dt><dd>τ에 336 · 720 · ∞, ν에 0.5 · 0.75 · 1, c에 32 · 64 · 128 → τ 7 × ν 7 × c 12</dd><dt>history 비교</dt><dd>마지막 50개 vs 전체 history(평균 300개 이상). 12시간 창 · seed 3개 · H · R, 가중치(λ · μ · τ · ν · c)는 다시 고름. 처음 24시간 창 · seed 42에서도 −0.41 · −0.40</dd><dt>결과</dt><dd>τ = ∞(모든 클릭 같은 무게)가 뽑힘 → 최근 클릭을 더 쳐줄 필요 없음. ν 0.2, c는 최종 조합에서 H 32 · R 16</dd></dl>
+<div class="tbl"><table><tr><th>매칭 history (12시간 창)</th><th class=n>H seed별</th><th class=n>H</th><th class=n>R seed별</th><th class=n>R</th></tr><tr class="hl"><td>마지막 50개 (최종)</td><td class=n>45.45 · 45.33 · 45.69</td><td class=n><b>45.49</b></td><td class=n>45.50 · 45.44 · 45.46</td><td class=n><b>45.47</b></td></tr><tr><td>전체 history</td><td class=n>45.23 · 45.12 · 45.41</td><td class=n>45.25 (-0.24)</td><td class=n>45.04 · 45.29 · 45.26</td><td class=n>45.20 (-0.27)</td></tr></table></div>
+<p>전체 history는 6번(seed 3 × H · R) 모두 낮았고 validation에서도 낮았다. 오래된 클릭이 섞이면 지금 관심과 멀어진다 → 마지막 50개(Transformer 입력과 같은 범위)를 유지했다. MIND에는 클릭 시각이 없어 τ = ∞이면 두 데이터셋에 같은 정의를 쓸 수 있다.</p>
 
 <h2><span class="step">5단계</span>개선 시도 (12시간 창)</h2>
 <dl class="qa"><dt>기준 조합</dt><dd>+매칭. 거기서 고른 λ · μ · τ · ν · c는 그대로 두고 새 항의 비율만 고름</dd><dt>사건인기 ①</dt><dd>자기 클릭 뺀 사건인기를 더함. w 후보 0 ~ 16 (11개)</dd><dt>사건인기 × 매칭</dt><dd>사건인기 × 매칭 값을 더함 ("이 사람이 좋아하는 사건 중 지금 뜨는 것"). w 후보 11개</dd><dt>history 분할</dt><dd>매칭을 최근 50개용(c1)과 그 이전 history용(c2) 두 항으로. λ · μ 고정, τ · ν · c1 · c2를 다시 고름</dd><dt>기준</dt><dd>validation Top-1</dd></dl>
@@ -252,6 +252,7 @@ pre { background:#f3f4f7; border-radius:8px; padding:10px 12px; overflow-x:auto;
 <tr><td>+매칭</td><td class="n">45.45 · 45.33 · 45.69</td><td class="n"><b>45.49</b></td><td class="n">45.50 · 45.44 · 45.46</td><td class="n"><b>45.47</b></td></tr>
 <tr><td>+매칭 +사건인기 × 매칭</td><td class="n">45.35 · 45.30 · 45.68</td><td class="n"><b>45.44</b></td><td class="n">45.48 · 45.41 · 45.38</td><td class="n"><b>45.42</b></td></tr>
 <tr><td>+매칭 history 분할</td><td class="n">45.45 · 45.40 · 45.68</td><td class="n"><b>45.51</b></td><td class="n">45.55 · 45.41 · 45.49</td><td class="n"><b>45.48</b></td></tr>
+<tr><td>+매칭, 전체 history</td><td class="n">45.23 · 45.12 · 45.41</td><td class="n"><b>45.25</b></td><td class="n">45.04 · 45.29 · 45.26</td><td class="n"><b>45.20</b></td></tr>
 <tr><td>+레벨 (매칭 없이)</td><td class="n">45.37 · 45.36 · 45.47</td><td class="n"><b>45.40</b></td><td class="n">45.45 · 45.54 · 45.64</td><td class="n"><b>45.54</b></td></tr>
 <tr><td>+레벨 = 최종</td><td class="n">45.76 · 45.60 · 45.76</td><td class="n"><b>45.71</b></td><td class="n">45.61 · 45.96 · 45.96</td><td class="n"><b>45.84</b></td></tr>
 <tr><td>공개 TIGER (우리 설정)</td><td class="n">20.09 · 20.09 · 20.39</td><td class="n"><b>20.19</b></td><td class="n">21.13 · 20.41 · 20.35</td><td class="n"><b>20.63</b></td></tr>
