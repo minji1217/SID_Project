@@ -350,7 +350,7 @@ for i, (no, name, what, res, task, pg) in enumerate(flow):
          anchor="m", align="r", weight=700, size=24, one_line=True)
 
 # ════════ 3. 요약 ════════
-s = d.new("최종 = 인기·나이 → +SID → +매칭 → +레벨: 인기(12h) + 나이 + 레벨 가중치 Transformer 점수 + 매칭(아이디어 2). 가중치는 모두 validation 앞 절반에서 골랐다.")
+s = d.new("최종 = 인기·나이 → +SID → +매칭 → +레벨: 인기(12h) + 나이 + 레벨 가중치 Transformer 점수 + 매칭(아이디어 2). 가중치는 모두 validation에서 골랐다.")
 d.frame(s, "★", "요약", "지난 미팅 44.2% → 지금 45.7 ~ 45.8%",
         "SID는 인기 · 나이 위에 +1.8 ~ 1.9%p를 보태고, 같은 자리에서 오리지널 NRMS는 +0.13%p")
 stat(s, "Stat final", MARGIN, 320, 520, f"{M['G']['H']:.2f} · {M['G']['R']:.2f}%", "최종 test Top-1 (H · R)",
@@ -393,7 +393,7 @@ bullets(s, "Past points", x0, 680, 828, 200,
 # ════════ 5. 과제와 데이터 ════════
 s = d.new("과제 ①~④는 교수님 11/26 지시. NRMS는 교수님 답변대로 우리 데이터 · 지표, 공개 기본 설정에서 출발한 그리드.")
 d.frame(s, "00", CH["00"], "미팅에서 받은 과제 ①~④",
-        "모두 같은 1pos4neg 행 · 같은 지표(동점은 기대값) · 가중치는 validation 앞 절반에서")
+        "모두 같은 1pos4neg 행 · 같은 지표(동점은 기대값) · 가중치는 validation에서")
 table(s, "Task table", MARGIN, 290, [560, 800, 368], 74,
       [["과제", "한 것", "test Top-1"],
        ["① 오리지널 NRMS", "Microsoft Recommenders 공개 코드 · 덴마크어 fastText", f"{f2(M['NRMS']['H'])} (H 행)"],
@@ -405,7 +405,7 @@ table(s, "Task table", MARGIN, 290, [560, 800, 368], 74,
 sub(s, "Timeline heading", MARGIN, 690, 900, "데이터 기간 (EB-NeRD small)", color="ink", size=24)
 TW = 1728 / 14.0
 segs = [("train 7일", "05-18 07:00 – 05-25 07:00", 7.0, "green", "Transformer · RQ-VAE 학습"),
-        ("validation 앞 절반 3.6일", "– 05-28 21:21 · 122,560행", 3.6, "blue", "best epoch · 가중치 고르기"),
+        ("validation 3.6일", "– 05-28 21:21 · 122,560행", 3.6, "blue", "best epoch · 가중치 고르기"),
         ("test 3.4일", "– 06-01 07:00 · 122,680행", 3.4, "amber", "한 번만 평가")]
 x = MARGIN
 for i, (lab, rng, days, kind, use) in enumerate(segs):
@@ -416,6 +416,8 @@ for i, (lab, rng, days, kind, use) in enumerate(segs):
     text(s, f"Timeline {i} range", x + 4, 818, wd - 10, 30, rng, "footer", "steel", one_line=True)
     text(s, f"Timeline {i} use", x + 4, 852, wd - 10, 30, use, "footer", "charcoal", weight=600, one_line=True)
     x += wd
+text(s, "Timeline split note", MARGIN, 900, 1728, 30,
+     "validation · test = EB-NeRD 원래 validation 주간을 노출 시간순으로 반 나눈 앞 · 뒤", "footer", "steel", one_line=True)
 
 # ════════ 10. 4단계: 클릭 수명 ════════
 s = d.new("기사 클릭 수명 = 데이터 기간(05-18 ~ 06-01) 안에 발행돼 발행 후 72시간이 데이터 안에 다 들어 있고 클릭이 20개 이상인 기사 1,180개. train · validation behaviors의 모든 클릭으로 셈. 평생 클릭 = 발행 후 72시간 클릭. 51% · 91% = 1,180개 기사의 72시간 클릭을 모두 합쳤을 때 발행 후 3 · 12시간 안에 있는 비율. 반감기 = 기사마다 72시간 클릭의 절반을 받기까지 걸린 시간의 중앙값. 3.2시간 · 0.9분 · 98%는 test 정답 기사로 센 값.")
@@ -441,7 +443,7 @@ text(s, "Share axis 48", BX + BW - 200, 790, 200, 28, "48시간", "footer", "mut
 takeaway(s, "Life takeaway", MARGIN, 860, 1728, "24시간 창은 후보 중 오래된 기사가 예전에 받은 클릭까지 세서 그 기사를 위로 올린다 → 창 길이를 바꿔 비교")
 
 # ════════ 11. 4단계: 창 비교 ════════
-s = d.new("+SID 조합(인기 + 나이 + Transformer 점수)에서 인기도 창만 바꿨다. 창은 validation 앞 절반으로 골랐고, H · R 모두 12시간에서 가장 높았다. test도 같은 모양.")
+s = d.new("+SID 조합(인기 + 나이 + Transformer 점수)에서 인기도 창만 바꿨다. 창은 validation으로 골랐고, H · R 모두 12시간에서 가장 높았다. test도 같은 모양.")
 d.frame(s, "01", CH["01"], "인기도는 직전 12시간 클릭이 가장 잘 맞는다 (H · R 모두)",
         "+SID 조합(인기·나이 + SID)의 Top-1 (%) · 인기도를 세는 창만 바꿈 (3-seed) · 창은 validation으로 골랐다")
 for k, (r, vk, tk, vv, tv) in enumerate([("H", "val", "test", WIN_VAL, WIN_TEST),
@@ -493,7 +495,7 @@ for i, (k, v) in enumerate([("인기·나이", "SID 없음"), ("+SID", "인기·
     if v:
         text(s, f"Combo {i} val", MARGIN + 1340, y + 36, 388, 30, v, "footer", "steel", one_line=True)
 takeaway(s, "Combo takeaway", MARGIN, 790, 1728,
-         "가중치 λ · μ · c · ν · τ는 validation 앞 절반 Top-1로 고르고 test에는 한 번만 적용 (seed · H/R마다 따로)")
+         "가중치 λ · μ · c · ν · τ는 validation Top-1로 고르고 test에는 한 번만 적용 (seed · H/R마다 따로)")
 text(s, "Combo note", MARGIN + 22, 850, 1700, 30, "점수 = Transformer + λ · 인기 + μ · 나이 + (아이디어 항 × 가중치) — Transformer는 다시 학습하지 않는다",
      "caption", "steel", one_line=True)
 
@@ -517,7 +519,7 @@ text(s, "Weight grid note", MARGIN, 870, 1160, 30, "고른 값 = 최종 조합�
      one_line=True)
 x0 = MARGIN + 1240
 sub(s, "Weight how heading", x0, 290, 488, "고르는 순서", color="ink", size=24)
-for i, (t, desc) in enumerate([("모든 조합 계산", "후보 값 조합마다\nvalidation 앞 절반 Top-1"),
+for i, (t, desc) in enumerate([("모든 조합 계산", "후보 값 조합마다\nvalidation Top-1"),
                                ("가장 높은 조합", "동점이면 0에 가까운 값"),
                                ("test에 한 번", "seed마다 · H · R마다 따로")]):
     y = 346 + i * 150
@@ -581,7 +583,7 @@ takeaway(s, "Why takeaway", MARGIN, 800, 1728,
 # ════════ 7-2. 매칭 계산 ════════
 s = d.new("매칭 = 행마다 그 사용자의 최근 클릭 50개(Transformer 입력과 같은 history)를 사건 (c1, c2)으로 묶은 비율표에서 후보 사건의 비율. "
           "클릭마다 무게 w = exp(−Δt/τ), 고른 τ = ∞라 모든 클릭 같은 무게. 후보 사건이 표에 없으면 같은 c1 칸들의 합 × ν (ν = 0.2), 그것도 없으면 0. "
-          "점수 = (+SID까지의 점수) + c × 매칭, c = H 32 · R 16. 가중치는 모두 validation 앞 절반에서 격자로 골랐다. 표의 비율은 설명용 숫자.")
+          "점수 = (+SID까지의 점수) + c × 매칭, c = H 32 · R 16. 가중치는 모두 validation에서 격자로 골랐다. 표의 비율은 설명용 숫자.")
 d.frame(s, "02", CH["02"], "매칭: 이 사용자가 읽던 사건인가",
         "사용자의 최근 클릭 50개를 사건 (c1, c2)으로 묶고, 후보 기사의 사건이 그 안에서 차지하는 비율을 점수에 더한다")
 steps_m = [("최근 클릭 50개를 사건으로 묶기", "사건 (c1, c2)별 비율표 · 모든 클릭 같은 무게 (τ = ∞)"),
@@ -721,7 +723,7 @@ bullets(s, "NRMS points", x0, 680, 648, 260,
         "body", gap=12)
 
 # ════════ 16. 7단계: 레벨 가중치 ════════
-s = d.new("a2 · a3는 validation 앞 절반에서 다른 가중치와 함께 골랐다. L1 + L2 + L3 = 원래 Transformer 점수인지 확인했다.")
+s = d.new("a2 · a3는 validation에서 다른 가중치와 함께 골랐다. L1 + L2 + L3 = 원래 Transformer 점수인지 확인했다.")
 d.frame(s, "07", CH["07"], "c3를 거의 빼면 더 오른다",
         "Transformer 점수 = log P(c1) + a2 · log P(c2|c1) + a3 · log P(c3|c1,c2) (원래 a2 = a3 = 1)")
 vbars(s, "Level chart", MARGIN, 330, 1100, 540, ["+SID", "+레벨\n(매칭 없이)", "+매칭", "+레벨\n= 최종"],
@@ -876,7 +878,7 @@ text(s, "Try note", MARGIN, 910, 1728, 32, "전체 history는 seed 42 · 24시�
 # ════════ 23. 정리: 고른 가중치 ════════
 s = d.new("가중치는 seed별 · H/R별로 따로 골랐다. 값은 6번(seed 3 × H · R)의 범위.")
 d.frame(s, "08", CH["08"], "고른 가중치가 데이터에 대해 말해 주는 것",
-        "validation 앞 절반 Top-1이 가장 높은 값을 골랐다 (동점이면 작은 값)")
+        "validation Top-1이 가장 높은 값을 골랐다 (동점이면 작은 값)")
 table(s, "Weight table", MARGIN, 296, [330, 420, 978], 108,
       [["값", "뽑힌 값", "뜻"],
        ["인기도 창", "12시간", "기사는 발행 후 12시간에 평생 클릭의 91%를 받는다"],

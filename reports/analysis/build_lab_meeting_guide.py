@@ -79,7 +79,7 @@ FIG_TIME = """
 <rect x="654" y="40" width="196" height="54" rx="8" class="user"/>
 <text x="220" y="64" text-anchor="middle" class="lbl b">train · 7일</text>
 <text x="220" y="84" text-anchor="middle" class="sm m">05-18 07:00 – 05-25 07:00</text>
-<text x="542" y="64" text-anchor="middle" class="lbl b">validation 앞 절반 · 3.6일</text>
+<text x="542" y="64" text-anchor="middle" class="lbl b">validation · 3.6일</text>
 <text x="542" y="84" text-anchor="middle" class="sm m">– 05-28 21:21 · 122,560행</text>
 <text x="752" y="64" text-anchor="middle" class="lbl b">test · 3.4일</text>
 <text x="752" y="84" text-anchor="middle" class="sm m">– 06-01 07:00 · 122,680행</text>
@@ -133,7 +133,7 @@ FIG_PICK = """
 <text x="105" y="124" text-anchor="middle" class="sm m">조합 = 13 × 10</text>
 <line x1="204" y1="88" x2="236" y2="88" class="arr"/>
 <rect x="240" y="40" width="200" height="96" rx="10" class="shared"/>
-<text x="340" y="66" text-anchor="middle" class="lbl b">② validation 앞 절반</text>
+<text x="340" y="66" text-anchor="middle" class="lbl b">② validation</text>
 <text x="340" y="88" text-anchor="middle" class="sm m">조합마다 점수를 만들어</text>
 <text x="340" y="106" text-anchor="middle" class="sm m">Top-1 계산</text>
 <line x1="444" y1="88" x2="476" y2="88" class="arr"/>
@@ -192,7 +192,7 @@ body = f"""<main>
 <p class="sub">랩미팅 준비용 · 무엇을 어떤 데이터로, 어떤 후보 값으로, 어떤 기준으로 했는지 · 실험 H · R · test 숫자는 seed 42 · 123 · 2026 평균 · 2026-12-01</p>
 
 <div class="box1"><b>한 문단 요약</b><br>
-사용자에게 보인 기사 5개(정답 1 + 오답 4) 중 무엇을 누를지 맞히는 문제다. SID Transformer 점수에 <b>인기(직전 12시간 클릭) · 나이 · 매칭(이 사용자가 읽던 사건인가)</b>을 더하고, SID 점수의 c2 · c3 비율(레벨 가중치)을 조정했다. 더하는 비율은 모두 <b>validation 앞 절반</b>에서 후보 값을 다 넣어 보고 Top-1이 가장 높은 것으로 골랐고, <b>test에는 한 번만</b> 적용했다. 최종 test Top-1은 <b>H {f2(M['G']['H'])}% · R {f2(M['G']['R'])}%</b>, SID 없이 인기 · 나이만 쓰면 {f2(POPAGE['H'])}% · {f2(POPAGE['R'])}%이다.
+사용자에게 보인 기사 5개(정답 1 + 오답 4) 중 무엇을 누를지 맞히는 문제다. SID Transformer 점수에 <b>인기(직전 12시간 클릭) · 나이 · 매칭(이 사용자가 읽던 사건인가)</b>을 더하고, SID 점수의 c2 · c3 비율(레벨 가중치)을 조정했다. 더하는 비율은 모두 <b>validation</b>에서 후보 값을 다 넣어 보고 Top-1이 가장 높은 것으로 골랐고, <b>test에는 한 번만</b> 적용했다. 최종 test Top-1은 <b>H {f2(M['G']['H'])}% · R {f2(M['G']['R'])}%</b>, SID 없이 인기 · 나이만 쓰면 {f2(POPAGE['H'])}% · {f2(POPAGE['R'])}%이다.
 </div>
 
 <h2>0. 실험 흐름</h2>
@@ -212,7 +212,7 @@ body = f"""<main>
 
 <h3>1-1. 데이터 기간과 쓰는 곳</h3>
 <div class="fig">{FIG_TIME}
-<p class="cap"><b>그림 1.</b> train으로 학습하고, validation 앞 절반으로 고르고, test로 한 번 평가한다. validation 앞 절반 / test는 원래 validation 주간의 <b>노출(impression)</b>을 시간순으로 세워 앞 50% · 뒤 50%로 나눴다(같은 노출이 양쪽에 들어가지 않음). 행 수는 H 기준이고 R은 test 122,573행으로 약 0.1% 다르다(SID가 달라서 아래 오답 걸러내기에서 빠지는 행이 조금 다름).</p></div>
+<p class="cap"><b>그림 1.</b> train으로 학습하고, validation으로 고르고, test로 한 번 평가한다. validation / test는 원래 validation 주간의 <b>노출(impression)</b>을 시간순으로 세워 앞 50% · 뒤 50%로 나눴다(같은 노출이 양쪽에 들어가지 않음). 행 수는 H 기준이고 R은 test 122,573행으로 약 0.1% 다르다(SID가 달라서 아래 오답 걸러내기에서 빠지는 행이 조금 다름).</p></div>
 
 <h3>1-2. 행 하나 = 후보 5개 (1pos4neg)</h3>
 <div class="fig">{FIG_ROW}
@@ -260,7 +260,7 @@ body = f"""<main>
      ("모델", "여민 Transformer · 우리 V1 설정: history 50, d 256, head 8, 2층, d_ff 1024, dropout 0, SEP 없음, fp32"),
      ("손실", "후보 5개의 SID 점수에 softmax → 정답 자리 cross entropy (후보 중 고르기 학습)"),
      ("학습", "AdamW lr 5e-5, weight decay 0, batch 128, gradient clip 1.0, 최대 30 epoch"),
-     ("best epoch", "epoch마다 validation 앞 절반 Top-1 → 가장 높은 epoch의 가중치 저장, 5 epoch 동안 안 오르면 멈춤"),
+     ("best epoch", "epoch마다 validation Top-1 → 가장 높은 epoch의 가중치 저장, 5 epoch 동안 안 오르면 멈춤"),
      ("seed", "42 · 123 · 2026 (RQ-VAE · SID는 seed 42 하나, Transformer만 seed를 바꿈)"),
      ("test 단독", f"H {f2(M['T']['H'])} · R {f2(M['T']['R'])} · V1 {f2(M['T']['V1'])}% (AUC H {OTHER['T']['H'][0]:.4f} · R {OTHER['T']['R'][0]:.4f})")])}
 
@@ -280,7 +280,7 @@ body = f"""<main>
 {qa([("질문", "인기를 직전 몇 시간의 클릭으로 세야 하나? (지난 미팅은 24시간, 비교 없이 정한 값)"),
      ("조합", "+SID = SID 점수 + λ · 인기 + μ · 나이. 창만 바꾼다"),
      ("후보", "창 0.5 · 1 · 2 · 3 · 6 · 12 · 24 · 48 · 72시간. 창마다 λ (0 ~ 10, 13개) × μ (−5 ~ 1, 10개) = 130조합을 다시 고름"),
-     ("기준", "창마다 validation 앞 절반 Top-1 (seed 3개 평균으로 비교) → 가장 높은 창"),
+     ("기준", "창마다 validation Top-1 (seed 3개 평균으로 비교) → 가장 높은 창"),
      ("결과", "validation · test 모두 12시간이 최고 (H · R 둘 다)")])}
 <h3>실험 H</h3>{wintable("H")}
 <h3>실험 R</h3>{wintable("R")}
@@ -296,7 +296,7 @@ body = f"""<main>
 {qa([("질문", "인기 · 나이 위에 SID 점수, 사건인기(아이디어 1), 매칭(아이디어 2)을 더하면 얼마나 오르나"),
      ("조합", "인기·나이 → +SID → +사건인기 → +매칭 (+매칭은 +SID에 매칭만 더함)"),
      ("후보 · 기준", "인기·나이: λ × μ 130조합 · +SID: 같은 130조합(SID 점수 비율은 1로 고정) · "
-                    "+사건인기: λ × μ × w (0 ~ 4, 9개) = 1,170조합 · +매칭: λ 13 × μ 10 × τ 7 × ν 7 × c 12 = 76,440조합을 한꺼번에. 모두 validation 앞 절반 Top-1"),
+                    "+사건인기: λ × μ × w (0 ~ 4, 9개) = 1,170조합 · +매칭: λ 13 × μ 10 × τ 7 × ν 7 × c 12 = 76,440조합을 한꺼번에. 모두 validation Top-1"),
      ("데이터", "12시간 창. 매칭은 history 마지막 50개. history 기사의 클릭 시각은 history 파일과 behaviors에서 (사용자, 기사)마다 노출 직전의 가장 최근 시각으로 복원 (못 찾으면 무게 0, test에서 0%)")])}
 {tbl(["조합 (12시간 창)", "H seed별", "H", "R seed별", "R"], [
  ["인기·나이 (SID 없음, 과제 ④)", "—", f2(POPAGE['H']), "—", f2(POPAGE['R'])],
@@ -322,7 +322,7 @@ body = f"""<main>
      ("코드", "EdoardoBotta/RQ-VAE-Recommender @957d32b 모델 그대로 (수정 없음)"),
      ("설정", "공개: history 20, d 384, 4층, head 6, lr 1e-3, batch 640 → 우리(②): history 50, d 256, 2층, head 8, d_kv 32, dropout 0, lr 5e-5, wd 0, batch 128, clip 1.0, 30 epoch · patience 5"),
      ("학습", "train 1pos4neg의 <b>정답 기사 SID를 생성</b>하도록 (자리별 cross entropy). 오답은 학습에 안 씀"),
-     ("채점", "후보 5개를 log P(c1) + log P(c2 | ·) + log P(c3 | ·)로 매겨 우리 지표로. best epoch = validation 앞 절반 Top-1"),
+     ("채점", "후보 5개를 log P(c1) + log P(c2 | ·) + log P(c3 | ·)로 매겨 우리 지표로. best epoch = validation Top-1"),
      ("SID", "각 실험(H · R · V1)의 SID 그대로")])}
 {tbl(["", "seed 42", "seed 123", "seed 2026", "평균", "AUC", "우리 Transformer"], [
  [r] + [f2(x) for x in S['TIGER'][r]] + [f"<b>{f2(M['TIGER'][r])}</b>", a, f2(M['T'][r])]
@@ -342,7 +342,7 @@ body = f"""<main>
      ("사건인기 ①", "자기 클릭 뺀 사건인기를 더함. w 후보 0 ~ 16 (11개)"),
      ("사건인기 × 매칭", "사건인기 × 매칭 값을 더함 (\"이 사람이 좋아하는 사건 중 지금 뜨는 것\"). w 후보 11개"),
      ("history 분할", "매칭을 최근 50개용(c1)과 그 이전 history용(c2) 두 항으로. λ · μ 고정, τ · ν · c1 · c2를 다시 고름"),
-     ("기준", "validation 앞 절반 Top-1")])}
+     ("기준", "validation Top-1")])}
 {tbl(["시도", "H seed별", "H 변화", "R seed별", "R 변화"], [
  ["+사건인기 ① (매칭 뒤)", "= +매칭 (6번 모두 w = 0)", "0.00", "=", "0.00"],
  ["+사건인기 × 매칭", " · ".join(map(f2, S['F4']['H'])), pp(M['F4']['H'] - M['C']['H']), " · ".join(map(f2, S['F4']['R'])), pp(M['F4']['R'] - M['C']['R'])],
@@ -355,11 +355,11 @@ body = f"""<main>
      ("코드", "Microsoft Recommenders NRMS @cc47866 (TensorFlow 2.15), 모델 수정 없음. EB-NeRD 공식 NRMS는 어텐션이 전치된 버그가 있어 쓰지 않음"),
      ("입력 변환", "우리 1pos4neg 행을 MIND 형식으로: 기사 = 제목 단어(최대 30), history 50, 정답 1 + 오답 4 (npratio 4). 단어 임베딩 = 덴마크어 fastText cc.da.300"),
      ("기본값", "head 20 × 20, 어텐션 200, dropout 0.2, lr 1e-4, batch 32, 5 epoch"),
-     ("그리드", "lr {5e-5, 1e-4, 2e-4} × dropout {0.1, 0.2, 0.3} = 9개, seed 42. 각 설정은 epoch마다 validation 앞 절반 Top-1 → best epoch"),
+     ("그리드", "lr {5e-5, 1e-4, 2e-4} × dropout {0.1, 0.2, 0.3} = 9개, seed 42. 각 설정은 epoch마다 validation Top-1 → best epoch"),
      ("고르기", "9개 중 validation Top-1 최고 = lr 2e-4 · dropout 0.2 (best epoch 2) → 같은 설정으로 seed 123 · 2026을 더 돌림"),
      ("평가", "H의 1pos4neg 행으로 (NRMS는 SID를 안 써서 하나만). 우리 지표")])}
 {tbl(["lr \\ dropout", "0.1", "0.2", "0.3"], [["5e-5", "24.09", "24.28", "24.32"], ["1e-4 (기본)", "25.06", "25.06", "25.44"], ["2e-4", "25.69", "<b>25.89</b>", "25.72"]])}
-<p class="cap">validation 앞 절반 Top-1 (%), seed 42. 25.89는 고르는 데만 쓰는 숫자다.</p>
+<p class="cap">validation Top-1 (%), seed 42. 25.89는 고르는 데만 쓰는 숫자다.</p>
 {tbl(["", "seed 42 · 123 · 2026", "평균", "AUC", "MRR"], [
  ["NRMS 단독 (test)", " · ".join(map(f2, S['NRMS']['H'])), f"<b>{f2(M['NRMS']['H'])}</b>", "0.5611", "0.5024"],
  ["NRMS + 인기 + 나이 (12h)", "—", f"<b>{f2(NRMS_PA)}</b>", "", ""],
@@ -372,7 +372,7 @@ body = f"""<main>
      ("후보", "a2 {0, 0.1, 0.25, 0.5, 0.75, 1, 1.5} × a3 {0, 0.05, 0.1, 0.25, 0.5, 0.75, 1}"),
      ("매칭 없이", "a2 × a3 × (λ · μ는 +SID에서 고른 값과 그 양옆 값, 3 × 3)"),
      ("매칭과 함께 = 최종", "a2 × a3 × (λ · μ · c는 +매칭에서 고른 값과 양옆 값) · τ · ν는 +매칭 값 그대로"),
-     ("기준", "validation 앞 절반 Top-1")])}
+     ("기준", "validation Top-1")])}
 {tbl(["H (test Top-1)", "레벨 없음", "레벨 있음"], [
  ["매칭 없음", f2(M['A']['H']), f"{f2(M['G0']['H'])} ({pp(M['G0']['H'] - M['A']['H'])})"],
  ["매칭 있음", f2(M['C']['H']), f"<b>{f2(M['G']['H'])}</b> ({pp(M['G']['H'] - M['C']['H'])})"]], hl=(1,))}
@@ -413,8 +413,8 @@ body = f"""<main>
 
 <h2>부록 B. 질문 나올 만한 것</h2>
 <ul>
-<li><b>왜 validation 전체가 아니라 앞 절반?</b> 원래 validation 주간을 시간순으로 반 나눠 뒤쪽을 test로 썼다. 학습 · 고르기 · 평가가 시간순으로 이어진다.</li>
-<li><b>test를 보고 고른 값은?</b> 없다. 창 · λ · μ · w · c · τ · ν · a2 · a3 · NRMS lr · dropout · best epoch 모두 validation 앞 절반으로 골랐다.</li>
+<li><b>validation과 test는 어디서 왔나?</b> EB-NeRD의 원래 validation 주간을 노출 시간순으로 반 나눠 앞쪽을 validation, 뒤쪽을 test로 썼다. 학습 · 고르기 · 평가가 시간순으로 이어진다.</li>
+<li><b>test를 보고 고른 값은?</b> 없다. 창 · λ · μ · w · c · τ · ν · a2 · a3 · NRMS lr · dropout · best epoch 모두 validation으로 골랐다.</li>
 <li><b>왜 인기 · 나이를 학습에 넣지 않았나?</b> 넣어 봤더니 나중에 더하기보다 낮았다(지난 미팅). train 정답은 대부분 본 기사라 SID로 외워 맞히고 인기를 덜 쓰는데, test 정답은 98%가 새 기사다.</li>
 <li><b>동점은 어떻게?</b> 1등 동점이 k개면 1/k점(무작위로 고르는 것과 같은 기대값). 예전 V1 27.07% → 26.16%가 이 처리와 후보 섞기를 바로잡은 결과다.</li>
 <li><b>NRMS를 R로는 왜 안 돌렸나?</b> NRMS는 SID를 쓰지 않는 텍스트 모델이라 실험 H · R 구분이 없다. H의 행으로 평가했고 R의 행과는 약 0.1% 다르다.</li>

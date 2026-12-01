@@ -63,7 +63,7 @@ pre { background:#f3f4f7; border-radius:8px; padding:10px 12px; overflow-x:auto;
 <tr><td>B · F1 · F4</td><td>아이디어 1과 그 개선을 더한 것 (효과 없음, 3절)</td></tr>
 <tr><td>E</td><td>C의 사건 매칭을 최근 50개 + 그 이전 history로 나눈 것 (효과 없음, 3절)</td></tr>
 </table></div>
-<p>모든 가중치(인기 λ, 나이 μ, 매칭 c, a2, a3 등)는 validation 앞 절반에서 고르고 test에는 한 번만 적용했다. 재학습은 없다.</p>
+<p>모든 가중치(인기 λ, 나이 μ, 매칭 c, a2, a3 등)는 validation에서 고르고 test에는 한 번만 적용했다. 재학습은 없다.</p>
 
 <h2>1. 모델 비교</h2>
 <div class="fig"><svg viewBox="0 0 780 320" class="chart" role="img">
@@ -276,7 +276,7 @@ pre { background:#f3f4f7; border-radius:8px; padding:10px 12px; overflow-x:auto;
 <h2>부록 B. 설정과 출처</h2>
 <div class="tbl"><table>
 <tr><th>항목</th><th>내용</th></tr>
-<tr><td>가중치 고르는 규칙</td><td>모든 결합 가중치(λ, μ, τ, ν, c, a2, a3, 창)는 validation 앞 절반 Top-1로 고르고 test에는 한 번만 적용. seed별 · H/R별로 따로 고름. 재학습 없음.</td></tr>
+<tr><td>가중치 고르는 규칙</td><td>모든 결합 가중치(λ, μ, τ, ν, c, a2, a3, 창)는 validation Top-1로 고르고 test에는 한 번만 적용. seed별 · H/R별로 따로 고름. 재학습 없음.</td></tr>
 <tr><td>지표</td><td>후보 5개 중 정답 1개, 동점은 기대값 (popularity_fusion.metrics)</td></tr>
 <tr><td>최종 조합 실행</td><td><code>surge_fusion.py --runs h r --seed S --max-history 50 --wide-grid --window-hours 12 --level-weights</code> (결과 surge_fusion_seed*_wide_w12_lvl.json)</td></tr>
 <tr><td>아이디어 1 개선 · 분할 매칭</td><td><code>--idea1-variants</code> (…_w12_i1v.json), <code>--split-history</code> (…_w12_split.json)</td></tr>

@@ -38,7 +38,7 @@ pre { background:#f3f4f7; border-radius:8px; padding:10px 12px; overflow-x:auto;
 <p class="sub">랩미팅 준비용 · 무엇을 어떤 데이터로, 어떤 후보 값으로, 어떤 기준으로 했는지 · 실험 H · R · test 숫자는 seed 42 · 123 · 2026 평균 · 2026-12-01</p>
 
 <div class="box1"><b>한 문단 요약</b><br>
-사용자에게 보인 기사 5개(정답 1 + 오답 4) 중 무엇을 누를지 맞히는 문제다. SID Transformer 점수에 <b>인기(직전 12시간 클릭) · 나이 · 매칭(이 사용자가 읽던 사건인가)</b>을 더하고, SID 점수의 c2 · c3 비율(레벨 가중치)을 조정했다. 더하는 비율은 모두 <b>validation 앞 절반</b>에서 후보 값을 다 넣어 보고 Top-1이 가장 높은 것으로 골랐고, <b>test에는 한 번만</b> 적용했다. 최종 test Top-1은 <b>H 45.71% · R 45.84%</b>, SID 없이 인기 · 나이만 쓰면 43.88% · 43.91%이다.
+사용자에게 보인 기사 5개(정답 1 + 오답 4) 중 무엇을 누를지 맞히는 문제다. SID Transformer 점수에 <b>인기(직전 12시간 클릭) · 나이 · 매칭(이 사용자가 읽던 사건인가)</b>을 더하고, SID 점수의 c2 · c3 비율(레벨 가중치)을 조정했다. 더하는 비율은 모두 <b>validation</b>에서 후보 값을 다 넣어 보고 Top-1이 가장 높은 것으로 골랐고, <b>test에는 한 번만</b> 적용했다. 최종 test Top-1은 <b>H 45.71% · R 45.84%</b>, SID 없이 인기 · 나이만 쓰면 43.88% · 43.91%이다.
 </div>
 
 <h2>0. 실험 흐름</h2>
@@ -56,7 +56,7 @@ pre { background:#f3f4f7; border-radius:8px; padding:10px 12px; overflow-x:auto;
 <rect x="654" y="40" width="196" height="54" rx="8" class="user"/>
 <text x="220" y="64" text-anchor="middle" class="lbl b">train · 7일</text>
 <text x="220" y="84" text-anchor="middle" class="sm m">05-18 07:00 – 05-25 07:00</text>
-<text x="542" y="64" text-anchor="middle" class="lbl b">validation 앞 절반 · 3.6일</text>
+<text x="542" y="64" text-anchor="middle" class="lbl b">validation · 3.6일</text>
 <text x="542" y="84" text-anchor="middle" class="sm m">– 05-28 21:21 · 122,560행</text>
 <text x="752" y="64" text-anchor="middle" class="lbl b">test · 3.4일</text>
 <text x="752" y="84" text-anchor="middle" class="sm m">– 06-01 07:00 · 122,680행</text>
@@ -69,7 +69,7 @@ pre { background:#f3f4f7; border-radius:8px; padding:10px 12px; overflow-x:auto;
 <text x="542" y="174" text-anchor="middle" class="sm m">test는 보지 않음</text>
 <text x="752" y="174" text-anchor="middle" class="sm m">여기 숫자를 보고 함</text>
 </svg>
-<p class="cap"><b>그림 1.</b> train으로 학습하고, validation 앞 절반으로 고르고, test로 한 번 평가한다. validation 앞 절반 / test는 원래 validation 주간의 <b>노출(impression)</b>을 시간순으로 세워 앞 50% · 뒤 50%로 나눴다(같은 노출이 양쪽에 들어가지 않음). 행 수는 H 기준이고 R은 test 122,573행으로 약 0.1% 다르다(SID가 달라서 아래 오답 걸러내기에서 빠지는 행이 조금 다름).</p></div>
+<p class="cap"><b>그림 1.</b> train으로 학습하고, validation으로 고르고, test로 한 번 평가한다. validation / test는 원래 validation 주간의 <b>노출(impression)</b>을 시간순으로 세워 앞 50% · 뒤 50%로 나눴다(같은 노출이 양쪽에 들어가지 않음). 행 수는 H 기준이고 R은 test 122,573행으로 약 0.1% 다르다(SID가 달라서 아래 오답 걸러내기에서 빠지는 행이 조금 다름).</p></div>
 
 <h3>1-2. 행 하나 = 후보 5개 (1pos4neg)</h3>
 <div class="fig">
@@ -131,7 +131,7 @@ pre { background:#f3f4f7; border-radius:8px; padding:10px 12px; overflow-x:auto;
 <text x="105" y="124" text-anchor="middle" class="sm m">조합 = 13 × 10</text>
 <line x1="204" y1="88" x2="236" y2="88" class="arr"/>
 <rect x="240" y="40" width="200" height="96" rx="10" class="shared"/>
-<text x="340" y="66" text-anchor="middle" class="lbl b">② validation 앞 절반</text>
+<text x="340" y="66" text-anchor="middle" class="lbl b">② validation</text>
 <text x="340" y="88" text-anchor="middle" class="sm m">조합마다 점수를 만들어</text>
 <text x="340" y="106" text-anchor="middle" class="sm m">Top-1 계산</text>
 <line x1="444" y1="88" x2="476" y2="88" class="arr"/>
@@ -168,7 +168,7 @@ pre { background:#f3f4f7; border-radius:8px; padding:10px 12px; overflow-x:auto;
 <div class="tbl"><table><tr><th>항</th><th>정확한 정의</th></tr><tr><td>인기</td><td>ln(1 + n). n = 노출 시각 T 직전 창 [T − 창, T) 동안 <b>전체 사용자</b>가 그 기사를 클릭한 횟수. 클릭 기록 = train · validation behaviors의 클릭 기사 전부, 클릭 시각 = 그 노출의 시각. T와 같은 시각 · 이후는 세지 않음(미래 정보 없음)</td></tr><tr><td>나이</td><td>ln(1 + max(0, T − 발행 시각) 시간)</td></tr><tr><td>SID 점수</td><td>Transformer가 그 사용자의 history로 낸 log P(c1) + log P(c2 | c1) + log P(c3 | c1, c2)</td></tr><tr><td>사건인기</td><td>후보와 (c1, c2)가 같은 기사들이 같은 창에서 받은 클릭 수의 ln(1 + ·). 변형 ①은 후보 자신의 클릭을 뺌</td></tr><tr><td>매칭</td><td>history 마지막 50개를 사건 (c1, c2)별로 묶은 비율표에서 후보 사건의 비율. 없으면 같은 c1 칸들의 합 × ν, 그것도 없으면 0. 클릭마다 무게 exp(−Δt / τ), Δt = 그 클릭부터 T까지 시간</td></tr></table></div>
 
 <h3>1-7. SID Transformer (모든 결합의 바탕)</h3>
-<dl class="qa"><dt>학습 데이터</dt><dd>train 1pos4neg 행 (후보 순서 섞은 것)</dd><dt>모델</dt><dd>여민 Transformer · 우리 V1 설정: history 50, d 256, head 8, 2층, d_ff 1024, dropout 0, SEP 없음, fp32</dd><dt>손실</dt><dd>후보 5개의 SID 점수에 softmax → 정답 자리 cross entropy (후보 중 고르기 학습)</dd><dt>학습</dt><dd>AdamW lr 5e-5, weight decay 0, batch 128, gradient clip 1.0, 최대 30 epoch</dd><dt>best epoch</dt><dd>epoch마다 validation 앞 절반 Top-1 → 가장 높은 epoch의 가중치 저장, 5 epoch 동안 안 오르면 멈춤</dd><dt>seed</dt><dd>42 · 123 · 2026 (RQ-VAE · SID는 seed 42 하나, Transformer만 seed를 바꿈)</dd><dt>test 단독</dt><dd>H 27.67 · R 27.51 · V1 26.57% (AUC H 0.5845 · R 0.5850)</dd></dl>
+<dl class="qa"><dt>학습 데이터</dt><dd>train 1pos4neg 행 (후보 순서 섞은 것)</dd><dt>모델</dt><dd>여민 Transformer · 우리 V1 설정: history 50, d 256, head 8, 2층, d_ff 1024, dropout 0, SEP 없음, fp32</dd><dt>손실</dt><dd>후보 5개의 SID 점수에 softmax → 정답 자리 cross entropy (후보 중 고르기 학습)</dd><dt>학습</dt><dd>AdamW lr 5e-5, weight decay 0, batch 128, gradient clip 1.0, 최대 30 epoch</dd><dt>best epoch</dt><dd>epoch마다 validation Top-1 → 가장 높은 epoch의 가중치 저장, 5 epoch 동안 안 오르면 멈춤</dd><dt>seed</dt><dd>42 · 123 · 2026 (RQ-VAE · SID는 seed 42 하나, Transformer만 seed를 바꿈)</dd><dt>test 단독</dt><dd>H 27.67 · R 27.51 · V1 26.57% (AUC H 0.5845 · R 0.5850)</dd></dl>
 
 <h2>2. 지난 랩미팅 (11/26)까지</h2>
 <div class="tbl"><table><tr><th>방식 (24시간 창, 3-seed)</th><th class=n>V1</th><th class=n>H</th><th class=n>R</th></tr><tr><td>모델만 (Transformer)</td><td class=n>26.57</td><td class=n>27.67</td><td class=n>27.51</td></tr><tr><td>인기만 (모델 없음, 나이 없음)</td><td class=n>42.94</td><td class=n>42.93</td><td class=n>42.97</td></tr><tr class="hl"><td>결합 + 나이 (나중에 더하기)</td><td class=n>43.66</td><td class=n>44.24</td><td class=n>44.22</td></tr><tr><td>공개 TIGER, 공개 설정 (seed 42)</td><td class=n>16.69</td><td class=n>17.30</td><td class=n>17.77</td></tr></table></div>
@@ -178,7 +178,7 @@ pre { background:#f3f4f7; border-radius:8px; padding:10px 12px; overflow-x:auto;
 </ul>
 
 <h2><span class="step">1단계</span>인기도 창 — 12시간</h2>
-<dl class="qa"><dt>질문</dt><dd>인기를 직전 몇 시간의 클릭으로 세야 하나? (지난 미팅은 24시간, 비교 없이 정한 값)</dd><dt>조합</dt><dd>+SID = SID 점수 + λ · 인기 + μ · 나이. 창만 바꾼다</dd><dt>후보</dt><dd>창 0.5 · 1 · 2 · 3 · 6 · 12 · 24 · 48 · 72시간. 창마다 λ (0 ~ 10, 13개) × μ (−5 ~ 1, 10개) = 130조합을 다시 고름</dd><dt>기준</dt><dd>창마다 validation 앞 절반 Top-1 (seed 3개 평균으로 비교) → 가장 높은 창</dd><dt>결과</dt><dd>validation · test 모두 12시간이 최고 (H · R 둘 다)</dd></dl>
+<dl class="qa"><dt>질문</dt><dd>인기를 직전 몇 시간의 클릭으로 세야 하나? (지난 미팅은 24시간, 비교 없이 정한 값)</dd><dt>조합</dt><dd>+SID = SID 점수 + λ · 인기 + μ · 나이. 창만 바꾼다</dd><dt>후보</dt><dd>창 0.5 · 1 · 2 · 3 · 6 · 12 · 24 · 48 · 72시간. 창마다 λ (0 ~ 10, 13개) × μ (−5 ~ 1, 10개) = 130조합을 다시 고름</dd><dt>기준</dt><dd>창마다 validation Top-1 (seed 3개 평균으로 비교) → 가장 높은 창</dd><dt>결과</dt><dd>validation · test 모두 12시간이 최고 (H · R 둘 다)</dd></dl>
 <h3>실험 H</h3><div class="tbl"><table><tr><th>창</th><th class=n>validation Top-1</th><th class=n>test Top-1</th><th class=n>정답 중 클릭 0</th><th class=n>오답 중 클릭 0</th></tr><tr><td>0.5시간</td><td class=n>38.84</td><td class=n>39.44</td><td class=n>4.74%</td><td class=n>20.91%</td></tr><tr><td>1시간</td><td class=n>40.07</td><td class=n>40.77</td><td class=n>3.53%</td><td class=n>17.31%</td></tr><tr><td>2시간</td><td class=n>41.47</td><td class=n>42.26</td><td class=n>2.66%</td><td class=n>13.99%</td></tr><tr><td>3시간</td><td class=n>42.43</td><td class=n>43.12</td><td class=n>2.22%</td><td class=n>12.33%</td></tr><tr><td>6시간</td><td class=n>43.77</td><td class=n>44.12</td><td class=n>1.72%</td><td class=n>9.81%</td></tr><tr class="hl"><td>12시간</td><td class=n>44.29</td><td class=n>44.78</td><td class=n>1.27%</td><td class=n>7.55%</td></tr><tr><td>24시간</td><td class=n>43.58</td><td class=n>44.24</td><td class=n>0.95%</td><td class=n>5.70%</td></tr><tr><td>48시간</td><td class=n>42.28</td><td class=n>43.36</td><td class=n>0.75%</td><td class=n>4.41%</td></tr><tr><td>72시간</td><td class=n>42.07</td><td class=n>43.35</td><td class=n>0.68%</td><td class=n>3.74%</td></tr></table></div>
 <h3>실험 R</h3><div class="tbl"><table><tr><th>창</th><th class=n>validation Top-1</th><th class=n>test Top-1</th><th class=n>정답 중 클릭 0</th><th class=n>오답 중 클릭 0</th></tr><tr><td>0.5시간</td><td class=n>38.88</td><td class=n>39.68</td><td class=n>4.72%</td><td class=n>20.88%</td></tr><tr><td>1시간</td><td class=n>40.05</td><td class=n>40.98</td><td class=n>3.51%</td><td class=n>17.28%</td></tr><tr><td>2시간</td><td class=n>41.46</td><td class=n>42.35</td><td class=n>2.65%</td><td class=n>13.96%</td></tr><tr><td>3시간</td><td class=n>42.52</td><td class=n>43.21</td><td class=n>2.20%</td><td class=n>12.29%</td></tr><tr><td>6시간</td><td class=n>43.90</td><td class=n>44.04</td><td class=n>1.70%</td><td class=n>9.78%</td></tr><tr class="hl"><td>12시간</td><td class=n>44.41</td><td class=n>44.86</td><td class=n>1.26%</td><td class=n>7.52%</td></tr><tr><td>24시간</td><td class=n>43.73</td><td class=n>44.23</td><td class=n>0.94%</td><td class=n>5.68%</td></tr><tr><td>48시간</td><td class=n>42.47</td><td class=n>43.09</td><td class=n>0.74%</td><td class=n>4.39%</td></tr><tr><td>72시간</td><td class=n>42.26</td><td class=n>43.09</td><td class=n>0.67%</td><td class=n>3.73%</td></tr></table></div>
 <p>클릭 0 비율 = test 후보 중 그 창 동안 아무도 누르지 않은 비율(정답 약 12만, 오답 약 49만 개). 창이 짧으면 클릭 0인 후보가 많아 동점이 늘고, 길면 이미 클릭이 끝난 오래된 후보의 예전 클릭까지 센다.</p>
@@ -190,7 +190,7 @@ pre { background:#f3f4f7; border-radius:8px; padding:10px 12px; overflow-x:auto;
 </ul>
 
 <h2><span class="step">2단계</span>SID · 사건인기 · 매칭 (과제 ③ ④)</h2>
-<dl class="qa"><dt>질문</dt><dd>인기 · 나이 위에 SID 점수, 사건인기(아이디어 1), 매칭(아이디어 2)을 더하면 얼마나 오르나</dd><dt>조합</dt><dd>인기·나이 → +SID → +사건인기 → +매칭 (+매칭은 +SID에 매칭만 더함)</dd><dt>후보 · 기준</dt><dd>인기·나이: λ × μ 130조합 · +SID: 같은 130조합(SID 점수 비율은 1로 고정) · +사건인기: λ × μ × w (0 ~ 4, 9개) = 1,170조합 · +매칭: λ 13 × μ 10 × τ 7 × ν 7 × c 12 = 76,440조합을 한꺼번에. 모두 validation 앞 절반 Top-1</dd><dt>데이터</dt><dd>12시간 창. 매칭은 history 마지막 50개. history 기사의 클릭 시각은 history 파일과 behaviors에서 (사용자, 기사)마다 노출 직전의 가장 최근 시각으로 복원 (못 찾으면 무게 0, test에서 0%)</dd></dl>
+<dl class="qa"><dt>질문</dt><dd>인기 · 나이 위에 SID 점수, 사건인기(아이디어 1), 매칭(아이디어 2)을 더하면 얼마나 오르나</dd><dt>조합</dt><dd>인기·나이 → +SID → +사건인기 → +매칭 (+매칭은 +SID에 매칭만 더함)</dd><dt>후보 · 기준</dt><dd>인기·나이: λ × μ 130조합 · +SID: 같은 130조합(SID 점수 비율은 1로 고정) · +사건인기: λ × μ × w (0 ~ 4, 9개) = 1,170조합 · +매칭: λ 13 × μ 10 × τ 7 × ν 7 × c 12 = 76,440조합을 한꺼번에. 모두 validation Top-1</dd><dt>데이터</dt><dd>12시간 창. 매칭은 history 마지막 50개. history 기사의 클릭 시각은 history 파일과 behaviors에서 (사용자, 기사)마다 노출 직전의 가장 최근 시각으로 복원 (못 찾으면 무게 0, test에서 0%)</dd></dl>
 <div class="tbl"><table><tr><th>조합 (12시간 창)</th><th class=n>H seed별</th><th class=n>H</th><th class=n>R seed별</th><th class=n>R</th></tr><tr><td>인기·나이 (SID 없음, 과제 ④)</td><td class=n>—</td><td class=n>43.88</td><td class=n>—</td><td class=n>43.91</td></tr><tr><td>+SID</td><td class=n>44.77 · 44.60 · 44.98</td><td class=n>44.78</td><td class=n>44.91 · 44.86 · 44.80</td><td class=n>44.86</td></tr><tr><td>+SID +사건인기 (자기 클릭 뺀 것)</td><td class=n>44.77 · 44.60 · 44.98</td><td class=n>44.78</td><td class=n>44.93 · 44.81 · 44.80</td><td class=n>44.85</td></tr><tr class="hl"><td>+SID +매칭</td><td class=n>45.45 · 45.33 · 45.69</td><td class=n>45.49</td><td class=n>45.50 · 45.44 · 45.46</td><td class=n>45.47</td></tr></table></div>
 <ul>
 <li><b>SID</b>를 더하면 H +0.90 · R +0.95%p. <b>매칭</b>을 더하면 H +0.71 · R +0.61%p, seed 3개 × H · R 6번 모두 올랐다.</li>
@@ -206,7 +206,7 @@ pre { background:#f3f4f7; border-radius:8px; padding:10px 12px; overflow-x:auto;
 <p>인기 · 나이 · 사건인기는 누구에게 보여 주든 같은 값이지만, 매칭은 "이 사용자가 최근 읽은 사건인가"라서 사용자마다 다르다. 같은 사건 정보도 사용자와 엮어야 인기 위에 보탤 게 생긴다.</p>
 
 <h2><span class="step">3단계</span>공개 TIGER, 우리 설정 (과제 ②)</h2>
-<dl class="qa"><dt>질문</dt><dd>공개 생성형 추천 모델(TIGER 재현 구현)을 우리와 같은 하이퍼파라미터로 돌리면?</dd><dt>코드</dt><dd>EdoardoBotta/RQ-VAE-Recommender @957d32b 모델 그대로 (수정 없음)</dd><dt>설정</dt><dd>공개: history 20, d 384, 4층, head 6, lr 1e-3, batch 640 → 우리(②): history 50, d 256, 2층, head 8, d_kv 32, dropout 0, lr 5e-5, wd 0, batch 128, clip 1.0, 30 epoch · patience 5</dd><dt>학습</dt><dd>train 1pos4neg의 <b>정답 기사 SID를 생성</b>하도록 (자리별 cross entropy). 오답은 학습에 안 씀</dd><dt>채점</dt><dd>후보 5개를 log P(c1) + log P(c2 | ·) + log P(c3 | ·)로 매겨 우리 지표로. best epoch = validation 앞 절반 Top-1</dd><dt>SID</dt><dd>각 실험(H · R · V1)의 SID 그대로</dd></dl>
+<dl class="qa"><dt>질문</dt><dd>공개 생성형 추천 모델(TIGER 재현 구현)을 우리와 같은 하이퍼파라미터로 돌리면?</dd><dt>코드</dt><dd>EdoardoBotta/RQ-VAE-Recommender @957d32b 모델 그대로 (수정 없음)</dd><dt>설정</dt><dd>공개: history 20, d 384, 4층, head 6, lr 1e-3, batch 640 → 우리(②): history 50, d 256, 2층, head 8, d_kv 32, dropout 0, lr 5e-5, wd 0, batch 128, clip 1.0, 30 epoch · patience 5</dd><dt>학습</dt><dd>train 1pos4neg의 <b>정답 기사 SID를 생성</b>하도록 (자리별 cross entropy). 오답은 학습에 안 씀</dd><dt>채점</dt><dd>후보 5개를 log P(c1) + log P(c2 | ·) + log P(c3 | ·)로 매겨 우리 지표로. best epoch = validation Top-1</dd><dt>SID</dt><dd>각 실험(H · R · V1)의 SID 그대로</dd></dl>
 <div class="tbl"><table><tr><th></th><th class=n>seed 42</th><th class=n>seed 123</th><th class=n>seed 2026</th><th class=n>평균</th><th class=n>AUC</th><th class=n>우리 Transformer</th></tr><tr><td>H</td><td class=n>20.09</td><td class=n>20.09</td><td class=n>20.39</td><td class=n><b>20.19</b></td><td class=n>0.509</td><td class=n>27.67</td></tr><tr><td>R</td><td class=n>21.13</td><td class=n>20.41</td><td class=n>20.35</td><td class=n><b>20.63</b></td><td class=n>0.518</td><td class=n>27.51</td></tr><tr><td>V1</td><td class=n>20.89</td><td class=n>20.21</td><td class=n>20.17</td><td class=n><b>20.42</b></td><td class=n>0.511</td><td class=n>26.57</td></tr></table></div>
 <p>설정을 맞추면 공개 설정(17%대)보다 3%p 오르지만 무작위(20%) 근처다. 생성 학습은 best epoch 1에서 멈추고 이후 validation이 떨어졌다. 정답의 98%가 처음 보는 기사라 "다음에 누를 SID 생성"이 일반화되지 않는 것으로 본다.</p>
 
@@ -216,19 +216,19 @@ pre { background:#f3f4f7; border-radius:8px; padding:10px 12px; overflow-x:auto;
 <p>전체 history는 validation에서도 낮았다. 오래된 클릭이 섞이면 지금 관심과 멀어진다 → 마지막 50개(Transformer 입력과 같은 범위)를 유지했다. MIND에는 클릭 시각이 없어 τ = ∞이면 두 데이터셋에 같은 정의를 쓸 수 있다.</p>
 
 <h2><span class="step">5단계</span>개선 시도 (12시간 창)</h2>
-<dl class="qa"><dt>기준 조합</dt><dd>+매칭. 거기서 고른 λ · μ · τ · ν · c는 그대로 두고 새 항의 비율만 고름</dd><dt>사건인기 ①</dt><dd>자기 클릭 뺀 사건인기를 더함. w 후보 0 ~ 16 (11개)</dd><dt>사건인기 × 매칭</dt><dd>사건인기 × 매칭 값을 더함 ("이 사람이 좋아하는 사건 중 지금 뜨는 것"). w 후보 11개</dd><dt>history 분할</dt><dd>매칭을 최근 50개용(c1)과 그 이전 history용(c2) 두 항으로. λ · μ 고정, τ · ν · c1 · c2를 다시 고름</dd><dt>기준</dt><dd>validation 앞 절반 Top-1</dd></dl>
+<dl class="qa"><dt>기준 조합</dt><dd>+매칭. 거기서 고른 λ · μ · τ · ν · c는 그대로 두고 새 항의 비율만 고름</dd><dt>사건인기 ①</dt><dd>자기 클릭 뺀 사건인기를 더함. w 후보 0 ~ 16 (11개)</dd><dt>사건인기 × 매칭</dt><dd>사건인기 × 매칭 값을 더함 ("이 사람이 좋아하는 사건 중 지금 뜨는 것"). w 후보 11개</dd><dt>history 분할</dt><dd>매칭을 최근 50개용(c1)과 그 이전 history용(c2) 두 항으로. λ · μ 고정, τ · ν · c1 · c2를 다시 고름</dd><dt>기준</dt><dd>validation Top-1</dd></dl>
 <div class="tbl"><table><tr><th>시도</th><th class=n>H seed별</th><th class=n>H 변화</th><th class=n>R seed별</th><th class=n>R 변화</th></tr><tr><td>+사건인기 ① (매칭 뒤)</td><td class=n>= +매칭 (6번 모두 w = 0)</td><td class=n>0.00</td><td class=n>=</td><td class=n>0.00</td></tr><tr><td>+사건인기 × 매칭</td><td class=n>45.35 · 45.30 · 45.68</td><td class=n>-0.05</td><td class=n>45.48 · 45.41 · 45.38</td><td class=n>-0.04</td></tr><tr><td>history 분할</td><td class=n>45.45 · 45.40 · 45.68</td><td class=n>+0.02</td><td class=n>45.55 · 45.41 · 45.49</td><td class=n>+0.02</td></tr></table></div>
 <p>모두 표준오차(약 0.14%p) 안이라 효과 없음으로 판단했다.</p>
 
 <h2><span class="step">6단계</span>오리지널 NRMS (과제 ①)</h2>
-<dl class="qa"><dt>교수님 결정</dt><dd>데이터 · 지표는 우리 것, 단어 임베딩은 EB-NeRD는 fastText. 하이퍼파라미터는 공개 기본값에서 시작해 조금씩 바꾸는 그리드. 인기 · 나이를 더한 정확도도 확보</dd><dt>코드</dt><dd>Microsoft Recommenders NRMS @cc47866 (TensorFlow 2.15), 모델 수정 없음. EB-NeRD 공식 NRMS는 어텐션이 전치된 버그가 있어 쓰지 않음</dd><dt>입력 변환</dt><dd>우리 1pos4neg 행을 MIND 형식으로: 기사 = 제목 단어(최대 30), history 50, 정답 1 + 오답 4 (npratio 4). 단어 임베딩 = 덴마크어 fastText cc.da.300</dd><dt>기본값</dt><dd>head 20 × 20, 어텐션 200, dropout 0.2, lr 1e-4, batch 32, 5 epoch</dd><dt>그리드</dt><dd>lr {5e-5, 1e-4, 2e-4} × dropout {0.1, 0.2, 0.3} = 9개, seed 42. 각 설정은 epoch마다 validation 앞 절반 Top-1 → best epoch</dd><dt>고르기</dt><dd>9개 중 validation Top-1 최고 = lr 2e-4 · dropout 0.2 (best epoch 2) → 같은 설정으로 seed 123 · 2026을 더 돌림</dd><dt>평가</dt><dd>H의 1pos4neg 행으로 (NRMS는 SID를 안 써서 하나만). 우리 지표</dd></dl>
+<dl class="qa"><dt>교수님 결정</dt><dd>데이터 · 지표는 우리 것, 단어 임베딩은 EB-NeRD는 fastText. 하이퍼파라미터는 공개 기본값에서 시작해 조금씩 바꾸는 그리드. 인기 · 나이를 더한 정확도도 확보</dd><dt>코드</dt><dd>Microsoft Recommenders NRMS @cc47866 (TensorFlow 2.15), 모델 수정 없음. EB-NeRD 공식 NRMS는 어텐션이 전치된 버그가 있어 쓰지 않음</dd><dt>입력 변환</dt><dd>우리 1pos4neg 행을 MIND 형식으로: 기사 = 제목 단어(최대 30), history 50, 정답 1 + 오답 4 (npratio 4). 단어 임베딩 = 덴마크어 fastText cc.da.300</dd><dt>기본값</dt><dd>head 20 × 20, 어텐션 200, dropout 0.2, lr 1e-4, batch 32, 5 epoch</dd><dt>그리드</dt><dd>lr {5e-5, 1e-4, 2e-4} × dropout {0.1, 0.2, 0.3} = 9개, seed 42. 각 설정은 epoch마다 validation Top-1 → best epoch</dd><dt>고르기</dt><dd>9개 중 validation Top-1 최고 = lr 2e-4 · dropout 0.2 (best epoch 2) → 같은 설정으로 seed 123 · 2026을 더 돌림</dd><dt>평가</dt><dd>H의 1pos4neg 행으로 (NRMS는 SID를 안 써서 하나만). 우리 지표</dd></dl>
 <div class="tbl"><table><tr><th>lr \ dropout</th><th class=n>0.1</th><th class=n>0.2</th><th class=n>0.3</th></tr><tr><td>5e-5</td><td class=n>24.09</td><td class=n>24.28</td><td class=n>24.32</td></tr><tr><td>1e-4 (기본)</td><td class=n>25.06</td><td class=n>25.06</td><td class=n>25.44</td></tr><tr><td>2e-4</td><td class=n>25.69</td><td class=n><b>25.89</b></td><td class=n>25.72</td></tr></table></div>
-<p class="cap">validation 앞 절반 Top-1 (%), seed 42. 25.89는 고르는 데만 쓰는 숫자다.</p>
+<p class="cap">validation Top-1 (%), seed 42. 25.89는 고르는 데만 쓰는 숫자다.</p>
 <div class="tbl"><table><tr><th></th><th class=n>seed 42 · 123 · 2026</th><th class=n>평균</th><th class=n>AUC</th><th class=n>MRR</th></tr><tr><td>NRMS 단독 (test)</td><td class=n>24.94 · 25.30 · 24.94</td><td class=n><b>25.06</b></td><td class=n>0.5611</td><td class=n>0.5024</td></tr><tr><td>NRMS + 인기 + 나이 (12h)</td><td class=n>—</td><td class=n><b>44.01</b></td><td class=n></td><td class=n></td></tr></table></div>
 <p>NRMS + 인기 + 나이는 우리와 똑같이 NRMS 점수에 λ · 인기 + μ · 나이를 validation으로 골라 더한 것이다(학습에는 안 넣음). 인기 · 나이 43.88% 위에 NRMS는 +0.13%p, SID는 같은 자리에서 +0.90%p를 보탠다.</p>
 
 <h2><span class="step">7단계</span>레벨 가중치</h2>
-<dl class="qa"><dt>질문</dt><dd>SID 점수의 세 부분을 다르게 섞으면? log P(c1) + a2 · log P(c2 | c1) + a3 · log P(c3 | c1, c2)</dd><dt>확인</dt><dd>세 부분의 합이 원래 Transformer 점수와 같은지 먼저 검사 (다르면 멈춤)</dd><dt>후보</dt><dd>a2 {0, 0.1, 0.25, 0.5, 0.75, 1, 1.5} × a3 {0, 0.05, 0.1, 0.25, 0.5, 0.75, 1}</dd><dt>매칭 없이</dt><dd>a2 × a3 × (λ · μ는 +SID에서 고른 값과 그 양옆 값, 3 × 3)</dd><dt>매칭과 함께 = 최종</dt><dd>a2 × a3 × (λ · μ · c는 +매칭에서 고른 값과 양옆 값) · τ · ν는 +매칭 값 그대로</dd><dt>기준</dt><dd>validation 앞 절반 Top-1</dd></dl>
+<dl class="qa"><dt>질문</dt><dd>SID 점수의 세 부분을 다르게 섞으면? log P(c1) + a2 · log P(c2 | c1) + a3 · log P(c3 | c1, c2)</dd><dt>확인</dt><dd>세 부분의 합이 원래 Transformer 점수와 같은지 먼저 검사 (다르면 멈춤)</dd><dt>후보</dt><dd>a2 {0, 0.1, 0.25, 0.5, 0.75, 1, 1.5} × a3 {0, 0.05, 0.1, 0.25, 0.5, 0.75, 1}</dd><dt>매칭 없이</dt><dd>a2 × a3 × (λ · μ는 +SID에서 고른 값과 그 양옆 값, 3 × 3)</dd><dt>매칭과 함께 = 최종</dt><dd>a2 × a3 × (λ · μ · c는 +매칭에서 고른 값과 양옆 값) · τ · ν는 +매칭 값 그대로</dd><dt>기준</dt><dd>validation Top-1</dd></dl>
 <div class="tbl"><table><tr><th>H (test Top-1)</th><th class=n>레벨 없음</th><th class=n>레벨 있음</th></tr><tr><td>매칭 없음</td><td class=n>44.78</td><td class=n>45.40 (+0.62)</td></tr><tr class="hl"><td>매칭 있음</td><td class=n>45.49</td><td class=n><b>45.71</b> (+0.22)</td></tr></table></div>
 <div class="tbl"><table><tr><th>R (test Top-1)</th><th class=n>레벨 없음</th><th class=n>레벨 있음</th></tr><tr><td>매칭 없음</td><td class=n>44.86</td><td class=n>45.54 (+0.69)</td></tr><tr class="hl"><td>매칭 있음</td><td class=n>45.47</td><td class=n><b>45.84</b> (+0.38)</td></tr></table></div>
 <p>최종(레벨 + 매칭)은 6번 모두 +매칭보다 높다. 매칭만 +0.71, 레벨만 +0.62, 둘 다 +0.92%p(H)로 일부 겹치지만 함께 쓰면 더 오른다.</p>
@@ -259,8 +259,8 @@ pre { background:#f3f4f7; border-radius:8px; padding:10px 12px; overflow-x:auto;
 
 <h2>부록 B. 질문 나올 만한 것</h2>
 <ul>
-<li><b>왜 validation 전체가 아니라 앞 절반?</b> 원래 validation 주간을 시간순으로 반 나눠 뒤쪽을 test로 썼다. 학습 · 고르기 · 평가가 시간순으로 이어진다.</li>
-<li><b>test를 보고 고른 값은?</b> 없다. 창 · λ · μ · w · c · τ · ν · a2 · a3 · NRMS lr · dropout · best epoch 모두 validation 앞 절반으로 골랐다.</li>
+<li><b>validation과 test는 어디서 왔나?</b> EB-NeRD의 원래 validation 주간을 노출 시간순으로 반 나눠 앞쪽을 validation, 뒤쪽을 test로 썼다. 학습 · 고르기 · 평가가 시간순으로 이어진다.</li>
+<li><b>test를 보고 고른 값은?</b> 없다. 창 · λ · μ · w · c · τ · ν · a2 · a3 · NRMS lr · dropout · best epoch 모두 validation으로 골랐다.</li>
 <li><b>왜 인기 · 나이를 학습에 넣지 않았나?</b> 넣어 봤더니 나중에 더하기보다 낮았다(지난 미팅). train 정답은 대부분 본 기사라 SID로 외워 맞히고 인기를 덜 쓰는데, test 정답은 98%가 새 기사다.</li>
 <li><b>동점은 어떻게?</b> 1등 동점이 k개면 1/k점(무작위로 고르는 것과 같은 기대값). 예전 V1 27.07% → 26.16%가 이 처리와 후보 섞기를 바로잡은 결과다.</li>
 <li><b>NRMS를 R로는 왜 안 돌렸나?</b> NRMS는 SID를 쓰지 않는 텍스트 모델이라 실험 H · R 구분이 없다. H의 행으로 평가했고 R의 행과는 약 0.1% 다르다.</li>
