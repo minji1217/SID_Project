@@ -1,0 +1,163 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<title>c2 확률과 매칭</title>
+<style>
+@font-face { font-family: Pretendard; src: local("Pretendard"); }
+* { box-sizing: border-box; }
+body { margin: 0; background: #FFFFFF; font-family: Pretendard, sans-serif; color: #2E3440; }
+.page { width: 1600px; padding: 48px 56px 40px; }
+h1 { font-size: 38px; font-weight: 800; color: #14181F; margin: 0 0 10px; letter-spacing: -0.5px; }
+.sub { font-size: 19px; color: #5B6577; margin: 0 0 26px; }
+.sub b { color: #14181F; }
+.legend { display: inline-flex; gap: 18px; margin-left: 16px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.legend i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+.card { border: 1px solid #D5DAE1; border-radius: 18px; padding: 22px 26px 18px; background: #FFFFFF; }
+.card h2 { font-size: 22px; font-weight: 800; color: #14181F; margin: 0 0 4px; }
+.card .q { font-size: 16px; color: #5B6577; margin: 0 0 10px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 22px; }
+.row3 { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 22px; margin-top: 22px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
+.stat { background: #F4F6F9; border-radius: 14px; padding: 16px 18px; }
+.stat .n { font-size: 40px; font-weight: 800; color: #14181F; line-height: 1.1; }
+.stat .l { font-size: 17px; font-weight: 700; color: #2E3440; margin-top: 6px; }
+.stat .d { font-size: 15px; color: #5B6577; margin-top: 4px; }
+.read { font-size: 17px; color: #2E3440; margin-top: 8px; line-height: 1.5; }
+.read b { color: #14181F; }
+.take { margin-top: 22px; background: #14181F; color: #FFFFFF; border-radius: 16px; padding: 20px 28px; font-size: 22px; font-weight: 700; line-height: 1.5; }
+.take em { font-style: normal; color: #A9C8FB; }
+.pop { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 26px; align-items: center; }
+.cmp { width: 100%; border-collapse: collapse; font-size: 17px; }
+.cmp th { text-align: left; font-weight: 800; color: #14181F; background: #F4F6F9; padding: 10px 12px; border-bottom: 1px solid #D5DAE1; }
+.cmp td { padding: 10px 12px; border-bottom: 1px solid #E3E6EB; vertical-align: top; line-height: 1.45; }
+.cmp td:first-child { font-weight: 700; color: #5B6577; width: 22%; }
+.cmp td.good { color: #2E9E6B; font-weight: 700; }
+.cmp td.bad { color: #E06C5A; font-weight: 700; }
+.ex { margin-top: 14px; background: #F8F9FB; border-left: 4px solid #A9C8FB; padding: 12px 16px; font-size: 17px; line-height: 1.55; border-radius: 6px; }
+.how td { font-size: 16px; }
+.how td:first-child { width: 7%; }
+.how td:nth-child(2) { width: 16%; color: #14181F; }
+.how td:nth-child(3) { width: 27%; }
+.hw { margin-top: 14px; background: #F8F9FB; border-radius: 12px; padding: 14px 18px; }
+.hw .ht { font-size: 17px; font-weight: 800; color: #14181F; margin-bottom: 4px; }
+.hw ol { margin: 0 0 10px; padding-left: 22px; font-size: 15.5px; line-height: 1.55; color: #2E3440; }
+.hw .hn { font-size: 15px; color: #5B6577; line-height: 1.5; margin-top: 8px; }
+.st { width: 100%; border-collapse: collapse; font-size: 15.5px; background: #FFFFFF; }
+.st th { text-align: left; font-weight: 700; color: #5B6577; padding: 6px 10px; border-bottom: 1px solid #D5DAE1; }
+.st td { padding: 6px 10px; border-bottom: 1px solid #E3E6EB; }
+.st td:first-child { font-weight: 700; color: #14181F; }
+.st td:last-child { font-weight: 800; color: #14181F; }
+.st td.h { color: #4C7BF4; font-weight: 800; width: 30px; }
+.st td.r { color: #6E56CF; font-weight: 800; width: 30px; }
+.ex1 td, .ex1 th { text-align: center; }
+.ex1 td:first-child, .ex1 th:first-child { text-align: left; }
+.ex1 td.sc { color: #5B6577; font-weight: 600; }
+.ex1 td:last-child { color: #4C7BF4; }
+.ex2 td, .ex2 th { text-align: center; }
+.ex2 td.p { color: #2E9E6B; font-weight: 800; }
+.ex2 td.m { color: #E06C5A; font-weight: 800; }
+.note { font-size: 15px; color: #8A93A3; margin-top: 14px; line-height: 1.55; }
+</style></head><body><div class="page">
+<h1>같은 history 50개, 다른 정보: 매칭을 더하면 오르는 이유</h1>
+<p class="sub">숫자는 모두 <b>test</b>, seed 3개 평균 (validation도 같은 모양) · "train 정답 횟수", "train 정답 수(사건별)"는 <b>train</b>에서 셈
+  <span class="legend"><span><i style="background:#4C7BF4"></i>H</span><span><i style="background:#6E56CF"></i>R</span></span></p>
+
+<div class="card"><h2>어떤 데이터로 쟀나</h2>
+  <p class="q">EB-NeRD small. 원래 validation 주간을 노출 시각 순으로 반씩 나눠 앞쪽 = validation, 뒤쪽 = test. 각 행 = 노출 하나, 후보 5개 (정답 1 · 오답 4)</p>
+  <svg viewBox="0 0 1480 170" width="100%"><rect x="40.0" y="10" width="694.0" height="56" rx="10" fill="#E3E6EB"/><text x="58" y="45" font-size="22" font-weight="800" fill="#14181F" text-anchor="start">train</text><text x="718.0" y="45" font-size="15" font-weight="600" fill="#5B6577" text-anchor="end">05-18 07:00 ~ 05-25 07:00</text><text x="44" y="96" font-size="16" font-weight="700" fill="#14181F" text-anchor="start">Transformer 학습 (정답 1 · 오답 4)</text><text x="44" y="122" font-size="16" font-weight="500" fill="#5B6577" text-anchor="start">'train 정답 횟수' · 'train 정답 수(사건별)'를 여기서 셈</text><text x="44" y="148" font-size="16" font-weight="500" fill="#5B6577" text-anchor="start">정답 H 233,304 · R 232,486개</text><rect x="740.0" y="10" width="354.0" height="56" rx="10" fill="#DCE6FD"/><text x="758.0" y="45" font-size="22" font-weight="800" fill="#1F3F99" text-anchor="start">validation</text><text x="1078.0" y="45" font-size="15" font-weight="600" fill="#1F3F99" text-anchor="end">05-25 07:00 ~ 05-28 21:21</text><text x="744.0" y="96" font-size="16" font-weight="700" fill="#14181F" text-anchor="start">best epoch · 결합 가중치 고르기</text><text x="744.0" y="122" font-size="16" font-weight="500" fill="#5B6577" text-anchor="start">모양 확인용 (test와 같은 결론)</text><text x="744.0" y="148" font-size="16" font-weight="500" fill="#5B6577" text-anchor="start">행 H 122,560 · R 122,454</text><rect x="1100.0" y="10" width="334.0" height="56" rx="10" fill="#4C7BF4"/><text x="1118.0" y="45" font-size="22" font-weight="800" fill="#FFFFFF" text-anchor="start">test</text><text x="1418.0" y="45" font-size="15" font-weight="600" fill="#FFFFFF" text-anchor="end">05-28 21:21 ~ 06-01 07:00</text><text x="1104.0" y="96" font-size="16" font-weight="700" fill="#14181F" text-anchor="start">이 그림의 숫자</text><text x="1104.0" y="122" font-size="16" font-weight="500" fill="#5B6577" text-anchor="start">한 번만 평가</text><text x="1104.0" y="148" font-size="16" font-weight="500" fill="#5B6577" text-anchor="start">행 H 122,680 · R 122,573</text></svg>
+  <div class="read" style="font-size:16px">Transformer 예측 = seed 42 · 123 · 2026 (train으로 학습). <b>매칭</b> = 각 행 history 마지막 50개.
+  <b>인기</b> = train · validation 전체 클릭 중 노출 직전 12시간 클릭 수. 계산 방법은 맨 아래 부록.</div></div>
+
+<div class="card" style="margin-top:22px"><h2>한눈에 보기</h2><svg viewBox="0 0 1480 320" width="100%"><rect x="40" y="110" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="66" y="110" width="22" height="22" rx="4" fill="#B8C0CC"/><rect x="92" y="110" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="118" y="110" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="144" y="110" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="170" y="110" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="196" y="110" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="222" y="110" width="22" height="22" rx="4" fill="#B8C0CC"/><rect x="248" y="110" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="274" y="110" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="40" y="136" width="22" height="22" rx="4" fill="#B8C0CC"/><rect x="66" y="136" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="92" y="136" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="118" y="136" width="22" height="22" rx="4" fill="#B8C0CC"/><rect x="144" y="136" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="170" y="136" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="196" y="136" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="222" y="136" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="248" y="136" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="274" y="136" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="40" y="162" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="66" y="162" width="22" height="22" rx="4" fill="#F2A93B"/><rect x="92" y="162" width="22" height="22" rx="4" fill="#F2A93B"/><rect x="118" y="162" width="22" height="22" rx="4" fill="#F2A93B"/><rect x="144" y="162" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="170" y="162" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="196" y="162" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="222" y="162" width="22" height="22" rx="4" fill="#B8C0CC"/><rect x="248" y="162" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="274" y="162" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="40" y="188" width="22" height="22" rx="4" fill="#F2A93B"/><rect x="66" y="188" width="22" height="22" rx="4" fill="#F2A93B"/><rect x="92" y="188" width="22" height="22" rx="4" fill="#F2A93B"/><rect x="118" y="188" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="144" y="188" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="170" y="188" width="22" height="22" rx="4" fill="#F2A93B"/><rect x="196" y="188" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="222" y="188" width="22" height="22" rx="4" fill="#B8C0CC"/><rect x="248" y="188" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="274" y="188" width="22" height="22" rx="4" fill="#B8C0CC"/><rect x="40" y="214" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="66" y="214" width="22" height="22" rx="4" fill="#B8C0CC"/><rect x="92" y="214" width="22" height="22" rx="4" fill="#F2A93B"/><rect x="118" y="214" width="22" height="22" rx="4" fill="#F2A93B"/><rect x="144" y="214" width="22" height="22" rx="4" fill="#F2A93B"/><rect x="170" y="214" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="196" y="214" width="22" height="22" rx="4" fill="#4C7BF4"/><rect x="222" y="214" width="22" height="22" rx="4" fill="#F2A93B"/><rect x="248" y="214" width="22" height="22" rx="4" fill="#F2A93B"/><rect x="274" y="214" width="22" height="22" rx="4" fill="#4C7BF4"/><text x="40" y="92" font-size="20" font-weight="800" fill="#14181F" text-anchor="start">history 50개 (같은 입력)</text><rect x="40" y="252" width="14" height="14" rx="3" fill="#4C7BF4"/><text x="60" y="265" font-size="14" font-weight="600" fill="#5B6577" text-anchor="start">총선 30</text><rect x="138" y="252" width="14" height="14" rx="3" fill="#F2A93B"/><text x="158" y="265" font-size="14" font-weight="600" fill="#5B6577" text-anchor="start">스포츠 12</text><rect x="236" y="252" width="14" height="14" rx="3" fill="#B8C0CC"/><text x="256" y="265" font-size="14" font-weight="600" fill="#5B6577" text-anchor="start">기타 8</text><text x="40" y="292" font-size="14" font-weight="500" fill="#8A93A3" text-anchor="start">설명용 숫자</text><line x1="310" y1="150" x2="400" y2="95" stroke="#5B6577" stroke-width="2.5"/><polygon points="400,95 388,88 388,102" fill="#5B6577" transform="rotate(-31.4 400 95)"/><line x1="310" y1="215" x2="400" y2="255" stroke="#5B6577" stroke-width="2.5"/><polygon points="400,255 388,248 388,262" fill="#5B6577" transform="rotate(24.0 400 255)"/><rect x="405" y="20" width="560" height="150" rx="14" fill="#F4F6F9" stroke="#D5DAE1"/><text x="428" y="54" font-size="21" font-weight="800" fill="#14181F" text-anchor="start">Transformer</text><text x="428" y="90" font-size="18" font-weight="600" fill="#2E9E6B" text-anchor="start">✓ c1 카테고리 취향은 반영</text><text x="428" y="122" font-size="18" font-weight="600" fill="#E06C5A" text-anchor="start">✗ c2 사건은 이 사람의 사건 비율과 거의 무관</text><text x="428" y="152" font-size="18" font-weight="700" fill="#14181F" text-anchor="start">→ 대신 train에서 정답이 많던 사건을 따름</text><rect x="405" y="195" width="560" height="110" rx="14" fill="#EEF2FE" stroke="#A9C8FB"/><text x="428" y="229" font-size="21" font-weight="800" fill="#1F3F99" text-anchor="start">매칭</text><text x="428" y="263" font-size="18" font-weight="600" fill="#2E3440" text-anchor="start">이 사람이 읽은 사건 비율을 그대로 셈</text><text x="428" y="291" font-size="18" font-weight="700" fill="#1F3F99" text-anchor="start">후보가 총선이면 30 ÷ 50 = 0.6</text><line x1="965" y1="95" x2="1040" y2="150" stroke="#5B6577" stroke-width="2.5"/><polygon points="1040,150 1028,143 1028,157" fill="#5B6577" transform="rotate(36.3 1040 150)"/><line x1="965" y1="250" x2="1040" y2="190" stroke="#5B6577" stroke-width="2.5"/><polygon points="1040,190 1028,183 1028,197" fill="#5B6577" transform="rotate(-38.7 1040 190)"/><rect x="1045" y="105" width="410" height="125" rx="14" fill="#FFFFFF" stroke="#14181F" stroke-width="2"/><text x="1068" y="140" font-size="19" font-weight="800" fill="#14181F" text-anchor="start">둘을 더하면 (test Top-1)</text><text x="1068" y="180" font-size="26" font-weight="800" fill="#4C7BF4" text-anchor="start">H +0.71 · R +0.61</text><text x="1068" y="212" font-size="16" font-weight="600" fill="#5B6577" text-anchor="start">validation H +0.86 · R +0.67</text></svg></div>
+
+<div class="grid">
+  <div class="card"><h2>① c2 확률은 무엇과 같이 움직이나</h2>
+    <p class="q">test 후보 전체 (H 613,400 · R 612,865개), Spearman 상관</p><svg viewBox="0 0 700 335" width="100%"><line x1="270.0" y1="20" x2="270.0" y2="300" stroke="#D5DAE1" stroke-width="1"/><text x="270.0" y="322" font-size="15" font-weight="500" fill="#8A93A3" text-anchor="middle">-0.1</text><line x1="348.0" y1="20" x2="348.0" y2="300" stroke="#5B6577" stroke-width="1.5"/><text x="348.0" y="322" font-size="15" font-weight="500" fill="#8A93A3" text-anchor="middle">0</text><line x1="426.0" y1="20" x2="426.0" y2="300" stroke="#D5DAE1" stroke-width="1"/><text x="426.0" y="322" font-size="15" font-weight="500" fill="#8A93A3" text-anchor="middle">+0.1</text><line x1="504.0" y1="20" x2="504.0" y2="300" stroke="#D5DAE1" stroke-width="1"/><text x="504.0" y="322" font-size="15" font-weight="500" fill="#8A93A3" text-anchor="middle">+0.2</text><line x1="582.0" y1="20" x2="582.0" y2="300" stroke="#D5DAE1" stroke-width="1"/><text x="582.0" y="322" font-size="15" font-weight="500" fill="#8A93A3" text-anchor="middle">+0.3</text><line x1="660.0" y1="20" x2="660.0" y2="300" stroke="#D5DAE1" stroke-width="1"/><text x="660.0" y="322" font-size="15" font-weight="500" fill="#8A93A3" text-anchor="middle">+0.4</text><text x="256" y="66" font-size="17" font-weight="600" fill="#14181F" text-anchor="end">c2 확률 vs 매칭</text><rect x="348.0" y="30" width="61.6" height="26" rx="4" fill="#4C7BF4"/><text x="417.62" y="49" font-size="16" font-weight="700" fill="#4C7BF4" text-anchor="start">+0.08</text><rect x="333.2" y="64" width="14.8" height="26" rx="4" fill="#6E56CF"/><text x="356.0" y="83" font-size="16" font-weight="700" fill="#6E56CF" text-anchor="start">-0.02</text><text x="256" y="158" font-size="17" font-weight="600" fill="#14181F" text-anchor="end">c2 확률 vs train 정답 수(사건별)</text><rect x="348.0" y="122" width="234.8" height="26" rx="4" fill="#4C7BF4"/><text x="590.78" y="141" font-size="16" font-weight="700" fill="#4C7BF4" text-anchor="start">+0.30</text><rect x="348.0" y="156" width="159.9" height="26" rx="4" fill="#6E56CF"/><text x="515.9" y="175" font-size="16" font-weight="700" fill="#6E56CF" text-anchor="start">+0.21</text><text x="256" y="250" font-size="17" font-weight="600" fill="#14181F" text-anchor="end">c1+c2 확률 vs 매칭</text><rect x="348.0" y="214" width="252.7" height="26" rx="4" fill="#4C7BF4"/><text x="608.72" y="233" font-size="16" font-weight="700" fill="#4C7BF4" text-anchor="start">+0.32</text><rect x="348.0" y="248" width="251.9" height="26" rx="4" fill="#6E56CF"/><text x="607.94" y="267" font-size="16" font-weight="700" fill="#6E56CF" text-anchor="start">+0.32</text></svg>
+    <div class="read">c2는 <b>개인 사건 비율(매칭)과 거의 0</b>, <b>train 정답 수(사건별)와 +0.21 ~ +0.30</b>.<br>c1까지 합치면 매칭과 +0.32 → 카테고리 취향은 잡고 있음.</div><div class="hw"><div class="ht">어떻게 쟀나</div>
+<ol><li>test 후보 하나하나에 숫자를 붙인다: <b>c2 확률</b> = log P(c2|c1), <b>c1+c2 확률</b> = log P(c1) + log P(c2|c1),
+<b>매칭</b> = 그 사용자 history 50개 중 같은 (c1, c2) 비율, <b>train 정답 수(사건별)</b> = log(1 + train 정답 중 같은 (c1, c2) 수)</li>
+<li>막대 하나 = 두 숫자로 61만 후보에 각각 순위를 매기고, 두 순위가 같이 움직이는 정도 (+1 순서 같음, 0 무관)</li></ol><div class="hn" style="margin:0 0 6px;color:#2E3440"><b>예 (설명용, 후보 6개)</b> 순위는 작은 값 = 1등, 같은 값은 순위를 나눠 가짐 (매칭 0인 B · D · F는 1 ~ 3등 → 모두 2).
+<b>평균</b> = 순위의 평균 = 줄의 한가운데 = (1 + … + 6) ÷ 6 = 3.5 (실제 61만 개면 약 30만 등). 가운데보다 위 = 큰 편, 아래 = 작은 편.</div>
+<table class="st ex2"><tr><th>후보</th><th>c2 log 확률</th><th>c2 순위</th><th>매칭</th><th>매칭 순위</th><th>가운데(3.5)와 비교</th><th>곱</th></tr><tr><td>A</td><td>−3.0</td><td>5</td><td>0.40</td><td>6</td><td>위 · 위</td><td class="p">+3.75</td></tr><tr><td>B</td><td>−4.5</td><td>2</td><td>0</td><td>2</td><td>아래 · 아래</td><td class="p">+2.25</td></tr><tr><td>C</td><td>−3.8</td><td>4</td><td>0.10</td><td>4</td><td>위 · 위</td><td class="p">+0.25</td></tr><tr><td>D</td><td>−2.5</td><td>6</td><td>0</td><td>2</td><td>위 · 아래</td><td class="m">−3.75</td></tr><tr><td>E</td><td>−5.0</td><td>1</td><td>0.20</td><td>5</td><td>아래 · 위</td><td class="m">−3.75</td></tr><tr><td>F</td><td>−4.0</td><td>3</td><td>0</td><td>2</td><td>아래 · 아래</td><td class="p">+0.75</td></tr></table>
+<div class="hn" style="margin:6px 0 10px">곱 = (c2 순위 − 3.5) × (매칭 순위 − 3.5). 같은 방향이면 +, 엇갈리면 −. 합 −0.5 ÷ √(17.5 × 15.5) = <b>−0.03</b> → 거의 무관.
+같은 방향이 많으면 +1, 엇갈림이 많으면 −1에 가깝다.</div>
+<table class="st"><tr><th>막대</th><th></th><th>seed 42 · 123 · 2026</th><th>평균</th></tr>
+<tr><td rowspan="2">c2 확률 vs 매칭</td><td class="h">H</td><td>0.09 · 0.05 · 0.09</td><td>+0.08</td></tr><tr><td class="r">R</td><td>−0.03 · −0.01 · −0.01</td><td>−0.02</td></tr>
+<tr><td rowspan="2">c2 확률 vs train 정답 수(사건별)</td><td class="h">H</td><td>0.26 · 0.32 · 0.33</td><td>+0.30</td></tr><tr><td class="r">R</td><td>0.23 · 0.17 · 0.21</td><td>+0.21</td></tr>
+<tr><td rowspan="2">c1+c2 확률 vs 매칭</td><td class="h">H</td><td>0.33 · 0.32 · 0.32</td><td>+0.32</td></tr><tr><td class="r">R</td><td>0.32 · 0.32 · 0.33</td><td>+0.32</td></tr></table>
+<div class="hn">읽는 법: c2 vs train 정답 수(사건별) +0.30 = train에서 정답으로 많이 나온 사건일수록 c2 확률을 높게 주는 경향이 중간 정도 있다 (+1이면 train 정답 수 순서 그대로). 예 (설명용): 총선 사건이 train 정답 5,000번, 지역 축제가 30번이면 test에서도 총선 후보에 c2 확률을 더 준다.<br>c1을 넣으면 오르는 이유 (해석): 매칭이 크려면 먼저 그 사람이 읽던 카테고리여야 하고, P(c1)도 그 카테고리 취향을 잡는다. 카테고리 안에서 어느 사건이냐(c2)만 보면 매칭과 거의 무관.</div></div></div>
+  <div class="card"><h2>② 혼자서 정답을 가리는 힘은 비슷</h2>
+    <p class="q">test, 같은 화면 안 정답 vs 오답 (행 안 AUC)</p><svg viewBox="0 0 560 290" width="100%"><line x1="70" y1="250.0" x2="540" y2="250.0" stroke="#D5DAE1"/><text x="60" y="255.0" font-size="15" font-weight="500" fill="#8A93A3" text-anchor="end">0.50</text><line x1="70" y1="176.7" x2="540" y2="176.7" stroke="#D5DAE1"/><text x="60" y="181.66666666666669" font-size="15" font-weight="500" fill="#8A93A3" text-anchor="end">0.52</text><line x1="70" y1="103.3" x2="540" y2="103.3" stroke="#D5DAE1"/><text x="60" y="108.33333333333334" font-size="15" font-weight="500" fill="#8A93A3" text-anchor="end">0.54</text><line x1="70" y1="30.0" x2="540" y2="30.0" stroke="#D5DAE1"/><text x="60" y="35.0" font-size="15" font-weight="500" fill="#8A93A3" text-anchor="end">0.56</text><rect x="128" y="66.7" width="58" height="183.3" rx="4" fill="#4C7BF4"/><text x="157" y="58.66666666666666" font-size="15" font-weight="700" fill="#4C7BF4" text-anchor="middle">0.550</text><rect x="194" y="70.3" width="58" height="179.7" rx="4" fill="#6E56CF"/><text x="223" y="62.33333333333334" font-size="15" font-weight="700" fill="#6E56CF" text-anchor="middle">0.549</text><text x="190" y="280" font-size="17" font-weight="600" fill="#14181F" text-anchor="middle">매칭</text><rect x="358" y="81.3" width="58" height="168.7" rx="4" fill="#4C7BF4"/><text x="387" y="73.33333333333331" font-size="15" font-weight="700" fill="#4C7BF4" text-anchor="middle">0.546</text><rect x="424" y="77.7" width="58" height="172.3" rx="4" fill="#6E56CF"/><text x="453" y="69.66666666666666" font-size="15" font-weight="700" fill="#6E56CF" text-anchor="middle">0.547</text><text x="420" y="280" font-size="17" font-weight="600" fill="#14181F" text-anchor="middle">c2 확률</text><text x="70" y="18" font-size="14" font-weight="500" fill="#8A93A3" text-anchor="start">세로축은 0.50(무작위)부터</text></svg>
+    <div class="read">힘은 비슷한데 서로 거의 겹치지 않음 → <b>더하면 오름</b>.</div><div class="hw"><div class="ht">어떻게 쟀나</div>
+<ol><li>막대마다 숫자 하나만 쓴다: <b>매칭</b> 막대 = 후보의 매칭 값, <b>c2 확률</b> 막대 = 후보의 log P(c2|c1)</li>
+<li>test 행마다 정답을 오답 4개와 하나씩 비교: 정답 숫자가 더 크면 1, 같으면 0.5, 작으면 0</li>
+<li>모든 행의 비교 (H 490,720번)를 평균 = "정답 · 오답을 하나씩 뽑았을 때 정답 숫자가 더 클 확률". 0.5 = 무작위</li></ol>
+<table class="st ex1"><tr><th>한 행 (설명용)</th><th>정답</th><th>오답1</th><th>오답2</th><th>오답3</th><th>오답4</th><th>점수</th></tr>
+<tr><td>매칭 값</td><td>0.30</td><td>0.10</td><td>0.30</td><td>0</td><td>0.05</td><td></td></tr>
+<tr><td class="sc">→ 비교</td><td></td><td>1</td><td>0.5</td><td>1</td><td>1</td><td>3.5 ÷ 4 = 0.875</td></tr>
+<tr><td>c2 log 확률</td><td>−4.0</td><td>−3.5</td><td>−4.5</td><td>−5.0</td><td>−4.2</td><td></td></tr>
+<tr><td class="sc">→ 비교</td><td></td><td>0</td><td>1</td><td>1</td><td>1</td><td>3 ÷ 4 = 0.75</td></tr></table>
+<div class="hn" style="margin:6px 0 10px">이렇게 test 모든 행을 모아 평균하면 아래 값이 된다.</div>
+<table class="st"><tr><th>막대</th><th></th><th>seed 42 · 123 · 2026</th><th>평균</th></tr>
+<tr><td rowspan="2">매칭</td><td class="h">H</td><td>0.550 · 0.550 · 0.550</td><td>0.550</td></tr><tr><td class="r">R</td><td>0.549 · 0.549 · 0.549</td><td>0.549</td></tr>
+<tr><td rowspan="2">c2 확률</td><td class="h">H</td><td>0.548 · 0.542 · 0.547</td><td>0.546</td></tr><tr><td class="r">R</td><td>0.549 · 0.542 · 0.549</td><td>0.547</td></tr></table>
+<div class="hn">매칭은 Transformer와 무관해서 seed마다 같다. 둘 다 무작위보다 약 0.05 높은 수준.
+같은 화면 안에서 둘의 순서가 일치하는 비율도 H 0.53 · R 0.49 (무작위 0.5) → 서로 다른 후보를 맞힌다.</div></div></div>
+</div>
+
+<div class="card" style="margin-top:22px"><h2>①과 ②는 무엇이 다른가</h2>
+  <p class="q">①은 숫자 두 개끼리 비교 (정답 안 씀), ②는 숫자 하나를 정답과 비교. 둘을 같이 봐야 "더하면 오른다"가 나온다</p>
+  <div class="pop">
+    <table class="cmp">
+      <tr><th></th><th>① 상관 (왼쪽)</th><th>② 행 안 AUC (오른쪽)</th></tr>
+      <tr><td>묻는 것</td><td>c2 확률과 매칭이 <b>같은 후보를 높게 주나?</b></td><td>이 숫자 하나로 <b>정답을 맞히나?</b></td></tr>
+      <tr><td>정답 정보</td><td>안 씀</td><td>씀</td></tr>
+      <tr><td>비교 대상</td><td>숫자 A ↔ 숫자 B</td><td>숫자 하나 ↔ 정답 / 오답</td></tr>
+      <tr><td>결과 (test)</td><td><b>c2 vs 매칭 H +0.08 · R −0.02</b><br>(거의 안 겹침)</td><td><b>매칭 0.550 · 0.549, c2 0.546 · 0.547</b><br>(비슷하게 맞힘)</td></tr>
+    </table>
+    <div class="ex" style="margin-top:0"><b>비유 (설명용)</b> 시험 채점자 두 명.<br>
+      ② = 각자 진짜 잘한 학생을 얼마나 잘 골라내나 → <b>둘 다 55%로 비슷</b><br>
+      ① = 두 채점자가 같은 학생을 높게 주나 → <b>거의 안 겹침</b><br>
+      → 실력은 비슷한데 서로 다른 학생을 맞히므로 <b>점수를 합치면 더 잘 맞힌다</b> (test H +0.71 · R +0.61).<br>
+      <span style="color:#5B6577">만약 ①이 +0.9처럼 높았다면 같은 정보라 더해도 거의 안 올랐을 것.</span></div>
+  </div>
+</div>
+
+<div class="row3">
+  <div class="card"><h2>왜 c2가 train에서 정답이 많던 사건을 따르나</h2>
+    <div class="stats">
+      <div class="stat"><div class="n">95.7%</div><div class="l">train 정답 중</div><div class="d">train에서 100번 넘게 정답이던 인기 기사 (train 데이터)</div></div>
+      <div class="stat"><div class="n">98.3%</div><div class="l">test 정답 중</div><div class="d">train 정답에 없던 새 기사 (validation은 92.2%)</div></div>
+    </div>
+    <div class="read">train에선 "인기 사건이면 높게"가 쉽게 맞음 → 그걸 배움.<br>test에선 그 인기 사건이 이미 지나감<br>(test에서 train 정답 수(사건별)만으로 가리면 행 안 AUC H 0.51 · R 0.52).</div></div>
+  <div class="card"><h2>③ c2가 틀린 쌍에서 매칭은?</h2>
+    <p class="q">test, 같은 화면에서 c2가 오답을 더 높게 준 (정답, 오답) 쌍 (전체 쌍의 약 46%)</p><svg viewBox="0 0 700 150" width="100%"><text x="46" y="50" font-size="19" font-weight="800" fill="#4C7BF4" text-anchor="end">H</text><rect x="60.0" y="20" width="275.3" height="44" fill="#2E9E6B"/><text x="197.64000000000001" y="48" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">정답 쪽 44%</text><rect x="335.3" y="20" width="96.1" height="44" fill="#C9CED6"/><text x="383.33000000000004" y="48" font-size="16" font-weight="700" fill="#2E3440" text-anchor="middle">16%</text><rect x="431.4" y="20" width="248.6" height="44" fill="#E06C5A"/><text x="555.69" y="48" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">오답 쪽 40%</text><text x="46" y="114" font-size="19" font-weight="800" fill="#6E56CF" text-anchor="end">R</text><rect x="60.0" y="84" width="302.6" height="44" fill="#2E9E6B"/><text x="211.28" y="112" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">정답 쪽 49%</text><rect x="362.6" y="84" width="96.1" height="44" fill="#C9CED6"/><text x="410.61" y="112" font-size="16" font-weight="700" fill="#2E3440" text-anchor="middle">16%</text><rect x="458.7" y="84" width="222.0" height="44" fill="#E06C5A"/><text x="569.64" y="112" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">오답 쪽 36%</text></svg>
+    <div class="read">매칭이 <b>정답 쪽을 더 많이</b> 골라 c2의 실수를 고침 (H +4%p · R +13%p 차이).</div></div>
+</div>
+
+<div class="card" style="margin-top:22px"><h2>④ 같은 "인기"인데 왜 인기를 더하면 크게 오르나</h2>
+  <p class="q">Transformer가 따르는 인기와 우리가 더한 인기는 가리키는 시점이 다르다</p>
+  <div class="pop">
+    <table class="cmp">
+      <tr><th></th><th>Transformer 안의 인기</th><th>우리가 더한 인기</th></tr>
+      <tr><td>언제 기준</td><td>train 주간 (05-18 ~ 05-25)<br>학습 때 가중치에 굳음</td><td><b>노출 직전 12시간</b><br>매번 새로 셈</td></tr>
+      <tr><td>무엇을 세나</td><td>사건(c1, c2)에 train 정답이 몰린 정도</td><td>그 <b>기사 하나</b>의 전체 사용자 클릭 수</td></tr>
+      <tr><td>지금 뜨는 기사를 아나</td><td class="bad">모름 (입력은 이 사람 history뿐)</td><td class="good">앎</td></tr>
+      <tr><td>test에서 정답 가리는 힘</td><td class="bad">test 행 안 AUC 0.51 · 0.52</td><td class="good">인기 · 나이만으로 test Top-1 43.9%</td></tr>
+    </table>
+    <div><svg viewBox="0 0 700 300" width="100%"><line x1="70" y1="260.0" x2="690" y2="260.0" stroke="#5B6577"/><text x="60" y="265.0" font-size="15" font-weight="500" fill="#8A93A3" text-anchor="end">0</text><line x1="70" y1="216.0" x2="690" y2="216.0" stroke="#D5DAE1"/><text x="60" y="221.0" font-size="15" font-weight="500" fill="#8A93A3" text-anchor="end">10</text><line x1="70" y1="172.0" x2="690" y2="172.0" stroke="#D5DAE1"/><text x="60" y="177.0" font-size="15" font-weight="500" fill="#8A93A3" text-anchor="end">20</text><line x1="70" y1="128.0" x2="690" y2="128.0" stroke="#D5DAE1"/><text x="60" y="133.0" font-size="15" font-weight="500" fill="#8A93A3" text-anchor="end">30</text><line x1="70" y1="84.0" x2="690" y2="84.0" stroke="#D5DAE1"/><text x="60" y="89.0" font-size="15" font-weight="500" fill="#8A93A3" text-anchor="end">40</text><line x1="70" y1="40.0" x2="690" y2="40.0" stroke="#D5DAE1"/><text x="60" y="45.0" font-size="15" font-weight="500" fill="#8A93A3" text-anchor="end">50</text><line x1="70" y1="172.0" x2="690" y2="172.0" stroke="#E06C5A" stroke-dasharray="6 5" stroke-width="1.5"/><text x="690" y="165.0" font-size="14" font-weight="600" fill="#E06C5A" text-anchor="end">무작위 20</text><rect x="109" y="138.3" width="52" height="121.7" rx="4" fill="#4C7BF4"/><text x="135" y="130.252" font-size="15" font-weight="700" fill="#4C7BF4" text-anchor="middle">27.7</text><rect x="167" y="139.0" width="52" height="121.0" rx="4" fill="#6E56CF"/><text x="193" y="130.956" font-size="15" font-weight="700" fill="#6E56CF" text-anchor="middle">27.5</text><text x="165" y="288" font-size="16" font-weight="600" fill="#14181F" text-anchor="middle">Transformer만</text><rect x="294" y="66.9" width="52" height="193.1" rx="4" fill="#4C7BF4"/><text x="320" y="58.928" font-size="15" font-weight="700" fill="#4C7BF4" text-anchor="middle">43.9</text><rect x="352" y="66.8" width="52" height="193.2" rx="4" fill="#6E56CF"/><text x="378" y="58.79599999999999" font-size="15" font-weight="700" fill="#6E56CF" text-anchor="middle">43.9</text><text x="350" y="288" font-size="16" font-weight="600" fill="#14181F" text-anchor="middle">인기 · 나이만</text><rect x="479" y="63.0" width="52" height="197.0" rx="4" fill="#4C7BF4"/><text x="505" y="54.96799999999999" font-size="15" font-weight="700" fill="#4C7BF4" text-anchor="middle">44.8</text><rect x="537" y="62.6" width="52" height="197.4" rx="4" fill="#6E56CF"/><text x="563" y="54.616000000000014" font-size="15" font-weight="700" fill="#6E56CF" text-anchor="middle">44.9</text><text x="535" y="288" font-size="16" font-weight="600" fill="#14181F" text-anchor="middle">인기 · 나이 + SID</text></svg><div class="read" style="margin-top:2px">test Top-1 (%) · 인기 창 12시간. 정보가 겹치지 않아 합치면 더 오름.</div></div>
+  </div>
+  <div class="ex"><b>예시 (설명용)</b> train 주간엔 <b>총선</b>이 뜨거웠다 → Transformer는 "총선이면 높게"를 배움.
+  test 주간엔 <b>폭우</b> 기사가 직전 12시간에 3,000번 클릭됨 → Transformer는 이를 볼 수 없어 계속 총선 쪽으로 기울고, 인기 항은 바로 잡는다.</div>
+</div>
+
+<div class="take">Transformer는 같은 50개로 <em>카테고리 취향</em>은 잡지만, 사건은 <em>train에서 정답이 많던 사건</em>을 따른다.<br>매칭은 빠진 <em>이 사람의 사건 비율</em>을, 인기 항은 Transformer가 볼 수 없는 <em>지금 뜨는 기사</em>를 넣어 주므로 더하면 오른다.</div>
+
+<div class="card" style="margin-top:22px"><h2>부록: 각 숫자를 어떤 데이터로 어떻게 계산했나</h2>
+  <p class="q">재료 4개를 먼저 만들고, ① ~ ④는 그 재료를 test에서 비교한 것. seed 42 · 123 · 2026 각각 계산해 평균</p>
+  <table class="cmp how"><tr><th></th><th>무엇</th><th>데이터</th><th>계산</th></tr><tr><td class="k">재료</td><td><b>c2 확률 · c1+c2 확률</b></td><td>test 행의 후보 5개 (Transformer 예측)</td><td>Transformer가 그 후보에 준 log P(c2|c1), 그리고 log P(c1) + log P(c2|c1)</td></tr><tr><td class="k">재료</td><td><b>매칭</b></td><td>test 행마다 그 사용자의 history 마지막 50개</td><td>history 중 후보와 (c1, c2)가 같은 개수 ÷ history 개수(최대 50, 시각을 못 찾은 항목은 뺌). 없으면 0.2 × (c1만 같은 비율), 그것도 없으면 0</td></tr><tr><td class="k">재료</td><td><b>train 정답 수(사건별)</b></td><td>train 1pos4neg 정답 (H 233,304 · R 232,486개)</td><td>후보와 (c1, c2)가 같은 train 정답 수를 세고 log(1 + 수)</td></tr><tr><td class="k">재료</td><td><b>인기 · 나이</b></td><td>train · validation behaviors 전체 클릭 (인기), 기사 발행 시각 (나이)</td><td>인기 = 노출 직전 12시간 동안 그 기사가 클릭된 수 → log(1 + 수). 나이 = log(1 + 발행 후 시간)</td></tr><tr><td class="k">①</td><td><b>상관</b></td><td>test 후보 전체 (H 613,400 · R 612,865개)</td><td>두 값을 각각 순위로 바꾼 뒤 상관 (Spearman). +1 = 순서가 같음, 0 = 무관</td></tr><tr><td class="k">②</td><td><b>행 안 AUC</b></td><td>test 행마다 (정답, 오답) 쌍 4개</td><td>값이 정답 &gt; 오답이면 1, 같으면 0.5, 작으면 0. 모든 행의 쌍을 모아 평균. 0.5 = 무작위</td></tr><tr><td class="k">③</td><td><b>c2가 틀린 쌍에서 매칭</b></td><td>test (정답, 오답) 쌍 중 c2 확률이 오답 ≥ 정답인 쌍</td><td>그 쌍에서 매칭이 정답 &gt; 오답 / 같음 / 정답 &lt; 오답인 비율</td></tr><tr><td class="k">부가</td><td><b>95.7% · 98.3%</b></td><td>train 정답 / test 정답</td><td>95.7% = train 정답 중 '그 기사가 train에서 100번 이상 정답'인 비율. 98.3% = test 정답 기사 중 train 정답에 한 번도 없던 비율</td></tr><tr><td class="k">부가</td><td><b>설명력 R²</b></td><td>test 후보 전체</td><td>c2 확률 순위를 매칭 순위와 train 정답 수(사건별) 순위로 직선 회귀했을 때 맞춘 비율</td></tr><tr><td class="k">④ · 결과</td><td><b>Top-1 · 오른 폭</b></td><td>test 행 (가중치는 validation에서 고름)</td><td>점수 = SID 점수 + λ·인기 + μ·나이 (+ c·매칭). 행마다 1등이 정답이면 1 (동점 k개면 1/k), 평균. 매칭 효과 = +매칭 Top-1 − +SID Top-1</td></tr></table>
+</div>
+<p class="note">사실: Transformer 입력은 그 사용자의 history SID뿐이라 다른 사용자의 지금 클릭은 볼 수 없다(구조상).
+해석: c2가 train에서 정답이 많던 사건을 따르는 이유는 train 정답이 인기 기사에 몰려 있기 때문으로 보인다(직접 증명한 것은 아님).
+c2 확률 순위 중 매칭과 train 인기로 설명되는 부분은 R² H 0.09 · R 0.05뿐이고, 나머지는 이 둘로 설명되지 않는다.
+매칭 = history 마지막 50개, τ = ∞, ν = 0.2 (최종 설정).</p>
+</div></body></html>
