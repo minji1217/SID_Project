@@ -16,6 +16,15 @@ AUC = [("매칭", 0.550, 0.549), ("c2 확률", 0.546, 0.547)]
 # test Top-1 (%), seed 3개 평균. 인기 창 12시간
 TOP1 = [("Transformer만", 27.67, 27.51), ("인기 · 나이만", 43.88, 43.91), ("인기 · 나이 + SID", 44.78, 44.86)]
 FIX = {"H": (44.4, 15.5, 40.1), "R": (48.8, 15.5, 35.8)}   # c2 가 틀린 쌍에서 매칭이 정답 쪽 · 같음 · 오답 쪽 (%)
+# ⑤ 매칭 효과 나누기 (matching_nu_split.py, seed 평균, %p): (사건 몫, c1 몫) — 합 = 전체
+SPLIT = {"test": {"H": (0.02, 0.68, 0.71), "R": (0.09, 0.52, 0.61)}, "validation": {"H": (0.09, 0.77, 0.86), "R": (0.12, 0.54, 0.66)}}   # 사건, c1, 전체 (출력값 그대로)
+# 정답 · 오답 후보의 사건이 history 에 있던 비율 (%), 사건 비율 행 안 AUC (history_event_signal.py, test)
+EVH = {"H": (29.4, 24.8, 0.525), "R": (36.0, 30.4, 0.530)}
+# ⑥ SID 없는 기준선 (category_final.py, seed 평균 Top-1 %): 인기·나이만, 인기·나이+카테고리(SID 없음), +SID, +카테고리, 최종
+BASE = {"test": {"H": (43.88, 45.50, 44.78, 45.81, 45.90), "R": (43.91, 45.53, 44.86, 46.02, 46.27)},
+        "validation": {"H": (43.32, 45.33, 44.29, 45.61, 45.95), "R": (43.31, 45.31, 44.41, 45.77, 46.18)}}
+SIDG = {"H": 0.40, "R": 0.75}        # 최종 − 인기·나이+카테고리 (test, 출력값 그대로; 반올림 값끼리 빼면 0.01 차이 날 수 있음)
+CAT = "#F2A93B"
 
 
 def t(x, y, s, size=18, w=500, c=CHAR, a="start"):
@@ -93,6 +102,53 @@ def fix_svg():
     return f'<svg viewBox="0 0 {W} 150" width="100%">{"".join(g)}</svg>'
 
 
+def split_svg():
+    """매칭 효과 = 사건 몫 + c1 몫 (가로 누적 막대)."""
+    W, x0, x1, vmax = 760, 190, 700, 1.0
+    X = lambda v: x0 + v / vmax * (x1 - x0)
+    g = []
+    for v in (0, 0.25, 0.5, 0.75, 1.0):
+        g.append(f'<line x1="{X(v):.1f}" y1="12" x2="{X(v):.1f}" y2="292" stroke="{HAIR if v else STEEL}"/>')
+        g.append(t(X(v), 314, f"+{v:.2f}" if v else "0", 14, 500, MUTED, "middle"))
+    y = 18
+    for sp in ("test", "validation"):
+        g.append(t(14, y + 20, sp, 17, 800, INK))
+        for run, col in (("H", H), ("R", R)):
+            ev, c1, tot = SPLIT[sp][run]
+            g.append(t(x0 - 12, y + 26, run, 18, 800, col, "end"))
+            g.append(f'<rect x="{X(0):.1f}" y="{y + 6}" width="{X(ev) - X(0):.1f}" height="30" fill="{col}"/>')
+            g.append(f'<rect x="{X(ev):.1f}" y="{y + 6}" width="{X(ev + c1) - X(ev):.1f}" height="30" fill="{CAT}"/>')
+            g.append(t(X(ev + c1) + 8, y + 27, f"+{tot:.2f}", 16, 800, INK))
+            g.append(t(X(ev) + 10, y + 27, f"c1 몫 +{c1:.2f}", 15, 700, "#FFFFFF"))
+            g.append(t(X(0) + 2, y + 56, f"사건 몫 +{ev:.2f}", 14, 700, col))
+            y += 66
+        y += 6
+    return f'<svg viewBox="0 0 {W} 325" width="100%">{"".join(g)}</svg>'
+
+
+def base_svg():
+    """인기·나이 → +카테고리(SID 없음) → +SID = 최종 (가로 누적, 세로축 43부터)."""
+    W, x0, x1, vmin, vmax = 1480, 150, 1300, 43.0, 46.5
+    X = lambda v: x0 + (v - vmin) / (vmax - vmin) * (x1 - x0)
+    g = []
+    for v in (43.0, 43.5, 44.0, 44.5, 45.0, 45.5, 46.0, 46.5):
+        g.append(f'<line x1="{X(v):.1f}" y1="14" x2="{X(v):.1f}" y2="208" stroke="{HAIR}"/>')
+        g.append(t(X(v), 230, f"{v:.1f}", 14, 500, MUTED, "middle"))
+    for i, (run, col) in enumerate((("H", H), ("R", R))):
+        pa, pc_, _, _, fin = BASE["test"][run]
+        y = 24 + i * 96
+        g.append(t(x0 - 16, y + 34, run, 22, 800, col, "end"))
+        g.append(f'<rect x="{X(vmin):.1f}" y="{y}" width="{X(pa) - X(vmin):.1f}" height="50" fill="#D5DAE1"/>')
+        g.append(f'<rect x="{X(pa):.1f}" y="{y}" width="{X(pc_) - X(pa):.1f}" height="50" fill="{CAT}"/>')
+        g.append(f'<rect x="{X(pc_):.1f}" y="{y}" width="{X(fin) - X(pc_):.1f}" height="50" fill="{col}"/>')
+        g.append(t(X(vmin) + 12, y + 32, f"인기 · 나이 {pa:.2f}", 17, 700, INK))
+        g.append(t((X(pa) + X(pc_)) / 2, y + 32, f"카테고리 +{pc_ - pa:.2f}", 17, 800, "#FFFFFF", "middle"))
+        g.append(t(X(fin) + 10, y + 22, f"SID +{SIDG[run]:.2f}", 17, 800, col))
+        g.append(t(X(fin) + 10, y + 44, f"= 최종 {fin:.2f}", 16, 700, INK))
+    g.append(t(x0, 252, "가로축은 43부터 (차이를 보이게 하려고 잘라 그림)", 14, 500, MUTED))
+    return f'<svg viewBox="0 0 {W} 262" width="100%">{"".join(g)}</svg>'
+
+
 def data_svg():
     # 기간 비율: train 7일 · validation 약 3.6일 · test 약 3.4일
     segs = [("train", "05-18 07:00 ~ 05-25 07:00", 7.0, "#E3E6EB", INK,
@@ -144,14 +200,14 @@ def flow_svg():
     # 매칭 상자
     g.append(f'<rect x="405" y="195" width="560" height="110" rx="14" fill="#EEF2FE" stroke="#A9C8FB"/>')
     g.append(t(428, 229, "매칭", 21, 800, "#1F3F99"))
-    g.append(t(428, 263, "이 사람이 읽은 사건 비율을 그대로 셈", 18, 600, CHAR))
-    g.append(t(428, 291, "후보가 총선이면 30 ÷ 50 = 0.6", 18, 700, "#1F3F99"))
+    g.append(t(428, 263, "같은 사건 비율, 없으면 0.2 × 같은 카테고리 비율", 18, 600, CHAR))
+    g.append(t(428, 291, "효과는 거의 전부 카테고리 쪽에서 나옴 (⑤)", 18, 700, BAD))
     # 합치기
     g.append(arrow(965, 95, 1040, 150)); g.append(arrow(965, 250, 1040, 190))
     g.append(f'<rect x="1045" y="105" width="410" height="125" rx="14" fill="#FFFFFF" stroke="{INK}" stroke-width="2"/>')
     g.append(t(1068, 140, "둘을 더하면 (test Top-1)", 19, 800, INK))
     g.append(t(1068, 180, "H +0.71 · R +0.61", 26, 800, H))
-    g.append(t(1068, 212, "validation H +0.86 · R +0.67", 16, 600, STEEL))
+    g.append(t(1068, 212, "그중 사건 몫 H +0.02 · R +0.09", 16, 700, BAD))
     return f'<svg viewBox="0 0 1480 320" width="100%">{"".join(g)}</svg>'
 
 
@@ -214,7 +270,7 @@ h1 {{ font-size: 38px; font-weight: 800; color: {INK}; margin: 0 0 10px; letter-
 .ex2 td.m {{ color: {BAD}; font-weight: 800; }}
 .note {{ font-size: 15px; color: {MUTED}; margin-top: 14px; line-height: 1.55; }}
 </style></head><body><div class="page">
-<h1>같은 history 50개, 다른 정보: 매칭을 더하면 오르는 이유</h1>
+<h1>같은 history 50개, 다른 정보: 매칭이 올린 건 사건이 아니라 카테고리</h1>
 <p class="sub">숫자는 모두 <b>test</b>, seed 3개 평균 (validation도 같은 모양) · "train 정답 횟수", "train 정답 수(사건별)"는 <b>train</b>에서 셈
   <span class="legend"><span><i style="background:{H}"></i>H</span><span><i style="background:{R}"></i>R</span></span></p>
 
@@ -275,6 +331,7 @@ h1 {{ font-size: 38px; font-weight: 800; color: {INK}; margin: 0 0 10px; letter-
       ② = 각자 진짜 잘한 학생을 얼마나 잘 골라내나 → <b>둘 다 55%로 비슷</b><br>
       ① = 두 채점자가 같은 학생을 높게 주나 → <b>거의 안 겹침</b><br>
       → 실력은 비슷한데 서로 다른 학생을 맞히므로 <b>점수를 합치면 더 잘 맞힌다</b> (test H +0.71 · R +0.61).<br>
+      <span style="color:#E06C5A;font-weight:700">단, 이 +0.71 · +0.61은 거의 전부 매칭 안의 "카테고리" 부분 덕분 (⑤).</span><br>
       <span style="color:#5B6577">만약 ①이 +0.9처럼 높았다면 같은 정보라 더해도 거의 안 올랐을 것.</span></div>
   </div>
 </div>
@@ -288,7 +345,7 @@ h1 {{ font-size: 38px; font-weight: 800; color: {INK}; margin: 0 0 10px; letter-
     <div class="read">train에선 "인기 사건이면 높게"가 쉽게 맞음 → 그걸 배움.<br>test에선 그 인기 사건이 이미 지나감<br>(test에서 train 정답 수(사건별)만으로 가리면 행 안 AUC H 0.51 · R 0.52).</div></div>
   <div class="card"><h2>③ c2가 틀린 쌍에서 매칭은?</h2>
     <p class="q">test, 같은 화면에서 c2가 오답을 더 높게 준 (정답, 오답) 쌍 (전체 쌍의 약 46%)</p>{fix_svg()}
-    <div class="read">매칭이 <b>정답 쪽을 더 많이</b> 골라 c2의 실수를 고침 (H +4%p · R +13%p 차이).</div></div>
+    <div class="read">매칭이 <b>정답 쪽을 더 많이</b> 골라 c2의 실수를 고침 (H +4%p · R +13%p 차이).<br><span style="color:#5B6577">해석: ⑤로 보면 이 고침도 주로 "같은 카테고리" 쪽에서 나왔을 것 (사건만 따로 재진 않음).</span></div></div>
 </div>
 
 <div class="card" style="margin-top:22px"><h2>④ 같은 "인기"인데 왜 인기를 더하면 크게 오르나</h2>
@@ -307,16 +364,57 @@ h1 {{ font-size: 38px; font-weight: 800; color: {INK}; margin: 0 0 10px; letter-
   test 주간엔 <b>폭우</b> 기사가 직전 12시간에 3,000번 클릭됨 → Transformer는 이를 볼 수 없어 계속 총선 쪽으로 기울고, 인기 항은 바로 잡는다.</div>
 </div>
 
-<div class="take">Transformer는 같은 50개로 <em>카테고리 취향</em>은 잡지만, 사건은 <em>train에서 정답이 많던 사건</em>을 따른다.<br>매칭은 빠진 <em>이 사람의 사건 비율</em>을, 인기 항은 Transformer가 볼 수 없는 <em>지금 뜨는 기사</em>를 넣어 주므로 더하면 오른다.</div>
+<div class="row3" style="grid-template-columns:1.05fr 0.95fr">
+  <div class="card"><h2>⑤ 매칭 효과 나누기: 사건 몫 vs 카테고리(c1) 몫</h2>
+    <p class="q">Top-1 오른 폭 (%p), seed 3개 평균. 가중치는 validation에서 고르고 test는 한 번</p>{split_svg()}
+    <div class="read"><b>사건 몫</b> = (매칭에서 "카테고리만 같은" 후보의 점수를 0으로 둔 것) − (+SID)<br>
+    <b>c1 몫</b> = (매칭 전체) − (위의 사건만 매칭). 즉 "사건은 달라도 카테고리만 같아서" 받은 점수의 효과<br>
+    → 매칭 효과의 <b>거의 전부가 카테고리</b>. 사건 몫은 0에 가깝다.</div></div>
+  <div class="card"><h2>왜 사건 몫이 작나</h2>
+    <p class="q">test, Transformer와 무관 (1pos4neg 파일만 읽음)</p>
+    <div class="stats">
+      <div class="stat"><div class="n" style="font-size:34px"><span style="color:{H}">29%</span> · <span style="color:{R}">36%</span></div><div class="l">정답 후보의 사건이 history에 있음</div><div class="d">오답 후보도 25% · 30% → 차이가 작다</div></div>
+      <div class="stat"><div class="n" style="font-size:34px"><span style="color:{H}">0.525</span> · <span style="color:{R}">0.530</span></div><div class="l">사건 비율만으로 행 안 AUC</div><div class="d">무작위 0.5와 거의 같다</div></div>
+    </div>
+    <div class="read">① 정답 사건이 history에 아예 없는 행이 약 2/3 (H 71% · R 64%) → 사건으로 줄 점수가 없다.<br>
+    ② 있어도 오답 사건도 비슷하게 있다 → 가르는 힘이 약하다.<br>
+    반면 카테고리는 정답 · 오답 모두 9할 넘게 history에 있고, <b>비율의 차이</b>로 가른다.<br>
+    train · validation에서도 같은 모양 (train에서도 신호가 약했다).</div></div>
+</div>
+
+<div class="card" style="margin-top:22px"><h2>⑥ 그럼 SID는 카테고리 말고 무엇을 보태나: SID 없는 기준선과 비교</h2>
+  <p class="q">test Top-1 (%), seed 3개 평균. 카테고리 비율 = history 50개 중 후보와 카테고리(c1)가 같은 비율 (시간 가중). c1은 원래 카테고리라 SID가 만든 정보가 아니다</p>
+  {base_svg()}
+  <div class="pop" style="grid-template-columns:1.1fr 0.9fr;margin-top:6px">
+    <table class="cmp">
+      <tr><th>점수 (Top-1 %)</th><th>test H · R</th><th>validation H · R</th></tr>
+      <tr><td>인기 · 나이만</td><td>43.88 · 43.91</td><td>43.32 · 43.31</td></tr>
+      <tr><td>인기 · 나이 + SID</td><td>44.78 · 44.86</td><td>44.29 · 44.41</td></tr>
+      <tr><td>인기 · 나이 + 카테고리 (SID 없음)</td><td><b>45.50 · 45.53</b></td><td>45.33 · 45.31</td></tr>
+      <tr><td>+ 카테고리 + SID</td><td>45.81 · 46.02</td><td>45.61 · 45.77</td></tr>
+      <tr><td>최종 (레벨 + 카테고리 + SID)</td><td><b>45.90 · 46.27</b></td><td>45.95 · 46.18</td></tr>
+    </table>
+    <table class="cmp">
+      <tr><th>SID 몫 (%p)</th><th>test H · R</th><th>validation H · R</th></tr>
+      <tr><td>카테고리 없이</td><td>+0.90 · +0.95</td><td>+0.98 · +1.10</td></tr>
+      <tr><td>카테고리 위에 (+카테고리)</td><td class="good">+0.31 · +0.50</td><td class="good">+0.29 · +0.46</td></tr>
+      <tr><td>카테고리 위에 (최종)</td><td class="good">+0.40 · +0.75</td><td class="good">+0.63 · +0.87</td></tr>
+      <tr><td colspan="3" style="font-weight:500;color:#2E3440;width:auto">SID 몫의 절반 이상은 카테고리와 겹쳐 있었다. 남은 몫은 작지만 seed 3개 · validation · test · H · R 모두 +.</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="take">Transformer는 같은 50개로 <em>카테고리 취향</em>은 잡지만, 사건은 <em>train에서 정답이 많던 사건</em>을 따른다.<br>매칭을 더해 오른 것은 <em>이 사람의 사건</em>이 아니라 <em>카테고리 비율</em> 덕분이었다. 인기 · 나이 + 카테고리만으로 test 45.5%.<br>SID가 그 위에 보태는 몫은 <em>H +0.40 · R +0.75%p</em> (test, 최종 기준): 작지만 일관된 +.</div>
 
 <div class="card" style="margin-top:22px"><h2>부록: 각 숫자를 어떤 데이터로 어떻게 계산했나</h2>
-  <p class="q">재료 4개를 먼저 만들고, ① ~ ④는 그 재료를 test에서 비교한 것. seed 42 · 123 · 2026 각각 계산해 평균</p>
-  <table class="cmp how"><tr><th></th><th>무엇</th><th>데이터</th><th>계산</th></tr><tr><td class="k">재료</td><td><b>c2 확률 · c1+c2 확률</b></td><td>test 행의 후보 5개 (Transformer 예측)</td><td>Transformer가 그 후보에 준 log P(c2|c1), 그리고 log P(c1) + log P(c2|c1)</td></tr><tr><td class="k">재료</td><td><b>매칭</b></td><td>test 행마다 그 사용자의 history 마지막 50개</td><td>history 중 후보와 (c1, c2)가 같은 개수 ÷ history 개수(최대 50, 시각을 못 찾은 항목은 뺌). 없으면 0.2 × (c1만 같은 비율), 그것도 없으면 0</td></tr><tr><td class="k">재료</td><td><b>train 정답 수(사건별)</b></td><td>train 1pos4neg 정답 (H 233,304 · R 232,486개)</td><td>후보와 (c1, c2)가 같은 train 정답 수를 세고 log(1 + 수)</td></tr><tr><td class="k">재료</td><td><b>인기 · 나이</b></td><td>train · validation behaviors 전체 클릭 (인기), 기사 발행 시각 (나이)</td><td>인기 = 노출 직전 12시간 동안 그 기사가 클릭된 수 → log(1 + 수). 나이 = log(1 + 발행 후 시간)</td></tr><tr><td class="k">①</td><td><b>상관</b></td><td>test 후보 전체 (H 613,400 · R 612,865개)</td><td>두 값을 각각 순위로 바꾼 뒤 상관 (Spearman). +1 = 순서가 같음, 0 = 무관</td></tr><tr><td class="k">②</td><td><b>행 안 AUC</b></td><td>test 행마다 (정답, 오답) 쌍 4개</td><td>값이 정답 &gt; 오답이면 1, 같으면 0.5, 작으면 0. 모든 행의 쌍을 모아 평균. 0.5 = 무작위</td></tr><tr><td class="k">③</td><td><b>c2가 틀린 쌍에서 매칭</b></td><td>test (정답, 오답) 쌍 중 c2 확률이 오답 ≥ 정답인 쌍</td><td>그 쌍에서 매칭이 정답 &gt; 오답 / 같음 / 정답 &lt; 오답인 비율</td></tr><tr><td class="k">부가</td><td><b>95.7% · 98.3%</b></td><td>train 정답 / test 정답</td><td>95.7% = train 정답 중 '그 기사가 train에서 100번 이상 정답'인 비율. 98.3% = test 정답 기사 중 train 정답에 한 번도 없던 비율</td></tr><tr><td class="k">부가</td><td><b>설명력 R²</b></td><td>test 후보 전체</td><td>c2 확률 순위를 매칭 순위와 train 정답 수(사건별) 순위로 직선 회귀했을 때 맞춘 비율</td></tr><tr><td class="k">④ · 결과</td><td><b>Top-1 · 오른 폭</b></td><td>test 행 (가중치는 validation에서 고름)</td><td>점수 = SID 점수 + λ·인기 + μ·나이 (+ c·매칭). 행마다 1등이 정답이면 1 (동점 k개면 1/k), 평균. 매칭 효과 = +매칭 Top-1 − +SID Top-1</td></tr></table>
+  <p class="q">재료 4개를 먼저 만들고, ① ~ ⑥은 그 재료를 test에서 비교한 것. seed 42 · 123 · 2026 각각 계산해 평균</p>
+  <table class="cmp how"><tr><th></th><th>무엇</th><th>데이터</th><th>계산</th></tr><tr><td class="k">재료</td><td><b>c2 확률 · c1+c2 확률</b></td><td>test 행의 후보 5개 (Transformer 예측)</td><td>Transformer가 그 후보에 준 log P(c2|c1), 그리고 log P(c1) + log P(c2|c1)</td></tr><tr><td class="k">재료</td><td><b>매칭</b></td><td>test 행마다 그 사용자의 history 마지막 50개</td><td>history 중 후보와 (c1, c2)가 같은 개수 ÷ history 개수(최대 50, 시각을 못 찾은 항목은 뺌). 없으면 0.2 × (c1만 같은 비율), 그것도 없으면 0</td></tr><tr><td class="k">재료</td><td><b>train 정답 수(사건별)</b></td><td>train 1pos4neg 정답 (H 233,304 · R 232,486개)</td><td>후보와 (c1, c2)가 같은 train 정답 수를 세고 log(1 + 수)</td></tr><tr><td class="k">재료</td><td><b>인기 · 나이</b></td><td>train · validation behaviors 전체 클릭 (인기), 기사 발행 시각 (나이)</td><td>인기 = 노출 직전 12시간 동안 그 기사가 클릭된 수 → log(1 + 수). 나이 = log(1 + 발행 후 시간)</td></tr><tr><td class="k">①</td><td><b>상관</b></td><td>test 후보 전체 (H 613,400 · R 612,865개)</td><td>두 값을 각각 순위로 바꾼 뒤 상관 (Spearman). +1 = 순서가 같음, 0 = 무관</td></tr><tr><td class="k">②</td><td><b>행 안 AUC</b></td><td>test 행마다 (정답, 오답) 쌍 4개</td><td>값이 정답 &gt; 오답이면 1, 같으면 0.5, 작으면 0. 모든 행의 쌍을 모아 평균. 0.5 = 무작위</td></tr><tr><td class="k">③</td><td><b>c2가 틀린 쌍에서 매칭</b></td><td>test (정답, 오답) 쌍 중 c2 확률이 오답 ≥ 정답인 쌍</td><td>그 쌍에서 매칭이 정답 &gt; 오답 / 같음 / 정답 &lt; 오답인 비율</td></tr><tr><td class="k">부가</td><td><b>95.7% · 98.3%</b></td><td>train 정답 / test 정답</td><td>95.7% = train 정답 중 '그 기사가 train에서 100번 이상 정답'인 비율. 98.3% = test 정답 기사 중 train 정답에 한 번도 없던 비율</td></tr><tr><td class="k">부가</td><td><b>설명력 R²</b></td><td>test 후보 전체</td><td>c2 확률 순위를 매칭 순위와 train 정답 수(사건별) 순위로 직선 회귀했을 때 맞춘 비율</td></tr><tr><td class="k">④ · 결과</td><td><b>Top-1 · 오른 폭</b></td><td>test 행 (가중치는 validation에서 고름)</td><td>점수 = SID 점수 + λ·인기 + μ·나이 (+ c·매칭). 행마다 1등이 정답이면 1 (동점 k개면 1/k), 평균. 매칭 효과 = +매칭 Top-1 − +SID Top-1</td></tr><tr><td class="k">⑤</td><td><b>사건 몫 · c1 몫</b></td><td>validation (가중치 고르기) · test (한 번)</td><td>같은 격자에서 세 가지를 따로 고름: +SID, +매칭, +사건만 매칭 (카테고리만 같은 후보는 0점). 사건 몫 = (+사건만 매칭) − (+SID), c1 몫 = (+매칭) − (+사건만 매칭)</td></tr><tr><td class="k">⑤ 옆</td><td><b>history에 사건 있음 · 사건 비율 AUC</b></td><td>train · validation · test 1pos4neg (Transformer 없음)</td><td>후보의 (c1, c2)가 그 행 history 마지막 50개에 한 번이라도 있으면 "있음". 사건 비율 = 같은 (c1, c2) 개수 ÷ history 개수, 행 안 AUC는 ②와 같은 방법</td></tr><tr><td class="k">⑥</td><td><b>SID 없는 기준선</b></td><td>validation (가중치 고르기) · test (한 번)</td><td>점수 = λ·인기 + μ·나이 (+ c·카테고리 비율), Transformer 점수 없음. 카테고리 비율 = history 중 후보와 c1이 같은 항목의 무게 합 ÷ 전체 무게 합, 무게 = exp(−(노출 시각 − 읽은 시각)/τ). SID 몫 = (같은 항 + SID 점수) − (SID 없음)</td></tr></table>
 </div>
 <p class="note">사실: Transformer 입력은 그 사용자의 history SID뿐이라 다른 사용자의 지금 클릭은 볼 수 없다(구조상).
 해석: c2가 train에서 정답이 많던 사건을 따르는 이유는 train 정답이 인기 기사에 몰려 있기 때문으로 보인다(직접 증명한 것은 아님).
 c2 확률 순위 중 매칭과 train 인기로 설명되는 부분은 R² H 0.09 · R 0.05뿐이고, 나머지는 이 둘로 설명되지 않는다.
-매칭 = history 마지막 50개, τ = ∞, ν = 0.2 (최종 설정).</p>
+매칭 = history 마지막 50개, τ = ∞, ν = 0.2 (예전 최종 설정). 지금 최종은 매칭 대신 카테고리 비율을 쓴다(⑥).
+해석: SID 몫 +0.3 ~ +0.75%p가 우연이 아닌지 신뢰구간은 따로 내지 않았다. seed 3개 · validation · test · H · R에서 모두 + 방향인 것이 근거.</p>
 </div></body></html>"""
 
 

@@ -1,4 +1,4 @@
-"""EB-NeRD v2 최종 결과 — 랏코 16:9 덱 (26장). 지난 랩미팅(11/26) 이후 실험을 돌린 순서대로.
+"""EB-NeRD v2 최종 결과 — 랏코 16:9 덱 (31장). 지난 랩미팅(11/26) 이후 실험을 돌린 순서대로.
 
 원본: reports/v2_최종결과_정리.html (reports/analysis/build_final_results_doc.py), 11/26 랩미팅 보고자료.
 실행: python reports/slides/build_final_deck.py  →  reports/slides/v2_최종결과.pptx
@@ -14,15 +14,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rakko import MARGIN, WARNINGS, Deck, arrow, check, chip, dot, hline, rect, table, text, text_width
 
 OUT = Path(__file__).resolve().parent / "v2_최종결과.pptx"
-TOTAL = 29
+TOTAL = 31
 FOOT = "EB-NeRD small · test Top-1 = seed 42 · 123 · 2026 평균 · 문서 v2_최종결과_정리.html"
 CH = {"00": "지난 랩미팅 (11/26)", "01": "1단계 · 인기도 창 12시간", "02": "2단계 · SID · 사건인기 · 매칭",
       "03": "3단계 · 공개 TIGER", "04": "4단계 · 매칭 넓히기", "05": "5단계 · 개선 시도",
-      "06": "6단계 · 오리지널 NRMS", "07": "7단계 · 레벨 가중치", "08": "정리"}
+      "06": "6단계 · 오리지널 NRMS", "07": "7단계 · 레벨 가중치", "08": "8단계 · 매칭 다시 보기", "09": "정리"}
 COL = {"V1": "stone", "H": "brand-blue", "R": "brand-purple", "val": "brand-cyan", "test": "brand-blue",
        "base": "stone", "ours": "brand-blue", "other": "stone", "24h": "hairline", "12hH": "brand-blue",
        "12hR": "brand-purple", "past": "brand-cyan", "now": "brand-blue", "NRMS": "stone",
-       "neg": "error", "R-ours": "brand-purple", "valR": "k-purple-line", "testR": "brand-purple"}
+       "neg": "error", "R-ours": "brand-purple", "valR": "k-purple-line", "testR": "brand-purple", "cat": "k-amber-line"}
 
 # ── 숫자 (test Top-1 %, seed 42 / 123 / 2026) ─────────────────
 SEEDS = {
@@ -37,6 +37,10 @@ SEEDS = {
     "NRMS": {"H": [24.94, 25.30, 24.94]},
     "B1": {"H": [44.77, 44.60, 44.98], "R": [44.93, 44.81, 44.80]},   # +SID + 사건인기(자기 클릭 뺀 것), 12h
     "T": {"H": [27.51, 27.81, 27.70], "R": [27.67, 27.17, 27.69], "V1": [26.16, 26.79, 26.76]},
+    # 8단계 (category_final.py): 카테고리 비율 = history 50개 중 후보와 c1 이 같은 비율 (시간 가중)
+    "PC": {"H": [45.50, 45.50, 45.50], "R": [45.53, 45.53, 45.53]},   # 인기·나이 + 카테고리 (SID 없음, seed 무관)
+    "K": {"H": [45.80, 45.81, 45.83], "R": [46.04, 46.05, 45.98]},    # +SID + 카테고리 (매칭 대신)
+    "GK": {"H": [45.88, 45.89, 45.94], "R": [46.13, 46.37, 46.32]},   # 최종 = 레벨 + 카테고리
 }
 M = {k: {r: mean(v) for r, v in dd.items()} for k, dd in SEEDS.items()}
 POPAGE = {"H": 43.88, "R": 43.91}        # 인기 + 나이만 (12시간 창)
@@ -54,7 +58,9 @@ TIGER_AUC = {"H": 0.509, "R": 0.518, "V1": 0.511}
 OTHER = {"T": {"H": (0.5845, 0.5233, 0.6409), "R": (0.5850, 0.5228, 0.6405)},
          "A": {"H": (0.7433, 0.6621, 0.7469), "R": (0.7445, 0.6629, 0.7475)},
          "C": {"H": (0.7473, 0.6667, 0.7503), "R": (0.7485, 0.6671, 0.7507)},
-         "G": {"H": (0.7494, 0.6684, 0.7517), "R": (0.7502, 0.6694, 0.7524)}}
+         "G": {"H": (0.7494, 0.6684, 0.7517), "R": (0.7502, 0.6694, 0.7524)},
+         "PC": {"H": (0.7476, None, None), "R": (0.7478, None, None)},      # 8단계는 AUC만 옮겨 적음
+         "GK": {"H": (0.7502, None, None), "R": (0.7523, None, None)}}
 NRMS_GRID = {"5e-5": [24.09, 24.28, 24.32], "1e-4": [25.06, 25.06, 25.44], "2e-4": [25.69, 25.89, 25.72]}
 WIN = [0.5, 1, 2, 3, 6, 12, 24, 48, 72]
 WIN_VAL = [38.84, 40.07, 41.47, 42.43, 43.77, 44.29, 43.58, 42.28, 42.07]
@@ -62,8 +68,14 @@ WIN_TEST = [39.44, 40.77, 42.26, 43.12, 44.12, 44.78, 44.24, 43.36, 43.35]
 WIN_VAL_R = [38.88, 40.05, 41.46, 42.52, 43.90, 44.41, 43.73, 42.47, 42.26]
 WIN_TEST_R = [39.68, 40.98, 42.35, 43.21, 44.04, 44.86, 44.23, 43.09, 43.09]
 STEP = {r: [M["A"][r] - POPAGE[r], M["C"][r] - M["A"][r], M["G"][r] - M["C"][r]] for r in ("H", "R")}
-SID_GAIN = {r: M["G"][r] - POPAGE[r] for r in ("H", "R")}
-HR = M["G"]["R"] - M["G"]["H"]
+SID_GAIN = {r: M["G"][r] - POPAGE[r] for r in ("H", "R")}         # 예전: 인기·나이 위 SID 전부 (카테고리 포함)
+# 8단계 몫 (%p, category_final.py · matching_nu_split.py 출력 그대로 — 반올림 값끼리 빼면 0.01 다를 수 있음)
+CATG = {"H": 1.62, "R": 1.62}           # 인기·나이 + 카테고리 (SID 없음) − 인기·나이
+SIDC = {"H": 0.40, "R": 0.75}           # 최종(카테고리) − 인기·나이 + 카테고리   (validation 0.63 · 0.87)
+SIDK = {"H": 0.31, "R": 0.50}           # +카테고리 − 인기·나이 + 카테고리         (validation 0.29 · 0.46)
+SID_NOCAT = {"H": 0.90, "R": 0.95}      # +SID − 인기·나이                           (validation 0.98 · 1.10)
+MSPLIT = {"test": {"H": (0.02, 0.68), "R": (0.09, 0.52)}, "validation": {"H": (0.09, 0.77), "R": (0.12, 0.54)}}  # 매칭: 사건 몫, c1 몫
+HR = M["GK"]["R"] - M["GK"]["H"]
 
 d = Deck(TOTAL, FOOT)
 
@@ -319,7 +331,7 @@ for i, (lab, val) in enumerate([("작성", "민지"), ("날짜", "2026. 11. 30")
     text(s, f"Meta value {i+1}", x, 910, 1100, 32, val, "table", "ink", weight=600)
 
 # ════════ 2. 실험 흐름 ════════
-s = d.new("실제 순서: 아이디어 1 · 2(24h) → TIGER → 아이디어 2 넓히기 → 창 분석 → 개선 시도 → NRMS → 레벨 가중치. 창 분석 뒤 인기·나이 · +SID · +매칭과 이후 실험을 모두 12시간 창으로 다시 돌렸으므로 창을 1단계로 놓았다.")
+s = d.new("실제 순서: 아이디어 1 · 2(24h) → TIGER → 아이디어 2 넓히기 → 창 분석 → 개선 시도 → NRMS → 레벨 가중치 → 매칭 다시 보기. 창 분석 뒤 인기·나이 · +SID · +매칭과 이후 실험을 모두 12시간 창으로 다시 돌렸으므로 창을 1단계로 놓았다.")
 text(s, "Title", MARGIN, 112, 1728, 72, "실험 흐름", "title", "ink", anchor="m")
 text(s, "Subtitle", MARGIN, 192, 1728, 40, "모든 결과는 인기도 창 12시간 기준 — 창을 먼저 정하고 그 위에 항을 하나씩 더했다",
      "subtitle", "steel", anchor="m", one_line=True)
@@ -336,9 +348,11 @@ flow = [("00", "지난 랩미팅", "Transformer 단독 · 인기 결합 (24시�
         ("06", "오리지널 NRMS", "공개 코드 · fastText · 그리드 9개 · seed 3개",
          f"{M['NRMS']['H']:.2f}% · 결합 {NRMS_PA:.2f}%", "①", "p.17–18"),
         ("07", "레벨 가중치", "Transformer 점수의 c1 · c2 · c3를 다르게 섞기",
-         f"최종 {M['G']['H']:.2f} · {M['G']['R']:.2f}%", "③", "p.19")]
+         f"+매칭 위에 {M['G']['H']:.2f} · {M['G']['R']:.2f}%", "③", "p.19"),
+        ("08", "매칭 다시 보기 → 카테고리 비율", "매칭 효과 나누기 · SID 없는 기준선",
+         f"최종 {M['GK']['H']:.2f} · {M['GK']['R']:.2f}%", "", "p.20–21")]
 for i, (no, name, what, res, task, pg) in enumerate(flow):
-    y = 282 + i * 84
+    y = 278 + i * 76
     if i:
         hline(s, f"Flow rule {i}", MARGIN, y - 6, 1728, color="hairline-soft")
     text(s, f"Flow {no} number", MARGIN, y, 80, 70, no, "heading-lg", "brand-blue" if i else "stone", size=36,
@@ -352,20 +366,21 @@ for i, (no, name, what, res, task, pg) in enumerate(flow):
          anchor="m", align="r", weight=700, size=24, one_line=True)
 
 # ════════ 3. 요약 ════════
-s = d.new("최종 = 인기·나이 → +SID → +매칭 → +레벨: 인기(12h) + 나이 + 레벨 가중치 Transformer 점수 + 매칭(아이디어 2). 가중치는 모두 validation에서 골랐다.")
-d.frame(s, "★", "요약", "지난 미팅 44.2% → 지금 45.7 ~ 45.8%",
-        "SID는 인기 · 나이 위에 +1.8 ~ 1.9%p를 보태고, 같은 자리에서 오리지널 NRMS는 +0.13%p")
-stat(s, "Stat final", MARGIN, 320, 520, f"{M['G']['H']:.2f} · {M['G']['R']:.2f}%", "최종 test Top-1 (H · R)",
+s = d.new("최종 = 인기(12h) + 나이 + 레벨 가중치 Transformer 점수 + 카테고리 비율 (8단계에서 매칭을 카테고리 비율로 바꿈). 가중치는 모두 validation에서 골랐다. "
+          "SID 몫은 SID 없이 인기 · 나이 · 카테고리 비율만 쓴 점수(H 45.50 · R 45.53%) 대비. 카테고리(c1)는 원래 데이터의 카테고리라 SID가 만든 정보가 아니다.")
+d.frame(s, "★", "요약", f"지난 미팅 44.2% → 지금 {M['GK']['H']:.1f} ~ {M['GK']['R']:.1f}%",
+        "오른 폭의 대부분은 인기 · 카테고리 — SID는 그 위에 작지만 꾸준히 보탠다")
+stat(s, "Stat final", MARGIN, 320, 520, f"{M['GK']['H']:.2f} · {M['GK']['R']:.2f}%", "최종 test Top-1 (H · R)",
      f"지난 미팅 {PAST_FUSED['H']:.2f} · {PAST_FUSED['R']:.2f}%에서 출발")
-stat(s, "Stat gain", MARGIN + 604, 320, 520, f"+{SID_GAIN['H']:.2f} · +{SID_GAIN['R']:.2f}", "SID가 보탠 몫 (%p)",
-     f"인기 + 나이만 {POPAGE['H']:.2f}% 위에 · NRMS는 +{NRMS_PA - POPAGE['H']:.2f}%p", color="brand-purple")
+stat(s, "Stat gain", MARGIN + 604, 320, 520, f"+{SIDC['H']:.2f} · +{SIDC['R']:.2f}", "SID가 보탠 몫 (%p)",
+     f"인기 · 나이 + 카테고리 {M['PC']['H']:.2f} · {M['PC']['R']:.2f}% 위에 (SID 없음)", color="brand-purple")
 stat(s, "Stat single", MARGIN + 1208, 320, 520, f"{M['T']['H']:.2f} · {M['T']['R']:.2f}%", "SID Transformer 단독 (H · R)",
      f"오리지널 NRMS {M['NRMS']['H']:.2f}% · 공개 TIGER {M['TIGER']['H']:.2f} · {M['TIGER']['R']:.2f}% · 무작위 20%", color="brand-blue-deep")
 sub(s, "Points heading", MARGIN, 620, 900, "핵심", color="ink")
 bullets(s, "Points", MARGIN, 670, 1728, 290,
-        ["효과 있던 것: **인기도 창 12시간 (+0.5~0.6) · 매칭 (+0.6~0.7) · 레벨 가중치 (+0.2~0.4)** — 결과는 모두 12시간 창",
-         "효과 없던 것: 사건인기와 그 개선 · 전체 history · 분할 history · 학습에 인기 넣기",
-         f"H와 R의 차이는 {HR:.2f}%p로 **오차 수준** (Top-1 표준오차 약 0.14%p) — 성능만으로는 고르기 어렵다"],
+        [f"효과 있던 것: **인기도 창 12시간 · 카테고리 비율 (SID 없이 +{CATG['H']:.2f}) · SID (그 위에 +{SIDC['H']:.2f} · +{SIDC['R']:.2f}) · 레벨 가중치**",
+         "**매칭(아이디어 2)의 효과는 거의 전부 카테고리 몫** — 사건이 같아서 받은 몫은 +0.02 · +0.09%p → 카테고리 비율로 바꿈",
+         f"효과 없던 것: 사건인기와 그 개선 · 전체 history · 분할 history · 학습에 인기 넣기 · R − H = {HR:+.2f}%p (확정하기엔 작다)"],
         "body", gap=16)
 
 # ════════ 4. 지난 미팅 다시 보기 ════════
@@ -402,8 +417,8 @@ table(s, "Task table", MARGIN, 290, [560, 800, 368], 74,
       [["과제", "한 것", "test Top-1"],
        ["① 오리지널 NRMS", "Microsoft Recommenders 공개 코드 · 덴마크어 fastText", f"{f2(M['NRMS']['H'])} (H 행)"],
        ["② 공개 TIGER, 하이퍼파라미터 동일", "우리 Transformer 설정 그대로 · seed 3개", f"H {f2(M['TIGER']['H'])} · R {f2(M['TIGER']['R'])}"],
-       ["③ Transformer + 인기 + 최신성 + 아이디어", "창 12시간 → 사건인기 · 매칭 → 레벨 가중치",
-        f"**H {f2(M['G']['H'])} · R {f2(M['G']['R'])}**"],
+       ["③ Transformer + 인기 + 최신성 + 아이디어", "창 12시간 → 매칭 → 레벨 → 카테고리 비율로 교체",
+        f"**H {f2(M['GK']['H'])} · R {f2(M['GK']['R'])}**"],
        ["④ 인기 + 최신성만", "모델 없이 인기 + 나이", f"H {f2(POPAGE['H'])} · R {f2(POPAGE['R'])}"]],
       highlight_rows=(3,), align=["l", "l", "r"], bold_cols=(0,))
 sub(s, "Timeline heading", MARGIN, 690, 900, "데이터 기간 (EB-NeRD small)", color="ink", size=24)
@@ -568,7 +583,7 @@ sub(s, "Step1 heading", x0, 330, 480, "막대 하나 더 쌓을 때 오른 만�
 bullets(s, "Step1 points", x0, 380, 478, 440,
         [f"**SID**를 더하면 H **+{STEP['H'][0]:.2f}** · R **+{STEP['R'][0]:.2f}%p**",
          f"**사건인기**를 더하면 H **{M['B1']['H'] - M['A']['H']:+.2f}** · R **{M['B1']['R'] - M['A']['R']:+.2f}%p** — 이유는 다음 장",
-         f"**매칭**을 더하면 H **+{STEP['H'][1]:.2f}** · R **+{STEP['R'][1]:.2f}%p** — 인기·나이는 모두에게 같은 값, 매칭은 사용자마다 다른 값"],
+         f"**매칭**을 더하면 H **+{STEP['H'][1]:.2f}** · R **+{STEP['R'][1]:.2f}%p** — 사용자마다 다른 값. 단, 대부분 카테고리 몫 (8단계)"],
         "body", gap=16)
 rect(s, "Step1 w box", x0, 830, 478, 96, fill="surface", radius=10)
 text(s, "Step1 w note", x0 + 18, 840, 446, 80,
@@ -625,11 +640,11 @@ text(s, "Match table note", MARGIN, 906, 840, 30, "A의 최근 클릭: 총선 70
 x0 = MARGIN + 940
 stat(s, "Match stat", x0, 300, 788, f"+{STEP['H'][1]:.2f} · +{STEP['R'][1]:.2f}%p", "+SID에 매칭을 더하면 (H · R)",
      ["6번 모두 상승 — 6번 = seed 3개 × H · R, 각각 따로 돌린 결과", "평균만이 아니라 하나하나 다 올랐다"], color="brand-purple", size=64)
-sub(s, "Match why heading", x0, 580, 788, "왜 올랐나", color="ink", size=24)
+sub(s, "Match why heading", x0, 580, 788, "왜 올랐나 (8단계에서 다시 봄)", color="ink", size=24)
 bullets(s, "Match why", x0, 630, 788, 260,
-        ["인기 · 나이 · 사건인기는 **모두에게 같은 값**",
-         "매칭은 **사용자마다 다른 값** — 인기에 없는 정보",
-         "같은 사건 정보도 \"누구에게\"와 엮어야 쓸모 있다"],
+        ["매칭은 **사용자마다 다른 값** — 인기에 없는 정보",
+         "하지만 오른 몫의 **거의 전부가 \"같은 카테고리\" 부분** (사건 몫 +0.02 · +0.09%p)",
+         "→ 8단계에서 매칭 대신 카테고리 비율로 바꿈"],
         "body", gap=12)
 
 # ════════ 8. 2단계: TIGER ════════
@@ -767,9 +782,60 @@ text(s, "Level 2x2 note", x0, 766, 558, 100,
       "일부 겹치지만 함께 쓰면 더 오른다 · R도 같음 · 6번 모두 상승"],
      "caption", "charcoal", weight=600)
 
+# ════════ 16-1. 8단계: 매칭 효과 나누기 ════════
+s = d.new("matching_nu_split.py: 같은 격자에서 +SID, +매칭(ν도 고름), +사건만 매칭(ν = 0, 카테고리만 같은 후보는 0점)을 따로 골랐다. "
+          "사건 몫 = (+사건만 매칭) − (+SID), 카테고리 몫 = (+매칭) − (+사건만 매칭). 오른쪽 숫자는 history_event_signal.py (test, Transformer와 무관). "
+          "train · validation에서도 같은 모양이라 train에서도 사건 신호가 약했다.")
+d.frame(s, "08", CH["08"], "매칭이 올린 건 사건이 아니라 카테고리였다",
+        "매칭 효과를 \"사건이 같아서\" 받은 몫과 \"카테고리만 같아서\" 받은 몫으로 나눴다 (Top-1 %p, 3-seed) · 파랑 = H, 보라 = R")
+hbars2(s, "Split bars", MARGIN, 300, 1040,
+       [("—", "test"),
+        ("사건 몫", MSPLIT["test"]["H"][0], MSPLIT["test"]["R"][0], False),
+        ("카테고리 몫", MSPLIT["test"]["H"][1], MSPLIT["test"]["R"][1], True),
+        ("—", "validation"),
+        ("사건 몫", MSPLIT["validation"]["H"][0], MSPLIT["validation"]["R"][0], False),
+        ("카테고리 몫", MSPLIT["validation"]["H"][1], MSPLIT["validation"]["R"][1], True)],
+       1.0, row_h=88, label_w=300, val_w=150, bar_h=26, fmt="+{:.2f}%p")
+x0 = MARGIN + 1120
+sub(s, "Split why heading", x0, 300, 608, "왜 사건 몫이 작나 (test)", color="ink", size=24)
+stat(s, "Split stat has", x0, 360, 290, "29 · 36%", "정답 사건이 history에", "오답도 25 · 30%", color="brand-blue", size=48)
+stat(s, "Split stat auc", x0 + 318, 360, 290, "0.53", "사건 비율 AUC", "무작위 0.5", color="stone", size=48)
+bullets(s, "Split why", x0, 620, 608, 240,
+        ["정답 사건이 history에 없는 행이 약 2/3",
+         "있어도 오답 사건도 비슷하게 있다",
+         "카테고리는 9할 넘게 있고 **비율 차이**로 가른다"],
+        "caption", gap=8)
+takeaway(s, "Split takeaway", MARGIN, 880, 1728,
+         f"매칭 대신 카테고리 비율만 더하면 더 높다 — test H {M['K']['H']:.2f} · R {M['K']['R']:.2f}% (매칭 {M['C']['H']:.2f} · {M['C']['R']:.2f}%)")
+
+# ════════ 16-2. 8단계: SID 없는 기준선 ════════
+s = d.new("category_final.py. 카테고리 비율 = history 마지막 50개 중 후보와 c1이 같은 항목의 무게 합 ÷ 전체 무게 합, 무게 = exp(−Δt/τ). "
+          "SID 없음 = Transformer 점수 없이 λ · 인기 + μ · 나이 (+ c · 카테고리 비율), 같은 고르기 규칙(validation Top-1 최고, test 한 번). "
+          "인기 · 나이만은 예전 결과(43.88 · 43.91)와 같은지 확인했다. c1은 원래 데이터의 카테고리라 SID가 만든 정보가 아니다.")
+d.frame(s, "08", CH["08"], "SID 없이 인기 · 나이 + 카테고리만으로 45.5%",
+        f"그 위에 SID가 보태는 몫은 H +{SIDC['H']:.2f} · R +{SIDC['R']:.2f}%p (test, 최종 기준) — 작지만 6번 모두 +")
+vbars(s, "Base chart", MARGIN, 300, 1060, 580,
+      ["인기·나이\n(SID 없음)", "+SID", "+카테고리\n(SID 없음)", "+카테고리\n+SID", "+레벨\n= 최종"],
+      [("H", [POPAGE["H"], M["A"]["H"], M["PC"]["H"], M["K"]["H"], M["GK"]["H"]]),
+       ("R", [POPAGE["R"], M["A"]["R"], M["PC"]["R"], M["K"]["R"], M["GK"]["R"]])],
+      46.6, [43, 44, 45, 46], ymin=42.8, cat_h=76, bw_max=72)
+legend(s, "Base legend", MARGIN + 52, 930, [("H", "H"), ("R", "R")])
+x0 = MARGIN + 1130
+table(s, "Base table", x0, 300, [250, 174, 174], 62,
+      [["SID 몫 (%p)", "test H · R", "val H · R"],
+       ["카테고리 없이", f"+{SID_NOCAT['H']:.2f} · +{SID_NOCAT['R']:.2f}", "+0.98 · +1.10"],
+       ["카테고리 위에", f"+{SIDK['H']:.2f} · +{SIDK['R']:.2f}", "+0.29 · +0.46"],
+       ["위에 (최종)", f"**+{SIDC['H']:.2f} · +{SIDC['R']:.2f}**", "**+0.63 · +0.87**"]],
+      highlight_rows=(3,), align=["l", "r", "r"], bold_cols=(0,))
+bullets(s, "Base points", x0, 600, 598, 300,
+        ["SID 몫의 **절반 이상은 카테고리와 겹쳐** 있었다",
+         "남은 몫은 seed 3개 · validation · test · H · R **모두 +**",
+         "R이 H보다 조금 크다 (test · validation 모두)"],
+        "caption", gap=10)
+
 # ════════ 17. 정리: 전체 비교 ════════
 s = d.new("3-seed 평균. NRMS는 SID를 쓰지 않아 하나만 돌렸고 H 행으로 평가했다 (R 칸은 —).")
-d.frame(s, "08", CH["08"], "인기 · 나이와 더하면 순서는 그대로, 차이는 작아진다",
+d.frame(s, "09", CH["09"], "인기 · 나이와 더하면 순서는 그대로, 차이는 작아진다",
         "test Top-1 (3-seed 평균, 인기도 창 12시간) · 파랑 = H, 보라 = R, 회색 = SID 안 쓰는 NRMS")
 hbars2(s, "All bars", MARGIN, 280, 1728,
        [("—", "모델 단독"),
@@ -780,18 +846,19 @@ hbars2(s, "All bars", MARGIN, 280, 1728,
         ("SID Transformer", M["T"]["H"], M["T"]["R"], True),
         ("—", "인기 · 나이와 결합"),
         ("인기·나이 (SID 없음)", POPAGE["H"], POPAGE["R"], False),
+        ("+카테고리 비율 (SID 없음)", M["PC"]["H"], M["PC"]["R"], False),
         ("+NRMS (SID 대신)", NRMS_PA, None, False),
         ("+SID", M["A"]["H"], M["A"]["R"], False),
-        ("+매칭", M["C"]["H"], M["C"]["R"], False),
-        ("+레벨 = 최종", M["G"]["H"], M["G"]["R"], True)],
-       50, row_h=57, label_w=560, val_w=120, bar_h=19)
+        ("+매칭 → +레벨 (예전 최종)", M["G"]["H"], M["G"]["R"], False),
+        ("+카테고리 → +레벨 = 최종", M["GK"]["H"], M["GK"]["R"], True)],
+       50, row_h=49, label_w=560, val_w=120, bar_h=17)
 
 # ════════ 18. 정리: 최종 표 ════════
-s = d.new("AUC · MRR · nDCG@5도 3-seed 평균. 인기 + 나이만의 다른 지표는 따로 계산하지 않았다. "
-          "최종 조합의 값은 seed마다 따로 골랐고, 칸에는 seed 3개 중 가장 많이 나온 값을 적었다. seed 42 · 123 · 2026: "
-          "H a2 0.25 · 0.5 · 0.5, a3 0.1 · 0.05 · 0.05, μ 0 · −0.2 · −0.2 / R a2 1 · 0.5 · 1, a3 0.05 · 0.05 · 0.1, μ −0.5. "
-          "λ 3, τ ∞, ν 0.2, c (H 32 · R 16)는 모두 같음.")
-d.frame(s, "08", CH["08"], "모든 지표에서 SID · 매칭 · 레벨을 더할수록 오른다",
+s = d.new("AUC · MRR · nDCG@5도 3-seed 평균. 인기 + 나이만의 다른 지표는 따로 계산하지 않았다. 8단계 두 줄은 AUC만 옮겨 적었다 (MRR · nDCG@5는 result.json에 있음). "
+          "최종(카테고리) 값은 seed마다 따로 골랐고, 칸에는 seed 3개 중 가장 많이 나온 값(모두 다르면 가운데 값)을 적었다. seed 42 · 123 · 2026: "
+          "H a2 0.5 · 0.75 · 0.75, a3 0.1 · 0.05 · 0, λ 5, μ −1 · −0.5 · −1, τ 336, c 8 / "
+          "R a2 0.75, a3 0 · 0.25 · 0.1, λ 3, μ 0 · −0.2 · −0.5, τ 336 · 720 · 168, c 4.")
+d.frame(s, "09", CH["09"], "모든 지표에서 더할수록 오른다 — 최종은 카테고리 버전",
         "test, 3-seed 평균 · 동점은 기대값으로 처리")
 hdr = ["조합", "H Top-1", "H AUC", "H MRR", "H nDCG@5", "R Top-1", "R AUC", "R MRR", "R nDCG@5"]
 
@@ -801,122 +868,129 @@ def mrow(lab, key, top=None, bold=False):
     for r in ("H", "R"):
         t1 = (top or M[key])[r]
         o = OTHER.get(key, {}).get(r)
-        vals = [f"{t1:.2f}%"] + ([f"{v:.4f}" for v in o] if o else ["—"] * 3)
+        vals = [f"{t1:.2f}%"] + ([f"{v:.4f}" if v is not None else "—" for v in o] if o else ["—"] * 3)
         cells += [f"**{v}**" for v in vals] if bold else vals
     return cells
 
 
-table(s, "Final table", MARGIN, 290, [432] + [162] * 8, 66,
+table(s, "Final table", MARGIN, 280, [432] + [162] * 8, 54,
       [hdr, mrow("SID Transformer 단독", "T"), mrow("인기·나이 (SID 없음)", "PA", top=POPAGE),
-       mrow("+SID", "A"), mrow("+매칭", "C"),
-       mrow("+레벨 = 최종", "G", bold=True)],
-      highlight_rows=(5,), align=["l"] + ["r"] * 8, bold_cols=(0,))
+       mrow("+카테고리 (SID 없음)", "PC"), mrow("+SID", "A"), mrow("+매칭", "C"),
+       mrow("+레벨 (예전 최종, 매칭)", "G"), mrow("최종 (레벨 + 카테고리)", "GK", bold=True)],
+      highlight_rows=(7,), align=["l"] + ["r"] * 8, bold_cols=(0,))
 text(s, "Final formula label", MARGIN, 712, 1728, 32, "최종 점수 (파란 숫자 = validation에서 가장 좋았던 조합의 값)",
      "caption", "steel", weight=700, one_line=True)
-FINAL_W = {"H": ["0.5", "0.05", "3", "0.2", "32"], "R": ["1", "0.05", "3", "0.5", "16"]}
+FINAL_W = {"H": ["0.75", "0.05", "5", "1", "8"], "R": ["0.75", "0.1", "3", "0.2", "4"]}
 for k, r in enumerate(["H", "R"]):
     y = 758 + k * 60
     a2, a3, lam, mu, c = FINAL_W[r]
     text(s, f"Final {r} run", MARGIN, y, 50, 50, r, "heading-md", COL[r], anchor="m", size=30, weight=800)
     text(s, f"Final {r} formula", MARGIN + 60, y, 1668, 50,
-         f"log P(c1) + [[{a2}]] · log P(c2|c1) + [[{a3}]] · log P(c3|c1,c2) + [[{lam}]] · 인기 − [[{mu}]] · 나이 + [[{c}]] · 매칭",
+         f"log P(c1) + [[{a2}]] · log P(c2|c1) + [[{a3}]] · log P(c3|c1,c2) + [[{lam}]] · 인기 − [[{mu}]] · 나이 + [[{c}]] · 카테고리 비율",
          "body", "ink", anchor="m", size=27, one_line=True)
 text(s, "Final note", MARGIN, 890, 1728, 32,
-     "인기 = 직전 12시간 클릭 수 · 나이 = 발행 후 시간 · 매칭 τ = ∞, ν = 0.2", "footer", "steel", one_line=True)
+     "인기 = 직전 12시간 클릭 수 · 나이 = 발행 후 시간 · 카테고리 비율 = history 50개 중 같은 c1 비율, τ = 336시간 (H) · 168 ~ 720 (R)", "footer", "steel", one_line=True)
 
 # ════════ 19. 정리: 워터폴 ════════
-s = d.new("더하는 순서에 따라 각 몫은 조금 달라질 수 있고 합계는 같다. 세로축은 43%부터 시작한다.")
-d.frame(s, "08", CH["08"], f"SID는 인기 · 나이 위에 +{SID_GAIN['H']:.2f}%p (H) · +{SID_GAIN['R']:.2f}%p (R)",
-        "SID를 안 쓰는 인기·나이에서 출발해 SID를 쓰는 부분을 단계 순서대로 더했다 (test Top-1 %)")
+s = d.new("SID를 안 쓰는 항(인기 · 나이 · 카테고리 비율)을 먼저 쌓고 SID를 마지막에 더했다 — SID에 가장 엄격한 순서. 세로축은 43%부터. "
+          "예전 순서(인기·나이 → +SID → +매칭 → +레벨)로 쌓으면 SID 몫이 H +1.83 · R +1.88로 보였지만, 그 안에 카테고리 정보가 섞여 있었다.")
+d.frame(s, "09", CH["09"], f"카테고리 +{CATG['H']:.2f}, 그 위에 SID +{SIDC['H']:.2f} (H) · +{SIDC['R']:.2f}%p (R)",
+        "SID를 안 쓰는 항을 먼저 쌓고, 그 위에 SID를 더했다 (test Top-1 %)")
 for k, (r, col) in enumerate([("H", "brand-blue"), ("R", "brand-purple")]):
     x = MARGIN + k * 884
     sub(s, f"Waterfall {r} heading", x, 290, 800, f"실험 {r}", color=col, size=26)
     waterfall(s, f"Waterfall {r}", x, 360, 844, 500,
-              [("인기·나이", POPAGE[r]), ("+SID", STEP[r][0]), ("+매칭", STEP[r][1]),
-               ("+레벨", STEP[r][2]), ("최종", M["G"][r])],
-              43.0, 46.2, [43, 44, 45, 46], col)
-text(s, "Waterfall note", MARGIN, 920, 1728, 32, "세로축은 43%부터 · 세 몫 모두 seed 3개 × H · R 6번에서 오름",
+              [("인기·나이", POPAGE[r]), ("+카테고리\n(SID 없음)", CATG[r]), ("+SID\n(레벨 포함)", SIDC[r]),
+               ("최종", M["GK"][r])],
+              43.0, 46.6, [43, 44, 45, 46], col)
+text(s, "Waterfall note", MARGIN, 920, 1728, 32, "세로축은 43%부터 · SID 몫은 seed 3개 × H · R 6번 모두 + · c1 = 원래 카테고리 (SID가 만든 정보 아님)",
      "caption", "steel", one_line=True)
 
 # ════════ 20. 정리: 지난 미팅 → 지금 ════════
-s = d.new("지난 미팅의 SID 몫은 '결합 + 나이 − 인기만'(나이 효과 포함), 지금은 '최종 − 인기·나이'(나이 효과 제외)라 지금 쪽이 더 엄격한 비교다.")
-d.frame(s, "08", CH["08"], "지난 미팅보다 SID 없는 점수도, 최종도 올랐다",
+s = d.new("지난 미팅의 SID 몫은 '결합 + 나이 − 인기만'(나이 효과 포함), 지금은 '최종 − 인기·나이·카테고리'(나이 · 카테고리 효과 제외)라 지금 쪽이 훨씬 엄격한 비교다.")
+d.frame(s, "09", CH["09"], "지난 미팅보다 SID 없는 점수도, 최종도 올랐다",
         "SID 없는 점수와 SID를 넣은 최종 (test Top-1 %, 3-seed)")
 for k, r in enumerate(["H", "R"]):
     x = MARGIN + k * 884
     sub(s, f"Past now {r} heading", x, 300, 800, f"실험 {r}", color=COL[r], size=26)
     vbars(s, f"Past now {r}", x, 390, 844, 440, ["SID 없음", "SID 포함 최종"],
-          [("past", [PAST_POP[r], PAST_FUSED[r]]), ("now", [POPAGE[r], M["G"][r]])],
-          46.3, [42, 43, 44, 45, 46], ymin=42, bw_max=110)
+          [("past", [PAST_POP[r], PAST_FUSED[r]]), ("now", [M["PC"][r], M["GK"][r]])],
+          46.6, [42, 43, 44, 45, 46], ymin=42, bw_max=110)
     text(s, f"Past now {r} gain", x + 52, 880, 792, 32,
-         f"SID 몫  지난 +{PAST_FUSED[r] - PAST_POP[r]:.2f}%p (나이 포함)  →  지금 +{SID_GAIN[r]:.2f}%p (나이 제외)",
+         f"SID 몫  지난 +{PAST_FUSED[r] - PAST_POP[r]:.2f}%p (나이 포함)  →  지금 +{SIDC[r]:.2f}%p (나이 · 카테고리 제외)",
          "caption", "charcoal", weight=600, one_line=True)
 legend(s, "Past now legend", MARGIN + 52, 930, [("past", "지난 미팅: 인기만 → 결합 + 나이 (24h)"),
-                                              ("now", "지금: 인기 + 나이 → 최종 G (12h)")])
+                                              ("now", "지금: 인기 + 나이 + 카테고리 → 최종 (12h)")])
 
 # ════════ 21. 정리: 얼마나 큰가 ════════
 s = d.new("Top-1 표준오차 = sqrt(p(1−p)/n), p ≈ 0.45, n ≈ 122,600 → 약 0.14%p.")
-d.frame(s, "08", CH["08"], "같은 자리에서 NRMS의 약 14배를 보탠다",
-        f"인기·나이 (H {POPAGE['H']:.2f} · R {POPAGE['R']:.2f}%) 위에 더했을 때 오르는 만큼 (test Top-1 %p) · 파랑 = H, 보라 = R, 회색 = NRMS")
+d.frame(s, "09", CH["09"], "SID는 NRMS보다 크게 보태지만, 카테고리 위에선 +0.4 ~ 0.75%p",
+        "더했을 때 오르는 만큼 (test Top-1 %p) · 파랑 = H, 보라 = R, 회색 = NRMS")
 yy = hbars2(s, "Gain bars", MARGIN, 300, 1000,
-            [("오리지널 NRMS (제목 단어)", NRMS_PA - POPAGE["H"], None, False),
+            [("—", "인기 · 나이 위에"),
+             ("오리지널 NRMS (제목 단어)", NRMS_PA - POPAGE["H"], None, False),
              ("SID Transformer", STEP["H"][0], STEP["R"][0], False),
-             ("SID 전부 (+SID +매칭 +레벨)", SID_GAIN["H"], SID_GAIN["R"], True)],
-            2.2, row_h=110, label_w=440, val_w=130, bar_h=32, fmt="+{:.2f}%p")
+             ("카테고리 비율 (SID 없음)", CATG["H"], CATG["R"], False),
+             ("—", "인기 · 나이 + 카테고리 위에"),
+             ("SID (레벨 포함, 최종)", SIDC["H"], SIDC["R"], True)],
+            1.8, row_h=88, label_w=440, val_w=130, bar_h=28, fmt="+{:.2f}%p")
 x0 = MARGIN + 1080
 sub(s, "Size heading", x0, 310, 640, "크기 읽기", color="ink")
 bullets(s, "Size points", x0, 360, 648, 520,
-        ["43.9% → 45.7 ~ 45.8%, 상대적으로 **약 4%** 향상",
-         "Top-1 표준오차 약 0.14%p — +1.8%p는 그 **약 13배**",
-         "seed 3개 × H · R **6번 모두** 상승",
-         "표준 텍스트 모델(NRMS)도 인기 위에 거의 못 보태는 데이터",
-         "c1은 카테고리 그대로라 몫의 일부는 카테고리 정보"],
+        [f"인기 · 나이 위에서 SID +{STEP['H'][0]:.2f}, NRMS +{NRMS_PA - POPAGE['H']:.2f}%p — **약 7배**",
+         "하지만 그 몫의 **절반 이상은 카테고리**와 겹친다 (c1 = 원래 카테고리)",
+         f"카테고리 위 SID 몫 +{SIDC['H']:.2f} · +{SIDC['R']:.2f}%p — 표준오차 약 0.14%p의 **3 ~ 5배**",
+         "seed 3개 × H · R, validation · test **모두 +**",
+         "표준 텍스트 모델(NRMS)도 인기 위에 거의 못 보태는 데이터"],
         "body", gap=16)
 text(s, "Gain note", MARGIN, yy + 40, 1000, 64, "NRMS는 SID를 안 써서 하나 (H 행으로 평가)", "caption", "steel")
 
 # ════════ 22. 정리: 시도 표 ════════
 s = d.new("사건인기: 기사 인기도와 겹친다. 전체 history: 평균 300개 이상, 오래된 클릭이 잡음.")
-d.frame(s, "08", CH["08"], "창 12시간 · 매칭 · 레벨 가중치만 남았다",
+d.frame(s, "09", CH["09"], "창 12시간 · 카테고리 비율 · 레벨 가중치가 남았다",
         "단계 순서대로 정리한 test Top-1 변화 (%p, 3-seed, 표시 없으면 12시간 창) · 파란 줄 = 최종 조합에 들어간 것")
 D = lambda a, b, r: M[b][r] - M[a][r]
-table(s, "Try table", MARGIN, 280, [100, 520, 290, 220, 220, 378], 54,
+table(s, "Try table", MARGIN, 280, [100, 520, 290, 220, 220, 378], 47,
       [["단계", "시도", "무엇과 비교", "H", "R", "판단"],
        ["1", "인기도 창 24 → 12시간", "+SID (24h)", f"+{M['A']['H'] - A24['H']:.2f}", f"+{M['A']['R'] - A24['R']:.2f}", "도움 · validation 최고"],
        ["2", "+ 사건인기 (아이디어 1)", "+SID (24h)", "0.00", f"{B24['R'] - A24['R']:+.2f}", "효과 없음"],
-       ["2", "+ 매칭 (아이디어 2)", "+SID", f"+{STEP['H'][1]:.2f}", f"+{STEP['R'][1]:.2f}", "도움 · 6번 모두 상승"],
+       ["2", "+ 매칭 (아이디어 2)", "+SID", f"+{STEP['H'][1]:.2f}", f"+{STEP['R'][1]:.2f}", "도움 · 대부분 카테고리 몫"],
        ["4", "매칭에 전체 history", "+SID +매칭(50개)", f"{M['HALL']['H'] - M['C']['H']:+.2f}", f"{M['HALL']['R'] - M['C']['R']:+.2f}", "오히려 낮음 · 6번 모두"],
        ["5", "+ 사건인기 (자기 클릭 뺀 것)", "+매칭", "0.00", "0.00", "6번 모두 가중치 0"],
        ["5", "+ 사건인기 × 매칭", "+매칭", f"{D('C', 'F4', 'H'):+.2f}", f"{D('C', 'F4', 'R'):+.2f}", "효과 없음"],
        ["5", "매칭을 최근 50 + 이전으로 분할", "+매칭", f"{D('C', 'E', 'H'):+.2f}", f"{D('C', 'E', 'R'):+.2f}", "오차 수준"],
        ["7", "+ 레벨 (매칭 없이)", "+SID", f"+{D('A', 'G0', 'H'):.2f}", f"+{D('A', 'G0', 'R'):.2f}", "도움"],
-       ["7", "+ 레벨 (매칭 뒤에) = 최종", "+매칭", f"+{D('C', 'G', 'H'):.2f}", f"+{D('C', 'G', 'R'):.2f}", "도움 · 6번 모두 상승"],
+       ["7", "+ 레벨 (매칭 뒤에)", "+매칭", f"+{D('C', 'G', 'H'):.2f}", f"+{D('C', 'G', 'R'):.2f}", "도움 · 6번 모두 상승"],
+       ["8", "매칭 → 카테고리 비율", "+매칭", f"+{D('C', 'K', 'H'):.2f}", f"+{D('C', 'K', 'R'):.2f}", "도움 · 6번 모두 상승"],
+       ["8", "+ 레벨 (카테고리 뒤에) = 최종", "예전 최종", f"+{D('G', 'GK', 'H'):.2f}", f"+{D('G', 'GK', 'R'):.2f}", "도움"],
        ["—", "인기 · 나이를 학습에 넣기 (지난 미팅)", "사후 결합 대비", "더 낮음", "더 낮음", "사후 결합 유지"]],
-      highlight_rows=(1, 3, 9), align=["c", "l", "l", "r", "r", "l"], bold_cols=(1,))
+      highlight_rows=(1, 10, 11), align=["c", "l", "l", "r", "r", "l"], bold_cols=(1,))
 text(s, "Try note", MARGIN, 910, 1728, 32, "(24h) 표시만 24시간 창, 나머지는 12시간 창 · 모두 seed 3개 평균",
      "footer", "muted", one_line=True)
 
 # ════════ 23. 정리: 고른 가중치 ════════
 s = d.new("가중치는 seed별 · H/R별로 따로 골랐다. 값은 6번(seed 3 × H · R)의 범위.")
-d.frame(s, "08", CH["08"], "고른 가중치가 데이터에 대해 말해 주는 것",
+d.frame(s, "09", CH["09"], "고른 가중치가 데이터에 대해 말해 주는 것",
         "validation Top-1이 가장 높은 값을 골랐다 (동점이면 작은 값)")
 table(s, "Weight table", MARGIN, 296, [330, 420, 978], 108,
       [["값", "뽑힌 값", "뜻"],
        ["인기도 창", "12시간", "기사는 발행 후 12시간에 평생 클릭의 91%를 받는다"],
-       ["나이 가중치 μ", "H −0.2 · R −0.5\n(24시간 창에서는 −1)", "창을 줄이자 \"새 기사 우대\"를 인기도가 맡아\n나이 항의 역할이 거의 없어졌다"],
-       ["매칭의 τ", "∞", "최근 클릭을 더 쳐줄 필요가 없다 — 꾸준한 취향이 맞는다\n(MIND에는 클릭 시각이 없어 τ = ∞이면 같은 정의)"],
-       ["매칭의 ν", "0.2 (모든 seed)", "같은 사건이 없을 때 같은 카테고리를 조금 쳐준다"],
-       ["레벨 가중치 a2 · a3", "a2 H 0.5 · R 1\na3 0.05 (H · R)", "**c3는 사실상 버린다** — c3는 순위에 잡음에 가깝다\nc2는 H에서 절반, R에서는 그대로"]],
+       ["나이 가중치 μ", "H −0.5 ~ −1 · R 0 ~ −0.5\n(최종 기준)", "음수 = 새 기사 우대. 12시간 창에서는\n인기도가 그 역할을 많이 맡는다"],
+       ["카테고리 비율의 τ", "336시간 (H)\n168 ~ 720 (R)", "1 ~ 4주 전 클릭까지 보되 오래된 것은 조금 덜 —\n꾸준한 분야 취향이 맞는다"],
+       ["매칭의 사건 부분", "효과 +0.02 · +0.09", "같은 사건이 history에 있는 정답이 1/3뿐 —\n사건 단위 개인화는 신호가 약하다"],
+       ["레벨 가중치 a2 · a3", "a2 0.75 (H · R)\na3 0 ~ 0.25", "**c3는 거의 버린다** — c3는 순위에 잡음에 가깝다\nc2도 조금 줄인다"]],
       highlight_rows=(5,), align=["l", "l", "l"], bold_cols=(0,))
 
 # ════════ 24. 정리: H vs R ════════
-s = d.new("최종에서 R의 seed 42만 낮다(45.61%). 고른 a2는 R seed 42 · 123 · 2026 = 1 · 0.5 · 1 이라 a2로는 설명되지 않는다. 매칭만 넣었을 때(24시간 창)는 c2 코드 사용 수 H 128개 vs R 59개.")
-d.frame(s, "08", CH["08"], "H와 R의 성능 차이는 오차 수준이다",
+s = d.new("H와 R은 1pos4neg 행이 약 0.1% 달라 짝지은 비교가 아니다 — 차이의 표준오차는 약 0.2%p. 예전 최종(매칭)에서는 R − H = +0.13%p였다. "
+          "카테고리 위 SID 몫도 R이 크다 (test H +0.40 · R +0.75, validation +0.63 · +0.87).")
+d.frame(s, "09", CH["09"], "R이 조금 높지만 성능만으로 고르기엔 작다",
         "조합별 seed 3개 test Top-1 (○ seed별 · ● 평균)")
 dotplot(s, "HR dots", MARGIN, 300, 1100,
         [("+SID · H", SEEDS["A"]["H"], "H"), ("+SID · R", SEEDS["A"]["R"], "R"),
-         ("+매칭 · H", SEEDS["C"]["H"], "H"), ("+매칭 · R", SEEDS["C"]["R"], "R"),
-         ("최종 · H", SEEDS["G"]["H"], "H"), ("최종 · R", SEEDS["G"]["R"], "R")],
-        44.4, 46.1, [44.5, 45, 45.5, 46], row_h=88, label_w=290)
+         ("+카테고리 · H", SEEDS["K"]["H"], "H"), ("+카테고리 · R", SEEDS["K"]["R"], "R"),
+         ("최종 · H", SEEDS["GK"]["H"], "H"), ("최종 · R", SEEDS["GK"]["R"], "R")],
+        44.4, 46.5, [44.5, 45, 45.5, 46], row_h=88, label_w=290)
 x0 = MARGIN + 1170
 
 
@@ -927,27 +1001,28 @@ def spread(v):
 table(s, "HR table", x0, 300, [218, 170, 170], 64,
       [["범위 · 표준편차", "H", "R"]] +
       [[lab, spread(SEEDS[k]["H"]), spread(SEEDS[k]["R"])] for lab, k in
-       [("+SID", "A"), ("+매칭", "C"), ("+레벨 (매칭 없이)", "G0"), ("최종", "G"), ("TIGER", "TIGER")]],
-      highlight_rows=(4,), align=["l", "r", "r"], bold_cols=(0,))
+       [("+SID", "A"), ("+카테고리", "K"), ("최종", "GK"), ("예전 최종", "G"), ("TIGER", "TIGER")]],
+      highlight_rows=(3,), align=["l", "r", "r"], bold_cols=(0,))
 bullets(s, "HR points", x0, 720, 558, 240,
-        [f"최종 R − H = **{HR:+.2f}%p** ≈ 표준오차",
-         "**성능만으로는 못 고른다** → 해석 · 사건 일관성으로"],
+        [f"최종 R − H = **{HR:+.2f}%p** (validation +0.23)",
+         "차이 표준오차 약 0.2%p의 2배 안팎",
+         "**성능만으로 확정하긴 작다** → 해석 · 사건 일관성도 함께"],
         "body", gap=12)
 
 # ════════ 25. 결론 ════════
 s = d.new()
-d.frame(s, "08", CH["08"], "SID는 강한 인기도 위에서도 꾸준히 보탠다",
+d.frame(s, "09", CH["09"], "SID는 인기 · 카테고리 위에서 작지만 꾸준히 보탠다",
         "결론 세 가지와 다음 단계")
 cols = [("1. 단독으로 가장 높다", [f"SID Transformer H **{M['T']['H']:.2f}** · R **{M['T']['R']:.2f}%**",
                                  f"NRMS {M['NRMS']['H']:.2f}% · TIGER {M['TIGER']['H']:.2f} · {M['TIGER']['R']:.2f}%",
                                  "후보 고르기 학습이 핵심"]),
-        ("2. 인기 위에 +1.8 ~ 1.9%p", [f"H {POPAGE['H']:.2f} → **{M['G']['H']:.2f}%**",
-                                     f"R {POPAGE['R']:.2f} → **{M['G']['R']:.2f}%**",
-                               "NRMS는 같은 자리에서 +0.13%p",
-                               "SID · 매칭 · 레벨"]),
+        ("2. 카테고리 위 +0.4 ~ 0.75%p", [f"H {M['PC']['H']:.2f} → **{M['GK']['H']:.2f}%**",
+                                       f"R {M['PC']['R']:.2f} → **{M['GK']['R']:.2f}%**",
+                                       f"카테고리 비율만 +{CATG['H']:.2f}%p (SID 없음)",
+                                       "매칭 효과도 대부분 카테고리"]),
         ("3. 무엇을 쓸지 정리됨", ["인기도 창 **12시간**",
-                               "**c3는 사실상 0** (a3 0.05)",
-                               "사건인기는 빼도 된다"])]
+                               "매칭 대신 **카테고리 비율**",
+                               "**c3는 거의 0** · 사건인기 빼기"])]
 for i, (h, items) in enumerate(cols):
     x = MARGIN + i * 592
     hline(s, f"Takeaway rule {i+1}", x, 300, 544, color="brand-blue" if i == 0 else "hairline", width_px=3)
@@ -957,7 +1032,7 @@ sub(s, "Next heading", MARGIN, 630, 900, "다음 단계", color="ink", size=26)
 for i, (t, st) in enumerate([("MIND에서 H · R부터 같은 순서로 재현 (NRMS · TIGER · 인기 · 매칭 · 레벨)", "가이드 전달함"),
                              ("인기 · 매칭 · 레벨 가중치 코드를 여민 저장소로 통합", "안내 전달함"),
                              ("H와 R 중 하나로 결정 (성능 외 기준)", "논의 필요"),
-                             ("c3를 뺀 SID (c1 · c2만)로 다시 학습해 보기", "제안")]):
+                             ("SID가 카테고리 이상을 담는지: c3를 뺀 SID · c2 개선", "제안")]):
     y = 684 + i * 62
     rect(s, f"Next {i+1} box", MARGIN, y + 11, 22, 22, fill="canvas", line="k-amber-line", radius=4, line_w=2)
     text(s, f"Next {i+1}", MARGIN + 38, y, 1360, 44, t, "body", "charcoal", anchor="m", one_line=True)
@@ -967,7 +1042,7 @@ for i, (t, st) in enumerate([("MIND에서 H · R부터 같은 순서로 재현 (
 s = d.new()
 text(s, "Thanks title", MARGIN, 420, 1728, 130, "들어주셔서 감사합니다", "section-title", "ink")
 text(s, "Thanks subtitle", MARGIN, 570, 1728, 44,
-     "EB-NeRD 최종 결과 — 지난 미팅 이후 일곱 단계 · 인기 · 최신성 결합 · NRMS · TIGER 비교",
+     "EB-NeRD 최종 결과 — 지난 미팅 이후 여덟 단계 · 인기 · 최신성 결합 · NRMS · TIGER 비교",
      "body-lg", "steel", one_line=True)
 d.footer(s, "코드: github.com/minji1217/SID_Project (claude/preprocess-fixed-cluster) · 문서 reports/v2_최종결과_정리.html")
 
