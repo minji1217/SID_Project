@@ -9,9 +9,11 @@
 #   (MIND 에서는 본문 칸에 abstract 가 들어간다. EB-NeRD 에서 abstract 에 해당하는 부제목을 앞에 둔다)
 #
 #   RUN   h(기본) | r | v1   어느 실험의 1pos4neg 행을 쓸지 (NAML 은 SID 를 안 쓴다)
+#   BODY_SIZE  본문 칸 단어 수. 50(기본) = 공개 코드 MIND 설정. 300 = 저자 공개 코드 설정 (원 논문 데이터는 실제 본문).
+#              50 이 아니면 결과 폴더 이름 끝에 _b<값> 이 붙는다 (기본 결과와 섞이지 않음).
 #   NRMS_PY  기본 ~/minji/nrms_env/bin/python     FT  기본 ~/minji/fasttext/cc.da.300.vec.gz
 #   PARALLEL 동시 실행 수 (기본 2)                 (테스트용) LIMIT=<행 수>, EPOCHS=<n>
-# 결과: $V2/naml/mind_<RUN>/ (변환), $V2/naml/<RUN>/grid/…, final/…, summary.csv, summary.json
+# 결과: $V2/naml/mind_<RUN>[_b<BODY_SIZE>]/ (변환), $V2/naml/<RUN>[_b<BODY_SIZE>]/grid/…, final/…, summary.csv, summary.json
 # NAML + 인기 + 나이 (끝난 뒤): python experiments/v2_yeomin_rerun/popularity_window.py --runs h \
 #     --pred-template '{v2}/naml/{run}/final/best_seed{seed}/{split}_candidate_scores.parquet' --out-name naml_window
 set -euo pipefail
@@ -19,6 +21,9 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 RUN="${RUN:-h}"; NRMS_PY="${NRMS_PY:-$HOME/minji/nrms_env/bin/python}"; FT="${FT:-$HOME/minji/fasttext/cc.da.300.vec.gz}"
 PARALLEL="${PARALLEL:-2}"
+BODY_SIZE="${BODY_SIZE:-50}"
+[[ "$BODY_SIZE" =~ ^[1-9][0-9]*$ ]] || die "BODY_SIZE 는 양의 정수"
+BS=""; [[ "$BODY_SIZE" != "50" ]] && BS="_b$BODY_SIZE"
 case "$RUN" in
     v1) D=/home/ubuntu/shared/datasets/ebnerd
         TRAIN="$D/train_sequences_1pos4neg.parquet"; VAL="$D/validation_sequences_1pos4neg_half.parquet"; TEST="$D/test_sequences_1pos4neg.parquet" ;;
@@ -28,10 +33,10 @@ case "$RUN" in
     *) die "RUN 은 h, r, v1" ;;
 esac
 T="$REPO_ROOT/experiments/nrms_recommenders_v1"
-DATA="$V2/naml/mind_${RUN}${LIMIT:+_limit$LIMIT}"
-ROOT="$V2/naml/${RUN}${LIMIT:+_limit$LIMIT}"
+DATA="$V2/naml/mind_${RUN}${BS}${LIMIT:+_limit$LIMIT}"
+ROOT="$V2/naml/${RUN}${BS}${LIMIT:+_limit$LIMIT}"
 
-echo "== NAML (Microsoft Recommenders): 행 $RUN → $ROOT"
+echo "== NAML (Microsoft Recommenders): 행 $RUN · 본문 칸 $BODY_SIZE 단어 → $ROOT"
 [[ -x "$NRMS_PY" ]] || die "TensorFlow 환경이 없습니다: $NRMS_PY (9_nrms.sh 준비 1)"
 "$NRMS_PY" -c "import tensorflow as tf, sys; g=tf.config.list_physical_devices('GPU'); print('TF', tf.__version__, 'GPU', g); sys.exit(0 if g or '${ALLOW_CPU:-0}'=='1' else 1)" \
     || die "TensorFlow 가 GPU 를 못 찾았습니다"
@@ -41,12 +46,12 @@ if [[ ! -f "$DATA/vocab_stats.json" ]]; then
     [[ -e "$DATA" ]] && die "$DATA 가 끝나지 않은 채 있습니다 (지우고 다시)"
     echo "-- MIND 형식으로 변환 (제목 · 부제목 + 본문 · 카테고리 · 하위 카테고리)"
     "$NRMS_PY" "$T/prepare_mind.py" --train "$TRAIN" --validation "$VAL" --test "$TEST" \
-        --articles "$REPO_ROOT/data/raw/articles.parquet" --fasttext "$FT" --out "$DATA" --view naml ${LIMIT:+--limit "$LIMIT"}
+        --articles "$REPO_ROOT/data/raw/articles.parquet" --fasttext "$FT" --out "$DATA" --view naml --body-size "$BODY_SIZE" ${LIMIT:+--limit "$LIMIT"}
 else
     echo "-- 변환 결과 있음: $DATA"
 fi
 mkdir -p "$ROOT"
-provenance "$ROOT" "run         $RUN (NAML, Microsoft Recommenders @cc47866)" "data        $DATA" "train       $TRAIN" "validation  $VAL" "test        $TEST" "fasttext    $FT"
+provenance "$ROOT" "run         $RUN (NAML, Microsoft Recommenders @cc47866, 본문 칸 $BODY_SIZE)" "data        $DATA" "train       $TRAIN" "validation  $VAL" "test        $TEST" "fasttext    $FT"
 echo "-- 그리드서치 (seed 42) → 최종 seed 123 · 2026"
 "$NRMS_PY" "$T/grid_nrms.py" --model naml --data "$DATA" --root "$ROOT" --python "$NRMS_PY" --parallel "$PARALLEL" ${EPOCHS:+--epochs "$EPOCHS"}
 echo "== 완료: $ROOT/summary.csv"

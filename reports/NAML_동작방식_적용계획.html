@@ -43,6 +43,14 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 
 <div class="note"><b>이 문서 읽는 순서.</b> 1 ~ 2절은 NAML이 NRMS와 무엇이 다른지 그림으로 본다. 3절은 NAML 안에서 일어나는 일을 차례대로 따라간다. 4절은 세 모델(NRMS · NAML · 우리 Transformer) 비교, 5 ~ 6절은 우리 데이터를 어느 칸에 넣는지와 설정, 7절은 TODO ①(NRMS 제목 + 부제목), 8절은 실행 방법, 9절은 이 컨테이너에서 확인한 것이다. NRMS 자체(self-attention, 내적, softmax)는 <b>NRMS 동작 방식 문서</b>에 자세히 있어서 여기서는 짧게만 쓴다.</div>
 
+<div class="box1"><b>12/4 추가 질문에 대한 짧은 답</b> (자세한 내용은 10 ~ 12절)
+<ul>
+<li><b>결정 (12/4): 공개 코드 설정으로 간다.</b> NRMS와 공통 설정(제목 30, history 50, batch 32, epoch 5, 학습률 · dropout 그리드)이 완전히 같아서, 차이가 모델 구조와 읽는 정보에서만 나온다. 본문 300은 선택 실험이다. NAML 계산 과정은 <b>NAML 공부 노트</b>에 손 계산 예제와 함께 있다.</li>
+<li><b>MS가 제공하나?</b> 반은 맞다. <b>논문</b>은 칭화대 Chuhan Wu가 MSRA(Microsoft Research Asia) 연구자와 함께 썼고, 실험 데이터도 MSN 뉴스 로그다. <b>저자 원본 코드</b>는 저자 개인 GitHub에 있다. 우리가 쓰는 <b>공개 코드</b>는 Microsoft Recommenders(지금은 recommenders-team이 관리)이고, NRMS 때와 같은 곳이다.</li>
+<li><b>원문 코드와 다른가?</b> 모델 구조(CNN · attention · 네 관점)는 같다. <b>설정이 다르다.</b> 가장 큰 차이는 본문 길이다. 저자 코드는 본문 300단어, 공개 코드는 MIND에 본문이 없어서 요약(abstract) 50단어를 쓴다. 그 밖에 학습률, batch, 카테고리 벡터 크기, history 고르는 법이 다르다.</li>
+<li><b>EB-NeRD에 그대로 쓸 수 있나?</b> 모델 코드는 그대로 쓰고, <b>데이터는 변환해야 한다.</b> 공개 코드가 MIND 파일 형식과 영어 GloVe를 가정하기 때문이다. 우리는 MIND 형식으로 바꾸고 덴마크어 fastText를 쓴다. EB-NeRD 공식 저장소에도 NAML 코드가 있지만 무작위 숫자로 돌려 보는 예시뿐이고, 실제 데이터 학습 예시는 없다.</li>
+</ul></div>
+
 <!-- ===================== 0 ===================== -->
 <h2>0. 교수님 TODO와 이번에 바뀌는 것</h2>
 <div class="tbl"><table>
@@ -284,7 +292,7 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 <tr><td>카테고리 칸</td><td>category 25종.</td></tr>
 <tr><td>하위 카테고리 칸</td><td>subcategory는 목록이라 첫 번째 값을 쓴다. 목록이 비어 있는 기사(30.7%)는 0번(모름)이 된다.</td></tr>
 </table></div>
-<div class="note"><b>교수님께 확인하면 좋은 것: 본문 길이.</b> "공개 코드 설정 그대로"를 따르면 본문 칸은 50단어라 본문은 앞 30단어 정도만 들어간다. 본문을 더 읽히려면 본문 칸 길이(body_size)를 늘릴 수 있다(예: 100 또는 300). 원 논문은 실제 본문을 썼다. 지금 코드는 공개 설정(50)이 기본이고, 길이는 옵션으로 바꿀 수 있다.</div>
+<div class="note"><b>교수님께 확인하면 좋은 것: 본문 길이.</b> "공개 코드 설정 그대로"를 따르면 본문 칸은 50단어라 본문은 앞 30단어 정도만 들어간다. 본문을 더 읽히려면 본문 칸 길이(body_size)를 늘릴 수 있다(예: 100 또는 300). 원 논문은 실제 본문을 썼다. 지금 코드는 공개 설정(50)이 기본이고, <code>BODY_SIZE=300</code>을 붙이면 저자 코드 설정(300)으로 돈다. 결과는 다른 폴더에 생긴다(12절).</div>
 
 <h3>단어 사전과 fastText</h3>
 <ul>
@@ -342,6 +350,9 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 git pull origin claude/preprocess-fixed-cluster
 RUN=h TEXT=title_subtitle CUDA_VISIBLE_DEVICES=0 nohup bash experiments/v2_yeomin_rerun/9_nrms.sh > ~/minji/v2_nrms_ts_h.log 2>&1 &
 RUN=h CUDA_VISIBLE_DEVICES=1 nohup bash experiments/v2_yeomin_rerun/9_naml.sh > ~/minji/v2_naml_h.log 2>&1 &</pre>
+<p>본문을 저자 코드처럼 300단어까지 읽히는 변형(선택)은 아래처럼 돌린다. 결과는 <code>v2/naml/h_b300</code>에 따로 생겨 기본(50) 결과를 덮어쓰지 않는다. 본문이 6배 길어 메모리를 더 쓰므로 하나씩 돌린다.</p>
+<pre>cd ~/minji/SID_Project
+RUN=h BODY_SIZE=300 PARALLEL=1 CUDA_VISIBLE_DEVICES=1 nohup bash experiments/v2_yeomin_rerun/9_naml.sh > ~/minji/v2_naml_b300_h.log 2>&1 &</pre>
 <p>끝나면 인기 · 나이를 더한 결과도 같은 규칙으로 계산한다.</p>
 <pre>cd ~/minji/SID_Project
 python experiments/v2_yeomin_rerun/popularity_window.py --runs h --pred-template '{v2}/nrms/{run}_ts/final/best_seed{seed}/{split}_candidate_scores.parquet' --out-name nrms_ts_window
@@ -367,6 +378,237 @@ python experiments/v2_yeomin_rerun/popularity_window.py --runs h --pred-template
 <li><b>메모리:</b> 이 컨테이너(메모리 15GB)에서 NAML 3개를 동시에 돌리자 4개가 메모리 부족으로 꺼졌다. 하나씩 다시 돌리니 모두 끝났다. 코드 문제가 아니라 동시 실행 수 문제다. AWS 기본값은 동시 2개다.</li>
 </ul>
 
+<!-- ===================== 10 ===================== -->
+<h2>10. NRMS와 자세히 비교</h2>
+<p>두 모델은 <b>같은 연구 그룹</b>(Chuhan Wu, Fangzhao Wu, Xing Xie 등)이 같은 해에 낸 논문이다. 푸는 문제, 점수 매기는 법(내적), 학습 방식(오답 4개와 softmax)도 같다. 다른 것은 <b>기사와 사용자를 벡터로 만드는 부분</b>뿐이다.</p>
+
+<h3>10-1. 논문</h3>
+<div class="tbl"><table>
+<tr><th style="width:20%"></th><th>NRMS</th><th>NAML</th></tr>
+<tr><td>논문</td><td>Neural News Recommendation with Multi-Head Self-Attention</td><td>Neural News Recommendation with Attentive Multi-View Learning</td></tr>
+<tr><td>학회</td><td>EMNLP 2019</td><td>IJCAI 2019</td></tr>
+<tr><td>핵심 아이디어</td><td>단어끼리, 기사끼리 <b>서로 참고</b>하게 한다 (self-attention)</td><td>기사를 <b>여러 관점</b>(제목 · 본문 · 카테고리 · 하위 카테고리)으로 따로 읽고 합친다</td></tr>
+<tr><td>기사에서 읽는 것</td><td>제목만</td><td>제목 + 본문 + 카테고리 + 하위 카테고리</td></tr>
+<tr><td>논문 실험 데이터</td><td>MSN 뉴스 로그 (이 문서에서 숫자는 확인하지 않음)</td><td>MSN 뉴스 로그, 2018-12-13 ~ 2019-01-12. 사용자 10,000명, 기사 42,255개, 노출 445,230번. 제목 평균 11.29단어, <b>본문 평균 730.72단어</b></td></tr>
+<tr><td>논문 결과 (MSN)</td><td>이 문서에서 확인하지 않음</td><td>AUC 0.6434 · MRR 0.3411 · nDCG@5 0.3670 · nDCG@10 0.4501</td></tr>
+</table></div>
+<div class="note">논문 숫자는 각자 다른 데이터에서 나온 것이라 <b>우리 결과와 직접 비교할 수 없다.</b> 그래서 같은 EB-NeRD 행에 직접 돌려 비교한다.</div>
+
+<h3>10-2. 글과 사용자를 읽는 방법</h3>
+<div class="fig">
+<svg class="chart" viewBox="0 0 840 360" role="img" aria-label="NRMS와 NAML의 읽는 방법 비교">
+<text x="16" y="24" class="head">단어를 섞는 범위와 사용자를 만드는 법</text>
+<text x="210" y="52" class="lbl b" text-anchor="middle" fill="#2a78d6">NRMS</text>
+<text x="630" y="52" class="lbl b" text-anchor="middle" fill="#d9792b">NAML</text>
+<line x1="420" y1="40" x2="420" y2="350" stroke="#e3e6eb" stroke-width="1.5"/>
+<text x="16" y="80" class="sm m">기사 안 단어</text>
+<!-- NRMS words -->
+<g class="sm" text-anchor="middle">
+<rect x="40" y="120" width="50" height="28" rx="6" class="box"/><text x="65" y="139">w1</text>
+<rect x="105" y="120" width="50" height="28" rx="6" class="box"/><text x="130" y="139">w2</text>
+<rect x="170" y="120" width="50" height="28" rx="6" fill="#2a78d6"/><text x="195" y="139" fill="#fff" class="b">w3</text>
+<rect x="235" y="120" width="50" height="28" rx="6" class="box"/><text x="260" y="139">w4</text>
+<rect x="300" y="120" width="50" height="28" rx="6" class="box"/><text x="325" y="139">w5</text>
+<rect x="365" y="120" width="44" height="28" rx="6" class="box"/><text x="387" y="139">…</text>
+</g>
+<g fill="none" stroke="#2a78d6" stroke-width="1.4">
+<path d="M195 118 Q130 82 65 118"/><path d="M195 118 Q162 96 130 118"/><path d="M195 118 Q228 96 260 118"/><path d="M195 118 Q260 82 325 118"/><path d="M195 118 Q291 70 387 118"/>
+</g>
+<text x="210" y="172" class="sm" text-anchor="middle">w3가 <tspan class="b">모든 단어</tspan>를 참고한다 (먼 단어도)</text>
+<!-- NAML words -->
+<g class="sm" text-anchor="middle">
+<rect x="460" y="120" width="50" height="28" rx="6" class="box"/><text x="485" y="139">w1</text>
+<rect x="525" y="120" width="50" height="28" rx="6" fill="#fde3cc" stroke="#e7b17f"/><text x="550" y="139">w2</text>
+<rect x="590" y="120" width="50" height="28" rx="6" fill="#d9792b"/><text x="615" y="139" fill="#fff" class="b">w3</text>
+<rect x="655" y="120" width="50" height="28" rx="6" fill="#fde3cc" stroke="#e7b17f"/><text x="680" y="139">w4</text>
+<rect x="720" y="120" width="50" height="28" rx="6" class="box"/><text x="745" y="139">w5</text>
+<rect x="785" y="120" width="44" height="28" rx="6" class="box"/><text x="807" y="139">…</text>
+</g>
+<rect x="518" y="112" width="194" height="44" rx="9" fill="none" stroke="#d9792b" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="630" y="172" class="sm" text-anchor="middle">w3는 <tspan class="b">양옆 한 칸</tspan>(창 3)만 본다</text>
+<text x="16" y="214" class="sm m">사용자 만들기</text>
+<!-- NRMS user -->
+<g class="sm" text-anchor="middle">
+<rect x="40" y="240" width="64" height="26" rx="6" class="enc"/><text x="72" y="258">기사 1</text>
+<rect x="120" y="240" width="64" height="26" rx="6" class="enc"/><text x="152" y="258">기사 2</text>
+<rect x="200" y="240" width="64" height="26" rx="6" class="enc"/><text x="232" y="258">기사 3</text>
+<rect x="280" y="240" width="64" height="26" rx="6" class="enc"/><text x="312" y="258">…</text>
+<rect x="60" y="282" width="270" height="26" rx="6" fill="#dfe9fb" stroke="#9fb8ec"/><text x="195" y="300">① 기사끼리 서로 참고 (self-attention)</text>
+<rect x="60" y="318" width="270" height="26" rx="6" class="usr"/><text x="195" y="336">② 중요도 가중 평균 → 사용자</text>
+</g>
+<!-- NAML user -->
+<g class="sm" text-anchor="middle">
+<rect x="460" y="240" width="64" height="26" rx="6" class="enc"/><text x="492" y="258">기사 1</text>
+<rect x="540" y="240" width="64" height="26" rx="6" class="enc"/><text x="572" y="258">기사 2</text>
+<rect x="620" y="240" width="64" height="26" rx="6" class="enc"/><text x="652" y="258">기사 3</text>
+<rect x="700" y="240" width="64" height="26" rx="6" class="enc"/><text x="732" y="258">…</text>
+<rect x="480" y="318" width="270" height="26" rx="6" class="usr"/><text x="615" y="336">중요도 가중 평균 → 사용자</text>
+<text x="615" y="300" class="m">(기사끼리 참고하는 단계 없음)</text>
+</g>
+</svg>
+<p class="cap"><b>그림 10.</b> 위: NRMS는 단어 하나가 제목 안 모든 단어를 참고하고, NAML은 바로 옆 단어만 본다. 아래: NRMS는 읽은 기사끼리 한 번 섞은 뒤 평균을 내고, NAML은 바로 가중 평균을 낸다. 그 대신 NAML은 기사 하나를 <b>네 관점</b>으로 읽는다(그림 1).</p>
+</div>
+
+<div class="tbl"><table>
+<tr><th style="width:22%">단계</th><th>NRMS</th><th>NAML</th></tr>
+<tr><td>단어 → 단어 섞기</td><td>multi-head self-attention (머리 20개 × 20차원 = 400)</td><td>CNN, 창 3, 필터 400개</td></tr>
+<tr><td>단어 → 글 하나</td><td>additive attention (가중 평균)</td><td>additive attention (가중 평균). 제목과 본문이 <b>따로</b></td></tr>
+<tr><td>카테고리</td><td>쓰지 않음</td><td>번호 → 100차원 벡터 → 400차원 (카테고리, 하위 카테고리 따로)</td></tr>
+<tr><td>관점 → 기사 하나</td><td>(관점이 하나라 없음)</td><td>additive attention: 기사마다 네 관점의 중요도를 정해 가중 평균</td></tr>
+<tr><td>기사 → 사용자</td><td>self-attention으로 기사끼리 섞은 뒤 additive attention</td><td>additive attention만</td></tr>
+<tr><td>점수 · 학습</td><td colspan="2">사용자 벡터 · 후보 벡터 내적. 정답 1 + 오답 4개에 softmax cross-entropy</td></tr>
+<tr><td>기사 · 사용자 벡터</td><td colspan="2">둘 다 400차원</td></tr>
+</table></div>
+
+<h3>10-3. 학습되는 숫자(파라미터) 수</h3>
+<p>공개 코드 구조 그대로, 우리 데이터 크기(카테고리 26칸, 하위 카테고리 85칸)로 셌다. 단어 벡터 표(사전 크기 × 300)는 빼고 셌다. 단어 벡터 표는 둘 다 fastText로 채우는데, NAML은 본문 단어까지 들어가서 표가 더 크다.</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 840 170" role="img" aria-label="파라미터 수 비교">
+<text x="16" y="24" class="head">학습되는 숫자 (단어 벡터 표 제외)</text>
+<text x="16" y="66" class="lbl b">NRMS</text>
+<rect x="130" y="48" width="233" height="30" rx="4" fill="#2a78d6"/><text x="246" y="68" class="sm b" fill="#fff" text-anchor="middle">기사 440,400</text>
+<rect x="364" y="48" width="296" height="30" rx="4" fill="#d9792b"/><text x="512" y="68" class="sm b" fill="#fff" text-anchor="middle">사용자 560,400</text>
+<text x="668" y="68" class="sm">합 1,000,800</text>
+<text x="16" y="116" class="lbl b">NAML</text>
+<rect x="130" y="98" width="557" height="30" rx="4" fill="#2a78d6"/><text x="408" y="118" class="sm b" fill="#fff" text-anchor="middle">기사 1,053,900</text>
+<rect x="688" y="98" width="43" height="30" rx="4" fill="#d9792b"/>
+<text x="738" y="118" class="sm">합 1,134,300</text>
+<text x="709" y="146" class="sm m" text-anchor="middle">사용자 80,400</text>
+</svg>
+<p class="cap"><b>그림 11.</b> 크기는 비슷하지만 쓰는 곳이 다르다. <b>NRMS는 사용자 쪽</b>(기사끼리 섞는 self-attention)에, <b>NAML은 기사 쪽</b>(제목 · 본문 CNN 두 벌, 카테고리)에 숫자를 쓴다.</p>
+</div>
+<div class="tbl"><table>
+<tr><th>NRMS 부분</th><th class="n">개수</th><th>NAML 부분</th><th class="n">개수</th></tr>
+<tr><td>제목 self-attention</td><td class="n">360,000</td><td>제목 CNN + attention</td><td class="n">440,800</td></tr>
+<tr><td>제목 attention</td><td class="n">80,400</td><td>본문 CNN + attention</td><td class="n">440,800</td></tr>
+<tr><td></td><td></td><td>카테고리 (벡터 + Dense)</td><td class="n">43,000</td></tr>
+<tr><td></td><td></td><td>하위 카테고리 (벡터 + Dense)</td><td class="n">48,900</td></tr>
+<tr><td></td><td></td><td>관점 attention</td><td class="n">80,400</td></tr>
+<tr><td>사용자 self-attention</td><td class="n">480,000</td><td></td><td></td></tr>
+<tr><td>사용자 attention</td><td class="n">80,400</td><td>사용자 attention</td><td class="n">80,400</td></tr>
+<tr class="hl"><td><b>합</b></td><td class="n"><b>1,000,800</b></td><td><b>합</b></td><td class="n"><b>1,134,300</b></td></tr>
+</table></div>
+
+<h3>10-4. 우리 실행 설정 (둘 다 공개 코드 MIND 예제에서 출발)</h3>
+<div class="tbl"><table>
+<tr><th></th><th>NRMS</th><th>NAML</th></tr>
+<tr><td>제목 칸</td><td>30 (제목만, 또는 제목 + 부제목)</td><td>30 (제목만)</td></tr>
+<tr><td>본문 칸</td><td>없음</td><td>50: 부제목 → 본문 앞부분 (선택: 300)</td></tr>
+<tr><td>history</td><td colspan="2">최근 50개</td></tr>
+<tr><td>단어 벡터</td><td colspan="2">덴마크어 fastText 300차원</td></tr>
+<tr><td>그리드</td><td colspan="2">학습률 5e-5 · 1e-4 · 2e-4 × dropout 0.1 · 0.2 · 0.3, validation 절반 Top-1로 고르고 seed 3개</td></tr>
+<tr><td>batch · epoch · 오답 수</td><td colspan="2">32 · 5 · 4</td></tr>
+<tr><td>지난번 결과 (설명용)</td><td>제목만, H: test Top-1 25.06 · AUC 0.5611 · MRR 0.5024, 인기 · 나이 더하면 44.01</td><td>아직 없음 (AWS에서 돌릴 차례)</td></tr>
+</table></div>
+
+<h3>10-5. 무엇을 보게 되나</h3>
+<div class="tbl"><table>
+<tr><th style="width:22%"></th><th>NRMS</th><th>NAML</th></tr>
+<tr><td>잘하는 것</td><td>문장 안의 먼 단어 관계, 읽은 기사끼리의 관계 (예: 같은 사건 기사 여러 개)</td><td>정보를 많이 받는다 (본문, 카테고리). 기사마다 어느 관점을 믿을지 고른다.</td></tr>
+<tr><td>약한 것</td><td>제목이 짧으면(우리 평균 7단어) 읽을 것이 적다. 카테고리를 모른다.</td><td>CNN이라 먼 단어 관계는 약하다. 읽은 기사끼리의 관계를 따로 보지 않는다.</td></tr>
+<tr><td>논문이 보여 준 것 (NAML)</td><td colspan="2">관점 하나만 쓰면 <b>본문</b>이 제목이나 카테고리보다 낫다(논문 그림 3). 관점 가중치는 <b>카테고리</b>가 가장 크고 그다음 하위 카테고리, 본문이 제목보다 크다(논문 그림 4).</td></tr>
+</table></div>
+<div class="interp"><span class="tag">해석</span>논문 그림 4에서 카테고리 가중치가 가장 크다는 점은 우리 결과와 맞닿아 있다. 우리도 카테고리(c1)만 더해 Top-1이 +1.62 올랐다. 그래서 NAML이 NRMS보다 높게 나오면, 그중 얼마가 "글을 더 읽어서"이고 얼마가 "카테고리를 알아서"인지 나눠 봐야 한다. 비교 기준은 <b>인기 · 나이 + 카테고리 (SID 없음) 45.50 (H) / 45.53 (R)</b>이다. 이것은 예상이고, 결과는 AWS 실행 후에 확인한다.</div>
+
+<!-- ===================== 11 ===================== -->
+<h2>11. 누가 만든 코드인가, 원문 코드와 다른가</h2>
+<div class="fig">
+<svg class="chart" viewBox="0 0 840 250" role="img" aria-label="NAML 코드 계보">
+<text x="16" y="24" class="head">NAML 논문에서 우리 실행까지</text>
+<g class="sm" text-anchor="middle">
+<rect x="16" y="44" width="190" height="78" rx="10" class="box"/>
+<text x="111" y="66" class="lbl b">논문 (IJCAI 2019)</text>
+<text x="111" y="86">칭화대 · MSRA · 중국과기대 · 북경대</text>
+<text x="111" y="106" class="m">MSN 뉴스 데이터 (본문 있음)</text>
+<rect x="232" y="44" width="180" height="78" rx="10" class="box"/>
+<text x="322" y="66" class="lbl b">저자 원본 코드</text>
+<text x="322" y="86">저자 개인 GitHub, Keras</text>
+<text x="322" y="106" class="m">본문 300단어</text>
+<rect x="438" y="44" width="190" height="78" rx="10" class="enc"/>
+<text x="533" y="66" class="lbl b">Microsoft Recommenders</text>
+<text x="533" y="86">MS가 시작한 공개 라이브러리</text>
+<text x="533" y="106" class="m">MIND 형식 · 본문 칸 = 요약 50</text>
+<rect x="654" y="44" width="170" height="78" rx="10" class="box"/>
+<text x="739" y="66" class="lbl b">EB-NeRD 공식 저장소</text>
+<text x="739" y="86">MS 코드를 가져와 정리</text>
+<text x="739" y="106" class="m">무작위 숫자 예시만</text>
+<rect x="438" y="164" width="190" height="72" rx="10" fill="#e3f5ea" stroke="#56b886" stroke-width="1.4"/>
+<text x="533" y="188" class="lbl b">우리 실행</text>
+<text x="533" y="208">MS 코드 그대로 + 데이터 변환</text>
+<text x="533" y="226" class="m">EB-NeRD 1pos4neg 행</text>
+</g>
+<path d="M206 83 L228 83" class="arr" marker-end="url(#ah)"/>
+<path d="M412 83 L434 83" class="arr" marker-end="url(#ah)"/>
+<path d="M628 83 L650 83" class="arr" marker-end="url(#ah)"/>
+<path d="M533 122 L533 160" class="arr" marker-end="url(#ah)"/>
+<text x="423" y="140" class="sm m" text-anchor="middle">다시 구현</text>
+</svg>
+<p class="cap"><b>그림 12.</b> 우리는 NRMS 때와 같이 <b>Microsoft Recommenders</b> 코드를 고치지 않고 쓴다. 저자 코드는 설정 비교용으로만 읽었다.</p>
+</div>
+<ul>
+<li><b>MS가 만들었나:</b> 논문의 공저자 두 명(Fangzhao Wu, Xing Xie)이 MSRA 소속이고, 실험 데이터도 Microsoft News(MSN)가 제공했다. 1저자 Chuhan Wu는 칭화대 소속이다. 공개 코드 Microsoft Recommenders는 MS가 시작한 오픈소스(MIT 라이선스)이고 지금은 recommenders-team이 관리한다.</li>
+<li><b>저자 원본 코드</b>는 저자 개인 GitHub에 있는 Keras 노트북이다. 데이터는 샘플 파일 몇 줄만 들어 있다.</li>
+<li><b>EB-NeRD 공식 저장소</b>의 NAML은 MS 코드를 가져와 모델 밖 코드를 뺀 것이다(README에 그렇게 적혀 있다). 평가용 데이터 로더는 아직 없고 무작위 숫자로 한 번 돌려 보는 예시만 있다.</li>
+</ul>
+
+<h3>11-1. 설정 차이</h3>
+<div class="tbl"><table>
+<tr><th>항목</th><th>논문</th><th>저자 코드</th><th>MS 공개 코드 (MIND 예제)</th><th>우리 실행</th></tr>
+<tr><td>데이터</td><td>MSN 로그</td><td>MSN (샘플만 공개)</td><td>MIND</td><td>EB-NeRD → MIND 형식</td></tr>
+<tr class="hl"><td><b>본문 칸</b></td><td>실제 본문 (길이 안 적힘)</td><td><b>본문 300단어</b></td><td><b>요약(abstract) 50단어</b> (MIND에 본문 없음)</td><td>부제목 → 본문 50 (선택: 300)</td></tr>
+<tr><td>제목 칸</td><td>안 적힘</td><td>30</td><td>30</td><td>30</td></tr>
+<tr><td>단어 벡터</td><td>GloVe 300</td><td>GloVe 300</td><td>GloVe 300</td><td>덴마크어 fastText 300</td></tr>
+<tr><td>사전</td><td>안 적힘</td><td>3번 이상 나온 단어, GloVe에 없으면 무작위 벡터</td><td>MIND 제공 사전</td><td>모델이 읽는 단어로 새로 만듦</td></tr>
+<tr><td>카테고리 벡터</td><td>100</td><td><b>50</b></td><td>100</td><td>100</td></tr>
+<tr><td>CNN 필터 · 창</td><td>400 · 3</td><td>400 · 3</td><td>400 · 3</td><td>400 · 3</td></tr>
+<tr><td>attention 크기</td><td>200</td><td>200</td><td>200</td><td>200</td></tr>
+<tr><td>dropout</td><td>20%</td><td>0.2</td><td>0.2</td><td>0.1 · 0.2 · 0.3 그리드</td></tr>
+<tr><td>학습률 (Adam)</td><td>안 적힘</td><td><b>0.001</b></td><td>0.0001</td><td>5e-5 · 1e-4 · 2e-4 그리드</td></tr>
+<tr><td>batch</td><td>100</td><td>30</td><td>32</td><td>32</td></tr>
+<tr><td>epoch</td><td>안 적힘</td><td>3</td><td>5</td><td>5 (validation으로 고름)</td></tr>
+<tr><td>오답 수</td><td>4</td><td>4</td><td>4</td><td>4</td></tr>
+<tr class="hl"><td><b>history</b></td><td>안 적힘</td><td><b>클릭한 기사 중 무작위 50개</b></td><td>최근 50개</td><td>최근 50개</td></tr>
+</table></div>
+<div class="note"><b>EB-NeRD 공식 저장소의 NAML 기본값</b>은 또 다르다: 제목 30, 본문 40, history 20, 카테고리 벡터 10, 학습률 1e-4, dropout 0.2. 이 값으로 실제 데이터를 돌린 예시나 결과는 없어서 기준으로 쓰지 않았다.</div>
+<div class="interp"><span class="tag">해석</span>교수님 말씀("NRMS처럼 거기 설정 쓰기")은 NRMS 때처럼 <b>MS 공개 코드 설정</b>을 따른다는 뜻으로 읽었다. 다만 MS 설정의 "본문 50"은 MIND에 본문이 없어서 생긴 값이고, 저자가 본문을 쓸 때는 300이었다. 그래서 50을 기본으로 돌리고, 300은 선택 실험으로 둘 수 있게 했다.</div>
+
+<!-- ===================== 12 ===================== -->
+<h2>12. EB-NeRD에 그대로 쓸 수 있나</h2>
+<p><b>모델 코드는 그대로 쓰고, 데이터만 바꿔 넣는다.</b> 공개 코드는 MIND 파일 형식과 영어 단어 벡터를 가정하기 때문이다. 우리가 바꾼 것은 아래가 전부이고, 모델 코드는 한 줄도 고치지 않았다. 카테고리 수만 우리 사전 크기로 자동으로 채운다.</p>
+<div class="tbl"><table>
+<tr><th style="width:18%"></th><th>공개 코드가 가정하는 것</th><th>EB-NeRD 실제</th><th>우리가 한 것</th></tr>
+<tr><td>파일 형식</td><td>MIND news.tsv · behaviors.tsv</td><td>parquet (기사 · 행동 · history)</td><td>변환 스크립트로 MIND 형식 파일을 만든다</td></tr>
+<tr><td>학습 · 평가 행</td><td>MIND 노출 기록</td><td>노출 목록 (inview)</td><td><b>우리 1pos4neg 행 그대로</b> (Transformer · NRMS와 같은 행, 같은 지표)</td></tr>
+<tr><td>언어 · 단어 벡터</td><td>영어 · GloVe</td><td>덴마크어</td><td>덴마크어 fastText (NRMS와 같음)</td></tr>
+<tr><td>본문 칸</td><td>요약(abstract)</td><td>부제목 + 본문 둘 다 있음</td><td>부제목 → 본문 이어 붙여 50단어 (선택: 300)</td></tr>
+<tr><td>카테고리</td><td>하나</td><td>하나 (25종)</td><td>그대로</td></tr>
+<tr><td>하위 카테고리</td><td>하나</td><td>목록, 30.7%는 비어 있음</td><td>첫 값, 비면 0번(모름)</td></tr>
+<tr><td>history</td><td>최근 50개</td><td>사용자별 클릭 기록</td><td>최근 50개</td></tr>
+</table></div>
+
+<h3>12-1. 본문 칸 길이: 50과 300</h3>
+<div class="fig">
+<svg class="chart" viewBox="0 0 840 190" role="img" aria-label="본문 칸 길이 비교">
+<text x="16" y="24" class="head">본문 칸에 들어가는 것 (평균, 단어 수)</text>
+<text x="16" y="66" class="lbl b">50 (기본)</text>
+<rect x="130" y="48" width="25" height="30" rx="4" fill="#7fa8e6"/>
+<rect x="155" y="48" width="38" height="30" rx="4" fill="#2a78d6"/>
+<text x="202" y="68" class="sm">부제목 약 20 + 본문 약 30 · 기사 91.3%가 잘림</text>
+<text x="16" y="116" class="lbl b">300 (선택)</text>
+<rect x="130" y="98" width="25" height="30" rx="4" fill="#7fa8e6"/>
+<rect x="155" y="98" width="350" height="30" rx="4" fill="#2a78d6"/>
+<text x="513" y="118" class="sm">본문 약 280까지 · 63.0%가 잘림</text>
+<line x1="130" y1="150" x2="714" y2="150" stroke="#cfd5de" stroke-width="6" stroke-linecap="round"/>
+<text x="130" y="174" class="sm m">부제목 + 본문 전체: 평균 467.5 (중앙값 363)</text>
+<line x1="714" y1="140" x2="714" y2="160" stroke="#5b6577" stroke-width="1.5"/>
+</svg>
+<p class="cap"><b>그림 13.</b> 연한 파랑은 부제목, 진한 파랑은 본문이다. 50이면 본문은 첫 문장 정도만 읽고, 300이면 기사 대부분을 읽는다. 원 논문 데이터의 본문은 평균 730단어였다.</p>
+</div>
+<ul>
+<li>300은 한 번에 읽는 단어가 6배라 느리고 메모리를 더 쓴다. 결과는 <code>_b300</code>이 붙은 폴더에 따로 생긴다. 실행 명령은 8절에 있다.</li>
+<li>둘 다 돌리면 "본문을 더 읽으면 오르나"를 볼 수 있다. ner_clusters 개체의 82.2%가 본문에만 나오므로, 본문에 사건 정보가 많을 가능성이 있다(<span class="tag">해석</span>, 확인 전).</li>
+</ul>
+
 <!-- ===================== terms ===================== -->
 <h2 id="terms">용어 정리</h2>
 <div class="tbl"><table>
@@ -377,14 +619,16 @@ python experiments/v2_yeomin_rerun/popularity_window.py --runs h --pred-template
 <tr><td>additive attention</td><td>여러 벡터마다 중요도 점수를 매기고(합 1) 가중 평균하는 방법. NAML은 단어 → 제목/본문, 관점 → 기사, 기사 → 사용자에서 세 번 쓴다.</td></tr>
 <tr><td>Dense (ReLU)</td><td>숫자 목록에 학습되는 표를 곱해 크기를 바꾸는 한 층. ReLU는 음수를 0으로 바꾸는 함수.</td></tr>
 <tr><td>self-attention</td><td>NRMS가 쓰는 방법. 단어(또는 기사)마다 다른 모든 단어를 얼마나 참고할지 정해 섞는다. NAML에는 없다.</td></tr>
-<tr><td>body_size</td><td>본문 칸에서 읽는 단어 수. 공개 설정 50.</td></tr>
+<tr><td>body_size</td><td>본문 칸에서 읽는 단어 수. 공개 설정 50, 저자 코드 300.</td></tr>
+<tr><td>MSRA</td><td>Microsoft Research Asia. 마이크로소프트 베이징 연구소.</td></tr>
 </table></div>
 
 <h2>출처</h2>
 <ul>
-<li>Wu et al. "Neural News Recommendation with Attentive Multi-View Learning." IJCAI 2019 (NAML).</li>
+<li>Chuhan Wu, Fangzhao Wu, Mingxiao An, Jianqiang Huang, Yongfeng Huang, Xing Xie. "Neural News Recommendation with Attentive Multi-View Learning." IJCAI 2019, pp. 3863–3869. doi:10.24963/ijcai.2019/536, arXiv:1907.05576 (NAML). 받은 PDF로 확인.</li>
+<li>저자 원본 코드: github.com/wuch15/IJCAI2019-NAML (Keras 노트북). 설정은 노트북에서 직접 읽음.</li>
 <li>Wu et al. "Neural News Recommendation with Multi-Head Self-Attention." EMNLP 2019 (NRMS).</li>
 <li>Microsoft Recommenders, recommenders-team/recommenders @ cc47866: NAML 모델 · MINDAllIterator 코드, 예제 노트북 naml_MIND.ipynb의 설정 출력.</li>
-<li>EB-NeRD 공식 저장소 ebanalyse/ebnerd-benchmark의 NRMS 예시 (부제목 + 제목, 30토큰).</li>
+<li>EB-NeRD 공식 저장소 ebanalyse/ebnerd-benchmark @ 5164e2c: NRMS 예시(부제목 + 제목, 30토큰), NAML 코드 · 기본 설정 · 무작위 숫자 예시. README에 "recommenders 저장소에서 가져와 모델 외 코드는 뺐다"고 적혀 있다.</li>
 </ul>
 </main></body></html>
