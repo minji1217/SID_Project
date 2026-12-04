@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>랩미팅 미발표 결과</title>
+<style>
+:root{
+  --bg:#ffffff; --panel:#f7f8fa; --ink:#1f2328; --sub:#57606a; --line:#d8dee4;
+  --h:#2563eb; --r:#7c3aed; --ev:#f59e0b; --good:#15803d; --bad:#b91c1c;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;line-height:1.65;font-size:16px}
+main{max-width:920px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:28px;margin:0 0 4px}
+h2{font-size:21px;margin:48px 0 10px;padding-top:12px;border-top:2px solid var(--line)}
+h3{font-size:17px;margin:24px 0 8px}
+.meta{color:var(--sub);font-size:14px;margin-bottom:20px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0}
+.key{border-left:5px solid var(--h);background:#eff6ff}
+.warn{border-left:5px solid var(--ev);background:#fffbeb}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--sub);margin-right:4px;vertical-align:middle}
+.tag.t{border-color:#16a34a;color:#166534;background:#f0fdf4}
+.tag.v{border-color:#0891b2;color:#155e75;background:#ecfeff}
+.tag.x{border-color:#d97706;color:#92400e;background:#fffbeb}
+.H{color:var(--h);font-weight:700}.R{color:var(--r);font-weight:700}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:center}
+th{background:#f0f3f6}
+td.l,th.l{text-align:left}
+tr.hl td{background:#fefce8;font-weight:600}
+.scroll{overflow-x:auto}
+figure{margin:16px 0;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px}
+figcaption{font-size:13.5px;color:var(--sub);margin-top:6px}
+svg{width:100%;height:auto;display:block}
+ol.sum li{margin:6px 0}
+.small{font-size:14px;color:var(--sub)}
+code{background:#f0f3f6;padding:1px 5px;border-radius:4px;font-size:90%}
+</style>
+</head>
+<body>
+<main>
+
+<h1>랩미팅(12/3)에 넣지 않은 결과 정리</h1>
+<div class="meta">2026-12-04 · 12/1 ~ 12/3에 돌린 진단 6가지 · 모든 숫자는 seed 3개 평균(따로 적은 것 빼고) · <span class="H">H</span> = 실험 H, <span class="R">R</span> = 실험 R</div>
+
+<div class="box key">
+<b>결론 먼저</b>
+<ol class="sum">
+<li><b>매칭이 올린 점수는 거의 전부 c1(카테고리) 몫이다.</b> 사건(c2) 몫은 test <span class="H">+0.02</span> · <span class="R">+0.09</span>%p뿐이다.</li>
+<li>그래서 매칭을 <b>카테고리 비율</b>로 바꿨더니 최종이 더 올랐다(test <span class="H">45.90</span> · <span class="R">46.27</span>). 다만 <b>SID 없이 인기·나이 + 카테고리만 써도 45.50 · 45.53</b>이다. 그 위에서 SID 몫은 <span class="H">+0.40</span> · <span class="R">+0.75</span>%p다.</li>
+<li>사건 신호가 약한 이유: 정답의 사건이 history에 있는 경우가 30% 안팎이고 오답도 비슷하다. <b>train에서도 약해서</b> Transformer가 배울 이유가 없었다.</li>
+<li>Transformer의 c2 확률과 매칭은 거의 상관이 없다(<span class="H">+0.08</span> · <span class="R">−0.02</span>). c2는 사용자 취향보다 <b>train에서 정답이 많던 사건</b>을 따른다.</li>
+<li>Transformer는 train의 <b>인기 기사 위주로</b> 배웠는데, test 정답의 98%는 train에 없던 새 기사다. 그래서 정답을 가르는 힘은 주로 c1에서 나온다.</li>
+<li>아이디어 1(사건인기)은 <b>클릭이 적거나 막 나온 후보끼리만 봐도</b> 정답을 가르지 못한다(행 안 AUC ≈ 0.5).</li>
+</ol>
+</div>
+
+<div class="box small">
+<span class="tag t">test</span> 한 번만 잰 최종 숫자
+<span class="tag v">validation</span> 가중치를 고른 기간, 모양 확인용
+<span class="tag x">해석</span> 숫자에서 읽은 우리 판단
+<br>“행 안 AUC” = 같은 노출(후보 5개) 안에서 정답과 오답을 짝지었을 때 정답 점수가 더 높을 확률이다. 0.5면 구분하지 못한다는 뜻이다.
+</div>
+
+<!-- ============ 1 ============ -->
+<h2>1. 매칭 효과는 사건이 아니라 c1(카테고리)에서 나왔다</h2>
+<p>발표에서는 “매칭(아이디어 2)을 더하면 오른다”까지만 보였다. 매칭 점수는 두 부분으로 되어 있다.</p>
+<ul>
+<li><b>사건 부분</b>: history에서 후보와 사건 (c1, c2)가 같은 기사 비율</li>
+<li><b>c1 부분</b>: 사건이 없으면 0.2 × history에서 후보와 c1이 같은 기사 비율</li>
+</ul>
+<p>둘을 하나씩 빼 보며 오른 폭을 나눴다. 결과는 거의 전부 c1 부분이었다.</p>
+
+<figure>
+<svg viewBox="0 0 760 300" role="img" aria-label="매칭 효과를 c1 몫과 사건 몫으로 나눈 막대">
+  <style>.a{font-size:13px;fill:#57606a}.b{font-size:14px;fill:#1f2328}.w{font-size:13px;fill:#fff;font-weight:700}.k{font-size:13px;fill:#1f2328;font-weight:700}</style>
+  <!-- axis: x0=160, 1.0 = 500px -->
+  <line x1="160" y1="30" x2="160" y2="250" stroke="#d8dee4"/>
+  <g class="a" text-anchor="middle">
+    <text x="160" y="270">0</text><text x="285" y="270">+0.25</text><text x="410" y="270">+0.50</text><text x="535" y="270">+0.75</text><text x="660" y="270">+1.00 %p</text>
+  </g>
+  <g stroke="#eef1f4"><line x1="285" y1="30" x2="285" y2="250"/><line x1="410" y1="30" x2="410" y2="250"/><line x1="535" y1="30" x2="535" y2="250"/><line x1="660" y1="30" x2="660" y2="250"/></g>
+  <text x="10" y="24" class="k">test</text>
+  <text x="20" y="58" class="b">H</text>
+  <rect x="160" y="40" width="340" height="28" fill="#2563eb"/><text x="170" y="59" class="w">c1 몫 +0.68</text>
+  <rect x="500" y="40" width="10" height="28" fill="#f59e0b"/><text x="518" y="59" class="b">사건 +0.02 · 합 +0.71</text>
+  <text x="20" y="104" class="b">R</text>
+  <rect x="160" y="86" width="260" height="28" fill="#7c3aed"/><text x="170" y="105" class="w">c1 몫 +0.52</text>
+  <rect x="420" y="86" width="45" height="28" fill="#f59e0b"/><text x="473" y="105" class="b">사건 +0.09 · 합 +0.61</text>
+  <text x="10" y="148" class="k">validation</text>
+  <text x="20" y="182" class="b">H</text>
+  <rect x="160" y="164" width="385" height="28" fill="#2563eb" opacity=".55"/><text x="170" y="183" class="w">c1 몫 +0.77</text>
+  <rect x="545" y="164" width="45" height="28" fill="#f59e0b" opacity=".55"/><text x="598" y="183" class="b">사건 +0.09 · 합 +0.86</text>
+  <text x="20" y="228" class="b">R</text>
+  <rect x="160" y="210" width="270" height="28" fill="#7c3aed" opacity=".55"/><text x="170" y="229" class="w">c1 몫 +0.54</text>
+  <rect x="430" y="210" width="60" height="28" fill="#f59e0b" opacity=".55"/><text x="498" y="229" class="b">사건 +0.12 · 합 +0.66</text>
+  <rect x="160" y="282" width="14" height="12" fill="#2563eb"/><text x="180" y="293" class="a">c1 몫 (H 파랑 · R 보라)</text>
+  <rect x="360" y="282" width="14" height="12" fill="#f59e0b"/><text x="380" y="293" class="a">사건 몫</text>
+</svg>
+<figcaption>그림 1. 매칭을 더했을 때 오른 Top-1 폭(%p)을 둘로 나눔. 합은 반올림 때문에 두 몫의 합과 0.01 다를 수 있다.</figcaption>
+</figure>
+
+<div class="box warn"><span class="tag x">해석</span> c1은 RQ-VAE가 만든 코드가 아니라 원래 데이터의 카테고리 그대로다. 그러니 매칭으로 오른 점수를 “SID(사건) 덕분”이라고 말하기는 어렵다. 이 결과 때문에 2절의 SID 없는 기준선을 새로 쟀다.</div>
+
+<!-- ============ 2 ============ -->
+<h2>2. 카테고리 비율로 바꾼 최종과 SID 없는 기준선</h2>
+<p>매칭 대신 <b>카테고리 비율</b>(history 50개 중 후보와 c1이 같은 비율)을 점수에 더했다. 그리고 SID를 아예 빼고 인기·나이 + 카테고리만 쓴 기준선도 쟀다. 발표 자료의 최종은 예전 매칭 버전이다(test <span class="H">45.71</span> · <span class="R">45.84</span>).</p>
+
+<div class="scroll"><table>
+<tr><th class="l">점수 (누적)</th><th colspan="2"><span class="tag t">test</span> Top-1 %</th><th colspan="2"><span class="tag v">validation</span> Top-1 %</th></tr>
+<tr><th></th><th class="H">H</th><th class="R">R</th><th class="H">H</th><th class="R">R</th></tr>
+<tr><td class="l">인기·나이만</td><td>43.88</td><td>43.91</td><td>43.32</td><td>43.31</td></tr>
+<tr><td class="l">+SID</td><td>44.78</td><td>44.86</td><td>44.29</td><td>44.41</td></tr>
+<tr><td class="l">인기·나이 + 카테고리 (SID 없음)</td><td>45.50</td><td>45.53</td><td>45.33</td><td>45.31</td></tr>
+<tr><td class="l">인기·나이 + 카테고리 + SID</td><td>45.81</td><td>46.02</td><td>45.61</td><td>45.77</td></tr>
+<tr class="hl"><td class="l">최종 (레벨 + 카테고리 + SID)</td><td>45.90</td><td>46.27</td><td>45.95</td><td>46.18</td></tr>
+<tr><td class="l small">참고: 발표 자료의 최종 (레벨 + 매칭)</td><td class="small">45.71</td><td class="small">45.84</td><td class="small">–</td><td class="small">–</td></tr>
+</table></div>
+
+<figure>
+<svg viewBox="0 0 760 230" role="img" aria-label="인기 나이에서 최종까지 카테고리와 SID가 더한 폭">
+  <style>.a{font-size:13px;fill:#57606a}.b{font-size:14px;fill:#1f2328}.w{font-size:13px;fill:#fff;font-weight:700}</style>
+  <!-- axis 43.0..46.5, x0=120 width 600 => 171.4px per 1.0 -->
+  <g stroke="#eef1f4">
+    <line x1="120" y1="20" x2="120" y2="180"/><line x1="205.7" y1="20" x2="205.7" y2="180"/><line x1="291.4" y1="20" x2="291.4" y2="180"/><line x1="377.1" y1="20" x2="377.1" y2="180"/><line x1="462.9" y1="20" x2="462.9" y2="180"/><line x1="548.6" y1="20" x2="548.6" y2="180"/><line x1="634.3" y1="20" x2="634.3" y2="180"/><line x1="720" y1="20" x2="720" y2="180"/>
+  </g>
+  <g class="a" text-anchor="middle">
+    <text x="120" y="198">43.0</text><text x="205.7" y="198">43.5</text><text x="291.4" y="198">44.0</text><text x="377.1" y="198">44.5</text><text x="462.9" y="198">45.0</text><text x="548.6" y="198">45.5</text><text x="634.3" y="198">46.0</text><text x="720" y="198">46.5</text>
+  </g>
+  <text x="20" y="66" class="b">H</text>
+  <rect x="120" y="44" width="150.8" height="34" fill="#cbd5e1"/><text x="128" y="66" class="b">인기·나이 43.88</text>
+  <rect x="270.8" y="44" width="277.7" height="34" fill="#2563eb" opacity=".45"/><text x="280" y="66" class="b">카테고리 +1.62</text>
+  <rect x="548.5" y="44" width="68.6" height="34" fill="#2563eb"/><text x="553" y="66" class="w">SID +0.40</text>
+  <text x="624" y="66" class="b">= 45.90</text>
+  <text x="20" y="136" class="b">R</text>
+  <rect x="120" y="114" width="155.9" height="34" fill="#cbd5e1"/><text x="128" y="136" class="b">인기·나이 43.91</text>
+  <rect x="275.9" y="114" width="277.7" height="34" fill="#7c3aed" opacity=".45"/><text x="285" y="136" class="b">카테고리 +1.62</text>
+  <rect x="553.6" y="114" width="128.6" height="34" fill="#7c3aed"/><text x="560" y="136" class="w">SID +0.75</text>
+  <text x="690" y="136" class="b">= 46.27</text>
+  <text x="120" y="222" class="a">test Top-1 %. 가로축은 43부터 그렸다(차이를 보이려고 잘라 그림). “SID” = 카테고리 위에 SID·레벨을 더한 몫.</text>
+</svg>
+<figcaption>그림 2. 인기·나이 → +카테고리 → +SID(레벨 포함) = 최종. 카테고리가 SID보다 훨씬 크게 올린다.</figcaption>
+</figure>
+
+<h3>SID가 더한 몫 (Top-1 %p)</h3>
+<div class="scroll"><table>
+<tr><th class="l">무엇 위에 SID를 더했나</th><th class="H">test H</th><th class="R">test R</th><th class="H">val H</th><th class="R">val R</th></tr>
+<tr><td class="l">카테고리 없이 (인기·나이 → +SID)</td><td>+0.90</td><td>+0.95</td><td>+0.98</td><td>+1.10</td></tr>
+<tr><td class="l">카테고리 위에 (레벨 없이)</td><td>+0.31</td><td>+0.50</td><td>+0.29</td><td>+0.46</td></tr>
+<tr class="hl"><td class="l">카테고리 위에 (레벨 포함 = 최종)</td><td>+0.40</td><td>+0.75</td><td>+0.63</td><td>+0.87</td></tr>
+</table></div>
+
+<div class="box warn"><span class="tag x">해석</span>
+<ul style="margin:4px 0">
+<li>SID 몫이 카테고리 없이는 약 +0.9인데, 카테고리를 넣으면 +0.3 ~ +0.75로 줄어든다. <b>SID 몫의 상당 부분은 c1이 이미 하던 일</b>이다.</li>
+<li>그래도 카테고리 위에서 SID는 4칸(test·val × H·R) 모두 플러스다. c1 바깥에서도 조금은 더한다.</li>
+<li><b>R이 H보다 SID 몫이 크다</b>(test +0.75 vs +0.40, validation도 같은 방향). H/R 결정에 쓸 수 있는 근거다.</li>
+</ul></div>
+
+<!-- ============ 3 ============ -->
+<h2>3. 사건 신호가 약한 이유: history에 같은 사건이 별로 없다</h2>
+<p>사용자 history 50개 안에 후보와 같은 사건 (c1, c2)가 있는지, 같은 카테고리 c1이 있는지를 셌다(seed 42).</p>
+
+<figure>
+<svg viewBox="0 0 760 290" role="img" aria-label="history에 같은 사건 또는 카테고리가 있는 비율">
+  <style>.a{font-size:13px;fill:#57606a}.b{font-size:14px;fill:#1f2328}.k{font-size:13px;fill:#1f2328;font-weight:700}</style>
+  <!-- x0=200, 100% = 480px -->
+  <g stroke="#eef1f4"><line x1="200" y1="20" x2="200" y2="240"/><line x1="320" y1="20" x2="320" y2="240"/><line x1="440" y1="20" x2="440" y2="240"/><line x1="560" y1="20" x2="560" y2="240"/><line x1="680" y1="20" x2="680" y2="240"/></g>
+  <g class="a" text-anchor="middle"><text x="200" y="258">0%</text><text x="320" y="258">25%</text><text x="440" y="258">50%</text><text x="560" y="258">75%</text><text x="680" y="258">100%</text></g>
+  <text x="10" y="44" class="b">정답의 사건</text>
+  <rect x="200" y="28" width="141.1" height="16" fill="#2563eb"/><text x="347" y="41" class="a">H 29.4%</text>
+  <rect x="200" y="46" width="172.8" height="16" fill="#7c3aed"/><text x="378" y="59" class="a">R 36.0%</text>
+  <text x="10" y="96" class="b">오답의 사건</text>
+  <rect x="200" y="80" width="119" height="16" fill="#2563eb" opacity=".55"/><text x="325" y="93" class="a">H 24.8%</text>
+  <rect x="200" y="98" width="145.9" height="16" fill="#7c3aed" opacity=".55"/><text x="352" y="111" class="a">R 30.4%</text>
+  <text x="10" y="158" class="b">정답의 카테고리</text>
+  <rect x="200" y="142" width="459.8" height="16" fill="#2563eb"/><text x="666" y="155" class="a">H 95.8%</text>
+  <rect x="200" y="160" width="459.8" height="16" fill="#7c3aed"/><text x="666" y="173" class="a">R 95.8%</text>
+  <text x="10" y="210" class="b">오답의 카테고리</text>
+  <rect x="200" y="194" width="443" height="16" fill="#2563eb" opacity=".55"/><text x="650" y="207" class="a">H 92.3%</text>
+  <rect x="200" y="212" width="443" height="16" fill="#7c3aed" opacity=".55"/><text x="650" y="225" class="a">R 92.3%</text>
+  <text x="200" y="282" class="a">test · 후보의 사건(또는 카테고리)이 그 사용자의 history 50개 안에 한 번이라도 있는 비율</text>
+</svg>
+<figcaption>그림 3. 사건은 정답과 오답 모두 30% 안팎이라 거의 차이가 없다. 정답 후보의 약 2/3(H 71% · R 64%)는 사건 점수가 0이다. (seed 42)</figcaption>
+</figure>
+
+<div class="scroll"><table>
+<tr><th class="l">항목 (seed 42)</th><th colspan="3" class="H">H: train → validation → test</th><th colspan="3" class="R">R: train → validation → test</th></tr>
+<tr><td class="l">정답의 사건이 history에 있음</td><td>24.9%</td><td>24.1%</td><td>29.4%</td><td>30.5%</td><td>31.7%</td><td>36.0%</td></tr>
+<tr><td class="l">오답의 사건이 history에 있음</td><td>21.3%</td><td>21.3%</td><td>24.8%</td><td>26.1%</td><td>27.8%</td><td>30.4%</td></tr>
+<tr><td class="l">행 안 AUC: 사건 비율만</td><td>0.520</td><td>0.515</td><td>0.525</td><td>0.524</td><td>0.521</td><td>0.530</td></tr>
+<tr><td class="l">행 안 AUC: 매칭 (사건 + 0.2 × c1)</td><td>0.560</td><td>0.556</td><td>0.550</td><td>0.556</td><td>0.553</td><td>0.549</td></tr>
+</table></div>
+
+<div class="box warn"><span class="tag x">해석</span>
+<ul style="margin:4px 0">
+<li><b>train에서도 사건 비율의 AUC가 0.52</b>다. 신호가 train부터 약했으니 Transformer가 “읽던 사건을 또 읽는다”를 배울 이유가 없었다. 모델이 못 배운 게 아니라 <b>데이터에 신호가 거의 없다</b>.</li>
+<li>매칭 AUC(0.55 ~ 0.56)가 사건만(0.52)보다 높은 건 c1 부분 덕분이다. 1절과 같은 결론이다.</li>
+<li>R은 H보다 사건이 history에 더 자주 겹친다(36% vs 29%). R의 사건이 조금 더 넓게 묶인다는 뜻이다.</li>
+</ul></div>
+
+<!-- ============ 4 ============ -->
+<h2>4. Transformer의 c2 확률과 매칭은 거의 상관이 없다</h2>
+<p>같은 test 행에서 Transformer가 낸 c2 확률(log P(c2 | c1))과 매칭 점수를 후보마다 비교했다(test, seed 평균).</p>
+
+<figure>
+<svg viewBox="0 0 760 250" role="img" aria-label="c2 확률과 다른 점수의 상관">
+  <style>.a{font-size:13px;fill:#57606a}.b{font-size:14px;fill:#1f2328}</style>
+  <!-- x0 (0) = 300, 0.1 = 100px, range -0.1..+0.4 => 200..700 -->
+  <g stroke="#eef1f4"><line x1="200" y1="20" x2="200" y2="200"/><line x1="400" y1="20" x2="400" y2="200"/><line x1="500" y1="20" x2="500" y2="200"/><line x1="600" y1="20" x2="600" y2="200"/><line x1="700" y1="20" x2="700" y2="200"/></g>
+  <line x1="300" y1="20" x2="300" y2="200" stroke="#57606a"/>
+  <g class="a" text-anchor="middle"><text x="200" y="218">−0.1</text><text x="300" y="218">0</text><text x="400" y="218">+0.1</text><text x="500" y="218">+0.2</text><text x="600" y="218">+0.3</text><text x="700" y="218">+0.4</text></g>
+  <text x="10" y="50" class="b">c2 확률 vs 매칭</text>
+  <rect x="300" y="32" width="80" height="16" fill="#2563eb"/><text x="386" y="45" class="a">H +0.08</text>
+  <rect x="280" y="50" width="20" height="16" fill="#7c3aed"/><text x="306" y="63" class="a">R −0.02</text>
+  <text x="10" y="110" class="b">c2 확률 vs</text><text x="10" y="128" class="b">train 정답 수(사건별)</text>
+  <rect x="300" y="96" width="300" height="16" fill="#2563eb"/><text x="606" y="109" class="a">H +0.30</text>
+  <rect x="300" y="114" width="210" height="16" fill="#7c3aed"/><text x="516" y="127" class="a">R +0.21</text>
+  <text x="10" y="176" class="b">c1+c2 확률 vs 매칭</text>
+  <rect x="300" y="160" width="320" height="16" fill="#2563eb"/><text x="626" y="173" class="a">H +0.32</text>
+  <rect x="300" y="178" width="320" height="16" fill="#7c3aed"/><text x="626" y="191" class="a">R +0.32</text>
+  <text x="200" y="244" class="a">test · 상관계수 · seed 평균</text>
+</svg>
+<figcaption>그림 4. c2 확률은 사용자의 사건 취향(매칭)보다 “train에서 정답이 많던 사건”과 더 가깝다. c1까지 합치면 매칭과 +0.32로 맞는데, 이것도 c1 덕분이다.</figcaption>
+</figure>
+
+<div class="scroll"><table>
+<tr><th class="l"><span class="tag t">test</span> seed 평균</th><th class="H">H</th><th class="R">R</th><th class="l">뜻</th></tr>
+<tr><td class="l">행 안 AUC: 매칭</td><td>0.550</td><td>0.549</td><td class="l">둘 다 정답을 가르는 힘은 비슷하게 약하다</td></tr>
+<tr><td class="l">행 안 AUC: c2 확률</td><td>0.546</td><td>0.547</td><td class="l"></td></tr>
+<tr><td class="l">둘이 같은 쪽을 높게 본 비율</td><td>0.53</td><td>0.49</td><td class="l">동전 던지기 수준. 서로 다른 것을 본다</td></tr>
+<tr><td class="l">c2가 틀린 짝에서 매칭이 정답 쪽</td><td>+4%p</td><td>+13%p</td><td class="l">c2가 틀린 짝(약 46%)에서 매칭이 정답을 고른 쪽이 더 많다</td></tr>
+<tr><td class="l">c2 확률을 매칭으로 설명하는 정도 (R²)</td><td>0.09</td><td>0.05</td><td class="l">거의 설명하지 못한다</td></tr>
+<tr><td class="l">행 안 AUC: train 사건 인기</td><td>0.51</td><td>0.52</td><td class="l">train에서 많이 맞은 사건이라고 test 정답이 되지는 않는다</td></tr>
+</table></div>
+
+<div class="box warn"><span class="tag x">해석</span> 매칭과 c2는 서로 다른 정보를 담고 있어서, 둘을 더하면 조금 오른다(발표의 “매칭이 오른다”). 그런데 매칭 쪽의 힘은 1절대로 c1에서 나오고, c2 쪽의 힘은 train 인기 사건을 외운 데서 나온다. <b>“사용자가 읽던 사건을 또 고른다”는 원래 의도는 어느 쪽에서도 거의 확인되지 않는다.</b></div>
+
+<!-- ============ 5 ============ -->
+<h2>5. Transformer는 train의 인기 기사를 외웠고, test는 거의 새 기사다</h2>
+<p>Transformer가 무엇을 배웠는지 보려고, train 정답이 어떤 기사에서 나왔는지와 test 정답이 train에 있던 기사인지를 셌다.</p>
+
+<figure>
+<svg viewBox="0 0 760 300" role="img" aria-label="train 인기 기사 비율과 test 새 기사 비율, 그리고 행 안 AUC">
+  <style>.a{font-size:13px;fill:#57606a}.b{font-size:14px;fill:#1f2328}.k{font-size:14px;fill:#1f2328;font-weight:700}.w{font-size:13px;fill:#fff;font-weight:700}</style>
+  <text x="10" y="22" class="k">(가) 배운 것과 시험 보는 것이 다르다</text>
+  <!-- x0=260, 100% = 420px -->
+  <text x="10" y="56" class="b">train 정답 중 인기 기사</text><text x="10" y="72" class="a">(train 정답 100개 이상인 기사)</text>
+  <rect x="260" y="44" width="401.9" height="24" fill="#64748b"/><text x="268" y="61" class="w">95.7%</text>
+  <text x="10" y="104" class="b">validation 정답 중 새 기사</text>
+  <rect x="260" y="90" width="387.2" height="24" fill="#0891b2"/><text x="268" y="107" class="w">92.2%</text>
+  <text x="10" y="144" class="b">test 정답 중 새 기사</text>
+  <rect x="260" y="130" width="412.9" height="24" fill="#16a34a"/><text x="268" y="147" class="w">98.3%</text>
+  <text x="10" y="186" class="k">(나) 정답을 가르는 힘 (행 안 AUC, validation H seed 42)</text>
+  <!-- x: 0.40..0.65, x0=260, 0.05=84px -->
+  <line x1="428" y1="196" x2="428" y2="276" stroke="#b91c1c" stroke-dasharray="4 3"/><text x="432" y="292" class="a">0.5 = 무작위</text>
+  <g class="a" text-anchor="middle"><text x="260" y="292">0.40</text><text x="680" y="292">0.65</text></g>
+  <text x="10" y="216" class="b">c1 확률</text>
+  <rect x="260" y="202" width="315.8" height="18" fill="#2563eb" opacity=".85"/><text x="582" y="216" class="a">0.588</text>
+  <text x="10" y="242" class="b">c2 확률</text>
+  <rect x="260" y="228" width="248.6" height="18" fill="#2563eb" opacity=".55"/><text x="514" y="242" class="a">0.548</text>
+  <text x="10" y="268" class="b">같은 SID 기사 수</text>
+  <rect x="260" y="254" width="72.2" height="18" fill="#94a3b8"/><text x="338" y="268" class="a">0.443</text>
+</svg>
+<figcaption>그림 5. (가) train 정답은 거의 인기 기사에서 나오는데, test 정답은 거의 처음 보는 기사다. (나) 새 기사에서는 c1 확률만 어느 정도 정답을 가른다. (나)의 막대는 0.40부터 그렸다.</figcaption>
+</figure>
+
+<ul>
+<li>Spearman 상관(validation H seed 42): c2 확률 vs 사건별 train 정답 수 <b>+0.268</b>, 모델 점수 vs 기사별 train 정답 수 <b>−0.112</b>.</li>
+<li>“같은 SID 기사 수”가 0.443으로 0.5보다 낮다. SID를 많이 공유하는 흔한 묶음의 기사일수록 오히려 정답이 아니다.</li>
+</ul>
+
+<div class="box warn"><span class="tag x">해석</span> Transformer는 train에서 자주 맞은 사건(c2) 쪽으로 확률을 몰아 준다. 하지만 test 정답의 98%는 새 기사라서 그 외운 정보가 잘 통하지 않는다. 새 기사에서도 통하는 건 “이 사용자는 이 카테고리를 읽는다”(c1)다. 1 ~ 4절에서 효과가 c1에 몰린 이유가 이것이다.</div>
+
+<!-- ============ 6 ============ -->
+<h2>6. 아이디어 1(사건인기)은 클릭이 적은 후보끼리만 봐도 효과가 없다</h2>
+<p>발표에서는 “사건인기는 보탤 것이 없다”만 보였다. 혹시 <b>자기 클릭이 적어서 인기 점수가 약한 후보</b>에서는 도움이 되는지 두 번 더 확인했다. 사건인기 e = 같은 사건의 다른 기사가 직전 12시간에 받은 클릭 수다.</p>
+
+<div class="scroll"><table>
+<tr><th class="l">진단</th><th class="l">조건</th><th class="l">비교</th></tr>
+<tr><td class="l"><b>진단 2</b><br>클릭 적은 후보</td><td class="l">직전 12시간 자기 클릭 n ≤ k (k = 0, 2, 5, 10, 20, 50)인 후보만 남김. 정답도 n ≤ k인 행만 씀</td><td class="l" rowspan="2">같은 행 안에서 정답과 조건 맞는 오답을 짝지어 e 비교 → 행 안 AUC</td></tr>
+<tr><td class="l"><b>진단 3</b><br>막 나왔고 클릭 적은 후보</td><td class="l">진단 2 조건 + 발행 후 나이 ≤ a (a = 1, 2, 3, 6, 12시간, 제한 없음). 6 × 6 = 36칸</td></tr>
+</table></div>
+<p class="small">test 정답(H)의 약 80%는 직전 12시간 클릭이 50번 이상이다. 나머지 약 20%가 인기 점수가 약해서 놓치기 쉬운 정답이고, 아이디어 1이 도울 수 있는 곳이다.</p>
+
+<figure>
+<svg viewBox="0 0 760 230" role="img" aria-label="진단 2와 3의 행 안 AUC 범위">
+  <style>.a{font-size:13px;fill:#57606a}.b{font-size:14px;fill:#1f2328}</style>
+  <g stroke="#eef1f4"><line x1="220" y1="20" x2="220" y2="170"/><line x1="300" y1="20" x2="300" y2="170"/><line x1="380" y1="20" x2="380" y2="170"/><line x1="500" y1="20" x2="500" y2="170"/><line x1="660" y1="20" x2="660" y2="170"/></g>
+  <line x1="340" y1="20" x2="340" y2="170" stroke="#b91c1c" stroke-dasharray="4 3"/>
+  <g class="a" text-anchor="middle"><text x="220" y="188">0.44</text><text x="300" y="188">0.48</text><text x="340" y="188">0.50</text><text x="380" y="188">0.52</text><text x="500" y="188">0.58</text><text x="660" y="188">0.66</text></g>
+  <text x="346" y="16" class="a">0.5 = 구분 못 함</text>
+  <text x="10" y="52" class="b">진단 2 · validation</text>
+  <rect x="320" y="40" width="40" height="16" rx="8" fill="#0891b2"/><text x="368" y="53" class="a">0.49 ~ 0.51</text>
+  <text x="10" y="88" class="b">진단 2 · test</text>
+  <rect x="380" y="76" width="20" height="16" rx="8" fill="#16a34a"/><text x="408" y="89" class="a">0.52 ~ 0.53</text>
+  <text x="10" y="124" class="b">진단 3 · 짝이 많은 칸</text>
+  <rect x="280" y="112" width="80" height="16" rx="8" fill="#64748b"/><text x="368" y="125" class="a">0.47 ~ 0.51 (val · test, H · R)</text>
+  <text x="10" y="160" class="b">짝이 수십 ~ 수백 개인 칸</text>
+  <rect x="280" y="148" width="380" height="16" rx="8" fill="#cbd5e1"/><text x="668" y="161" class="a">0.47 ~ 0.66</text>
+  <text x="220" y="218" class="a">H · R 모두 같은 모양. 막대는 각 칸 AUC의 범위</text>
+</svg>
+<figcaption>그림 6. 짝이 충분한 곳은 모두 0.5 근처다. 0.5보다 높은 칸은 짝이 적고, validation에서 높으면 test에서 0.5로 떨어지는 식이라 우연으로 봤다.</figcaption>
+</figure>
+
+<div class="box warn"><span class="tag x">해석</span> test의 진단 2만 0.52 ~ 0.53으로 조금 높지만, 가중치를 고르는 validation이 0.50이라 결합해도 고를 근거가 없다. <b>사건인기는 클릭이 적거나 막 나온 후보끼리도 정답을 가르지 못한다.</b> 3절(사건이 history에 적다)과 5절(test는 새 기사)이 같은 이유를 가리킨다.</div>
+
+<!-- ============ 7 ============ -->
+<h2>7. 다음 발표에 넣는다면</h2>
+<div class="box key">
+<ul style="margin:4px 0">
+<li><b>한 장 요약:</b> “매칭 효과의 거의 전부는 c1(카테고리)이었다 → 카테고리 비율로 바꾸니 최종 <span class="H">45.90</span> · <span class="R">46.27</span>. SID 없이 카테고리만 써도 45.50 · 45.53이고, 그 위에서 SID 몫은 <span class="H">+0.40</span> · <span class="R">+0.75</span>.” (그림 1, 그림 2)</li>
+<li><b>왜 사건(c2)이 약한가:</b> history에 같은 사건이 30% 안팎뿐이고 train부터 신호가 약하다(그림 3). Transformer의 c2는 train 인기 사건을 외웠는데 test는 98%가 새 기사다(그림 4, 그림 5).</li>
+<li><b>정직하게 말할 점:</b> 지금 점수 중 SID 고유의 몫은 +0.4 ~ +0.75%p다. 대부분은 인기·나이와 카테고리에서 나온다.</li>
+<li><b>H vs R:</b> 카테고리 위 SID 몫, 사건 겹침, 최종 모두 R이 조금 낫다. NRMS · NAML 비교가 끝나면 함께 정한다.</li>
+</ul>
+</div>
+
+<p class="small">출처: 12/1 ~ 12/3 AWS 실행 로그(매칭 나누기, 카테고리 최종, history 사건 신호, c2 · 매칭 상관, SID 암기 진단, 아이디어 1 진단 2 · 3). 자세한 방법은 “EB-NeRD 실험 방법 상세정리”, “c2 · 매칭 진단”, “12월 3일 질문 정리” 문서에 있다.</p>
+
+</main>
+</body>
+</html>
