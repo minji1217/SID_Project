@@ -7,11 +7,13 @@
 --view (기사에서 어떤 텍스트를 어느 칸에 넣을지)
   title           (기본, 예전과 같음) 제목 칸 = 제목.                                           → NRMS
   title_subtitle  제목 칸 = 제목 + 부제목 (제목이 앞이라 잘려도 제목은 남는다).                    → NRMS
-  naml            제목 칸 = 제목, 본문 칸 = 부제목 + 본문, 카테고리 칸 = category,
-                  하위 카테고리 칸 = subcategory 의 첫 번째 (없으면 빈 값 → 0번).                 → NAML
-                  MIND 에서 NAML 의 본문 칸에는 abstract 가 들어간다. EB-NeRD 의 abstract 에 해당하는 것이
-                  부제목이라 부제목을 앞에 두고 본문을 이어 붙인다. 본문 칸은 앞 --body-size 단어만 쓴다.
-  title_subtitle · naml 은 모델이 읽는 길이(--title-size 30, --body-size 50 = 공개 코드 MIND 설정)까지만 단어 사전에 넣고,
+  naml_a          (교수님 12/4 결정 = A) 제목 칸 = 제목 + 부제목 (title_subtitle 과 같음), 본문 칸 = 본문,
+                  카테고리 칸 = category, 하위 카테고리 칸 = subcategory 의 첫 번째 (없으면 빈 값 → 0번).   → NAML
+                  본문 칸에 원 논문처럼 실제 본문이 들어가고, 제목 칸은 NRMS 제목 + 부제목 실험과 같다.
+  naml            (B, 12/4 이전 방식) 제목 칸 = 제목, 본문 칸 = 부제목 + 본문, 카테고리 · 하위 카테고리는 naml_a 와 같음.
+                  MIND 에서 NAML 의 본문 칸에는 abstract 가 들어가서, EB-NeRD 의 abstract 에 해당하는 부제목을
+                  앞에 두고 본문을 이어 붙였다. 본문 칸은 앞 --body-size 단어만 쓴다.
+  title_subtitle · naml_a · naml 은 모델이 읽는 길이(--title-size 30, --body-size 50 = 공개 코드 MIND 설정)까지만 단어 사전에 넣고,
   news.tsv 의 긴 칸(제목 + 부제목, 부제목 + 본문)은 그 길이까지 자른 단어를 공백으로 이어 쓴다 (공개 코드 토크나이저로
   다시 잘라도 같은 단어가 나온다). 잘린 비율은 vocab_stats.json 에 남긴다.
 
@@ -55,7 +57,7 @@ def main():
     ap.add_argument("--articles", required=True)
     ap.add_argument("--fasttext", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--view", choices=["title", "title_subtitle", "naml"], default="title")
+    ap.add_argument("--view", choices=["title", "title_subtitle", "naml_a", "naml"], default="title")
     ap.add_argument("--title-size", type=int, default=30, help="title_subtitle · naml: 제목 칸 단어 수 (공개 코드 설정)")
     ap.add_argument("--body-size", type=int, default=50, help="naml: 본문 칸 단어 수 (공개 코드 설정)")
     ap.add_argument("--limit", type=int, default=0, help="(테스트용) 각 파일 앞 N행만")
@@ -93,6 +95,9 @@ def main():
         if a.view == "title_subtitle":
             full = {x: word_tokenize(clean(f"{title.get(x) or ''} {sub.get(x) or ''}")) for x in all_ids}
             body_full = {x: [] for x in all_ids}
+        elif a.view == "naml_a":                # 제목 칸 = 제목 + 부제목, 본문 칸 = 본문
+            full = {x: word_tokenize(clean(f"{title.get(x) or ''} {sub.get(x) or ''}")) for x in all_ids}
+            body_full = {x: word_tokenize(clean(body.get(x) or "")) for x in all_ids}
         else:
             full = {x: word_tokenize(clean(title.get(x, ""))) for x in all_ids}
             body_full = {x: word_tokenize(clean(f"{sub.get(x) or ''} {body.get(x) or ''}")) for x in all_ids}
@@ -104,14 +109,14 @@ def main():
         extra_stats.update({
             "title_size": a.title_size, "title_slot_tokens_mean": sum(map(len, full.values())) / n,
             "title_slot_truncated_share": sum(len(t) > a.title_size for t in full.values()) / n})
-        if a.view == "naml":
+        if a.view in ("naml", "naml_a"):
             extra_stats.update({
                 "body_size": a.body_size, "body_slot_tokens_mean_before_cut": sum(map(len, body_full.values())) / n,
                 "body_slot_truncated_share": sum(len(t) > a.body_size for t in body_full.values()) / n,
                 "body_slot_empty_share": sum(len(t) == 0 for t in body_toks.values()) / n})
     vert = {x: "-" for x in all_ids}
     subvert = {x: "-" for x in all_ids}
-    if a.view == "naml":
+    if a.view in ("naml", "naml_a"):
         cat = dict(zip(arts["article_id"].to_list(), arts["category"].to_list()))
         subc = dict(zip(arts["article_id"].to_list(), arts["subcategory"].to_list()))
         vert = {x: "" if cat.get(x) is None else str(cat[x]) for x in all_ids}
@@ -170,7 +175,7 @@ def main():
     pickle.dump(word_dict, open(out / "word_dict.pkl", "wb"))
     pickle.dump(uid2index, open(out / "uid2index.pkl", "wb"))
     np.save(out / "embedding.npy", emb)
-    if a.view == "naml":
+    if a.view in ("naml", "naml_a"):
         pickle.dump(vert_dict, open(out / "vert_dict.pkl", "wb"))
         pickle.dump(subvert_dict, open(out / "subvert_dict.pkl", "wb"))
     toks = all_toks

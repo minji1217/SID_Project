@@ -3,7 +3,7 @@
     python experiments/nrms_recommenders_v1/run_nrms.py --data <prepare_mind 폴더> --out <결과 폴더> --seed 42 [--model nrms] [--lr 1e-4 --dropout 0.2 ...]
 
 --model nrms (기본): NRMSModel + MINDIterator, nrms.yaml.  prepare_mind --view title 또는 title_subtitle 결과를 쓴다.
---model naml       : NAMLModel + MINDAllIterator, naml.yaml. prepare_mind --view naml 결과를 쓴다
+--model naml       : NAMLModel + MINDAllIterator, naml.yaml. prepare_mind --view naml_a (교수님 12/4 결정) 또는 naml 결과를 쓴다
                      (vert_dict.pkl · subvert_dict.pkl 이 있어야 하고, vert_num · subvert_num 은 사전 크기로 채운다).
 모델 · 학습 단계 · 점수: recommenders.models.newsrec (모델 · 반복자 클래스) 그대로.
   학습 = 공개 코드의 train_iterator 로 1 epoch 씩 model.train(batch) (BaseModel.fit 과 같은 반복), 정답 1 + 오답 4 softmax.
@@ -85,8 +85,8 @@ def main():
 
     stats = json.loads((data / "vocab_stats.json").read_text())
     view = stats.get("view", "title")
-    if (a.model == "naml") != (view == "naml"):
-        sys.exit(f"--model {a.model} 와 데이터 view '{view}' 가 맞지 않습니다 (naml 은 --view naml 로 만든 데이터)")
+    if (a.model == "naml") != (view in ("naml", "naml_a")):
+        sys.exit(f"--model {a.model} 와 데이터 view '{view}' 가 맞지 않습니다 (naml 은 --view naml_a 또는 naml 로 만든 데이터)")
     over = {k: v for k, v in {"learning_rate": a.lr, "dropout": a.dropout, "head_num": a.head_num, "head_dim": a.head_dim,
                               "batch_size": a.batch_size, "epochs": a.epochs}.items() if v is not None}
     files = {"wordEmb_file": str(data / "embedding.npy"), "wordDict_file": str(data / "word_dict.pkl"),

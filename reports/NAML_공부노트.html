@@ -110,8 +110,8 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 <div class="fig">
 <svg class="chart" viewBox="0 0 840 160" role="img" aria-label="기사 하나의 입력 82칸">
 <text x="16" y="24" class="head">기사 하나 = 정수 82개</text>
-<rect x="16" y="44" width="240" height="40" rx="6" fill="#2a78d6"/><text x="136" y="69" class="lbl b w" text-anchor="middle">제목 단어 번호 30칸</text>
-<rect x="258" y="44" width="400" height="40" rx="6" fill="#7fa8e6"/><text x="458" y="69" class="lbl b w" text-anchor="middle">본문 칸 단어 번호 50칸 (부제목 → 본문)</text>
+<rect x="16" y="44" width="240" height="40" rx="6" fill="#2a78d6"/><text x="136" y="69" class="lbl b w" text-anchor="middle">제목 칸 30칸 (제목 + 부제목)</text>
+<rect x="258" y="44" width="400" height="40" rx="6" fill="#7fa8e6"/><text x="458" y="69" class="lbl b w" text-anchor="middle">본문 칸 단어 번호 50칸 (본문)</text>
 <rect x="660" y="44" width="76" height="40" rx="6" fill="#56b886"/><text x="698" y="69" class="sm b w" text-anchor="middle">카테고리</text>
 <rect x="738" y="44" width="86" height="40" rx="6" fill="#8fd1ad"/><text x="781" y="69" class="sm b w" text-anchor="middle">하위 카테고리</text>
 <g class="sm" text-anchor="middle">
@@ -333,7 +333,7 @@ u = AttLayer2(200)(기사인코더(읽은기사 50개))   # 50 × 400 → 400
 <details><summary>Q5. NAML은 사용자가 기사를 읽은 순서를 아나?</summary>모른다. 가중 평균은 순서를 바꿔도 결과가 같다. 시간은 "최근 50개를 고르는 것"에만 쓰인다.</details>
 <details><summary>Q6. 정답 후보의 softmax 확률이 0.553이면 손실은?</summary>−log 0.553 ≈ 0.592.</details>
 <details><summary>Q7. NRMS에는 있고 NAML에는 없는 것은?</summary>self-attention(단어끼리, 그리고 읽은 기사끼리 서로 참고하는 단계).</details>
-<details><summary>Q8. 공개 설정(본문 칸 50)이면 EB-NeRD 기사에서 본문 칸은 실제로 무엇을 읽나?</summary>부제목 전체(평균 약 20단어) + 본문 첫 30단어 정도. 기사 91.3%가 50단어에서 잘린다.</details>
+<details><summary>Q8. 공개 설정(본문 칸 50)이면 EB-NeRD 기사에서 본문 칸은 실제로 무엇을 읽나?</summary>(A) 방식(교수님 12/4 결정)에서는 본문 첫 50단어. 기사 90.9%가 50단어에서 잘린다. 부제목은 제목 칸에 제목 다음으로 들어간다(제목 + 부제목 30단어, 32.1%가 잘림).</details>
 <details><summary>Q9. 학습 때 정답이 항상 후보 첫 칸인데 왜 문제가 없나?</summary>후보마다 따로 기사 벡터를 만들어 u와 내적하므로 후보 위치 정보가 점수에 들어가지 않는다.</details>
 
 <!-- ===================== 8 ===================== -->

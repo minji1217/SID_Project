@@ -45,6 +45,7 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 
 <div class="box1"><b>12/4 추가 질문에 대한 짧은 답</b> (자세한 내용은 10 ~ 12절)
 <ul>
+<li><b>결정 (12/4 오후, 교수님): 입력은 (A) 방식.</b> 제목 칸 = 제목 + 부제목, 본문 칸 = 본문. 본문 칸에 원 논문처럼 실제 본문이 들어가고, 제목 칸은 NRMS 제목 + 부제목 실험과 같아진다. 그 전에 돌리던 (B) 방식(제목 칸 = 제목, 본문 칸 = 부제목 + 본문)은 멈추고 (A)로 다시 돈다(5절, 8절).</li>
 <li><b>결정 (12/4): 공개 코드 설정으로 간다.</b> NRMS와 공통 설정(제목 30, history 50, batch 32, epoch 5, 학습률 · dropout 그리드)이 완전히 같아서, 차이가 모델 구조와 읽는 정보에서만 나온다. 본문 300은 선택 실험이다. NAML 계산 과정은 <b>NAML 공부 노트</b>에 손 계산 예제와 함께 있다.</li>
 <li><b>MS가 제공하나?</b> 반은 맞다. <b>논문</b>은 칭화대 Chuhan Wu가 MSRA(Microsoft Research Asia) 연구자와 함께 썼고, 실험 데이터도 MSN 뉴스 로그다. <b>저자 원본 코드</b>는 저자 개인 GitHub에 있다. 우리가 쓰는 <b>공개 코드</b>는 Microsoft Recommenders(지금은 recommenders-team이 관리)이고, NRMS 때와 같은 곳이다.</li>
 <li><b>원문 코드와 다른가?</b> 모델 구조(CNN · attention · 네 관점)는 같다. <b>설정이 다르다.</b> 가장 큰 차이는 본문 길이다. 저자 코드는 본문 300단어, 공개 코드는 MIND에 본문이 없어서 요약(abstract) 50단어를 쓴다. 그 밖에 학습률, batch, 카테고리 벡터 크기, history 고르는 법이 다르다.</li>
@@ -57,7 +58,7 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 <tr><th style="width:22%">실험</th><th>기사에서 읽는 것</th><th>설정</th><th>상태</th></tr>
 <tr><td>NRMS (지난번)</td><td>제목</td><td>공개 코드 기본값 + 그리드</td><td>끝남 · test Top-1 25.06% (H 행, seed 3개 평균)</td></tr>
 <tr class="hl"><td><b>TODO ① NRMS</b></td><td><b>제목 + 부제목</b></td><td>지난번과 같음 (제목 칸 30단어)</td><td>코드 준비 · 이 컨테이너에서 작게 돌려 봄</td></tr>
-<tr class="hl"><td><b>TODO ② NAML</b></td><td><b>제목 · 부제목 + 본문 · 카테고리 · 하위 카테고리</b></td><td>공개 코드 MIND 예제 설정 + NRMS와 같은 그리드</td><td>코드 준비 · 이 컨테이너에서 작게 돌려 봄</td></tr>
+<tr class="hl"><td><b>TODO ② NAML</b></td><td><b>제목 + 부제목 · 본문 · 카테고리 · 하위 카테고리</b> (A 방식)</td><td>공개 코드 MIND 예제 설정 + NRMS와 같은 그리드</td><td>코드 준비 · 이 컨테이너에서 작게 돌려 봄</td></tr>
 </table></div>
 <p>목적은 "우리 방법이 표준 뉴스 추천 모델들 사이에서 어디쯤인가"를 보는 것이다. 그래서 세 실험 모두 <b>같은 1pos4neg 행, 같은 지표(Top-1 · AUC · MRR · nDCG@5), 같은 고르기 규칙(validation으로 고르고 test 한 번)</b>을 쓴다. NRMS · NAML은 SID를 쓰지 않으므로 지난번처럼 <b>H 행</b>으로 평가한다(R 행과 약 0.1% 다름).</p>
 
@@ -247,7 +248,7 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 <h2>4. NRMS · NAML · 우리 Transformer 비교</h2>
 <div class="tbl"><table>
 <tr><th style="width:20%"></th><th>NRMS</th><th>NAML</th><th>우리 SID Transformer</th></tr>
-<tr><td>기사를 무엇으로 나타내나</td><td>제목 글 (지난번) / 제목 + 부제목 (TODO ①)</td><td>제목 글 + 부제목 · 본문 글 + 카테고리 + 하위 카테고리</td><td>SID 번호 (c1 = 카테고리, c2 · c3 = 제목 + 부제목 임베딩을 양자화)</td></tr>
+<tr><td>기사를 무엇으로 나타내나</td><td>제목 글 (지난번) / 제목 + 부제목 (TODO ①)</td><td>제목 + 부제목 글 · 본문 글 + 카테고리 + 하위 카테고리</td><td>SID 번호 (c1 = 카테고리, c2 · c3 = 제목 + 부제목 임베딩을 양자화)</td></tr>
 <tr><td>글 읽는 방법</td><td>self-attention</td><td>CNN (창 3)</td><td>글을 직접 읽지 않음 (e5 임베딩은 SID 만들 때 한 번)</td></tr>
 <tr><td>사용자</td><td>기사끼리 self-attention + 가중 평균</td><td>가중 평균만</td><td>history SID 토큰 50개 × 4를 Transformer encoder가 읽음</td></tr>
 <tr><td>점수</td><td>내적</td><td>내적</td><td>후보 SID의 생성 확률 (log P 합)</td></tr>
@@ -258,7 +259,12 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 
 <!-- ===================== 5 ===================== -->
 <h2>5. 우리 데이터를 어느 칸에 넣나</h2>
-<p>공개 코드는 MIND 데이터 형식(news.tsv)을 읽는다. MIND에는 본문이 없어서 NAML의 <b>본문 칸에 abstract(요약)</b>를 넣는다. EB-NeRD에서 abstract에 해당하는 것이 <b>부제목</b>이고, EB-NeRD에는 본문도 있다. 그래서 아래처럼 넣었다.</p>
+<p>공개 코드는 MIND 데이터 형식(news.tsv)을 읽는다. MIND에는 본문이 없어서 NAML의 <b>본문 칸에 abstract(요약)</b>를 넣는다. EB-NeRD에는 부제목(abstract에 해당)과 본문이 모두 있어서 두 가지 방법이 가능했고, <b>교수님 결정(12/4)으로 (A)</b>를 쓴다.</p>
+<div class="tbl"><table>
+<tr><th style="width:10%"></th><th>제목 칸 (30단어)</th><th>본문 칸 (50단어)</th><th>뜻</th></tr>
+<tr class="hl"><td><b>(A) 사용</b></td><td>제목 + 부제목</td><td>본문</td><td>본문 칸에 원 논문처럼 실제 본문이 들어간다. 제목 칸은 NRMS 제목 + 부제목 실험과 같다.</td></tr>
+<tr><td>(B) 이전안</td><td>제목</td><td>부제목 + 본문</td><td>공개 코드가 본문 칸에 abstract를 넣는 것을 따라 그 자리에 부제목을 두고 본문을 이어 붙인 것. 본문은 앞 30단어 정도만 들어간다.</td></tr>
+</table></div>
 <div class="fig">
 <svg class="chart" viewBox="0 0 840 290" role="img" aria-label="EB-NeRD 칸 매핑">
 <text x="16" y="24" class="head">EB-NeRD 기사 → NAML 입력 칸</text>
@@ -270,29 +276,29 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 <rect x="30" y="160" width="160" height="34" rx="8" class="box"/><text x="110" y="182">본문 (평균 450단어)</text>
 <rect x="30" y="208" width="160" height="34" rx="8" class="cat"/><text x="110" y="230">category</text>
 <rect x="30" y="250" width="160" height="34" rx="8" class="cat"/><text x="110" y="272">subcategory 목록</text>
-<rect x="540" y="64" width="200" height="34" rx="8" class="enc"/><text x="640" y="86">제목 칸 (30단어)</text>
-<rect x="540" y="122" width="200" height="58" rx="8" class="enc"/><text x="640" y="146">본문 칸 (50단어)</text><text x="640" y="166" class="sm m">= 부제목 → 본문 앞부분</text>
+<rect x="540" y="64" width="200" height="58" rx="8" class="enc"/><text x="640" y="88">제목 칸 (30단어)</text><text x="640" y="108" class="sm m">= 제목 → 부제목</text>
+<rect x="540" y="146" width="200" height="48" rx="8" class="enc"/><text x="640" y="166">본문 칸 (50단어)</text><text x="640" y="184" class="sm m">= 본문 앞부분</text>
 <rect x="540" y="208" width="200" height="34" rx="8" class="cat"/><text x="640" y="230">카테고리 칸 (25종)</text>
 <rect x="540" y="250" width="200" height="34" rx="8" class="cat"/><text x="640" y="272">하위 카테고리 칸</text>
 </g>
-<path d="M192 81 L536 81" class="arr" marker-end="url(#ah)"/>
-<path d="M192 129 L536 142" class="arr" marker-end="url(#ah)"/>
-<path d="M192 177 L536 160" class="arr" marker-end="url(#ah)"/>
+<path d="M192 81 L536 85" class="arr" marker-end="url(#ah)"/>
+<path d="M192 129 L536 102" class="arr" marker-end="url(#ah)"/>
+<path d="M192 177 L536 170" class="arr" marker-end="url(#ah)"/>
 <path d="M192 225 L536 225" class="arr" marker-end="url(#ah)"/>
 <path d="M192 267 L536 267" class="arr" marker-end="url(#ah)"/>
 <text x="364" y="262" class="sm m" text-anchor="middle">첫 번째 값 (없으면 0번)</text>
-<text x="364" y="196" class="sm m" text-anchor="middle">부제목 다음에 이어 붙임</text>
+<text x="364" y="132" class="sm m" text-anchor="middle">제목 다음에 이어 붙임</text>
 </svg>
-<p class="cap"><b>그림 5.</b> 본문 칸에는 부제목을 먼저 넣고 본문을 이어 붙인 뒤 앞 50단어만 쓴다. 단어 수는 공개 코드 토크나이저 기준(문장부호도 한 단어로 센다), 기사 20,738개 전체 기준이다.</p>
+<p class="cap"><b>그림 5.</b> (A) 방식. 제목 칸에는 제목을 먼저 넣고 부제목을 이어 붙인 뒤 앞 30단어만 쓴다. 본문 칸에는 본문 앞 50단어를 쓴다. 단어 수는 공개 코드 토크나이저 기준(문장부호도 한 단어로 센다), 기사 20,738개 전체 기준이다.</p>
 </div>
 <div class="tbl"><table>
 <tr><th>칸</th><th>실제로 들어가는 양 (기사 전체 기준)</th></tr>
-<tr><td>제목 칸</td><td>제목 평균 7.0단어. 30단어를 넘는 기사는 없다 (잘리지 않음).</td></tr>
-<tr><td>본문 칸</td><td>부제목 + 본문은 평균 467.5단어라 <b>91.3%가 50단어에서 잘린다.</b> 결과적으로 <b>부제목 전체(평균 약 20단어) + 본문 첫 30단어 정도</b>를 읽는다.</td></tr>
+<tr><td>제목 칸</td><td>제목 + 부제목 평균 26.7단어. <b>32.1%가 30단어를 넘어 부제목 끝이 잘린다</b>(제목은 항상 남음). NRMS 제목 + 부제목 실험과 똑같다.</td></tr>
+<tr><td>본문 칸</td><td>본문 평균 447.9단어(중앙값 343)라 <b>90.9%가 50단어에서 잘린다.</b> 본문 첫 50단어(첫 두세 문장)를 읽는다. 본문이 빈 기사 7.4%는 본문 칸이 비어 있다.</td></tr>
 <tr><td>카테고리 칸</td><td>category 25종.</td></tr>
 <tr><td>하위 카테고리 칸</td><td>subcategory는 목록이라 첫 번째 값을 쓴다. 목록이 비어 있는 기사(30.7%)는 0번(모름)이 된다.</td></tr>
 </table></div>
-<div class="note"><b>교수님께 확인하면 좋은 것: 본문 길이.</b> "공개 코드 설정 그대로"를 따르면 본문 칸은 50단어라 본문은 앞 30단어 정도만 들어간다. 본문을 더 읽히려면 본문 칸 길이(body_size)를 늘릴 수 있다(예: 100 또는 300). 원 논문은 실제 본문을 썼다. 지금 코드는 공개 설정(50)이 기본이고, <code>BODY_SIZE=300</code>을 붙이면 저자 코드 설정(300)으로 돈다. 결과는 다른 폴더에 생긴다(12절).</div>
+<div class="note"><b>교수님께 확인하면 좋은 것: 본문 길이.</b> "공개 코드 설정 그대로"를 따르면 본문 칸은 50단어라 본문은 앞 50단어만 들어간다. 본문을 더 읽히려면 본문 칸 길이(body_size)를 늘릴 수 있다(예: 100 또는 300). 원 논문은 실제 본문을 썼다. 지금 코드는 공개 설정(50)이 기본이고, <code>BODY_SIZE=300</code>을 붙이면 저자 코드 설정(300)으로 돈다. 결과는 다른 폴더에 생긴다(12절).</div>
 
 <h3>단어 사전과 fastText</h3>
 <ul>
@@ -346,21 +352,22 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 <!-- ===================== 8 ===================== -->
 <h2>8. 실행 방법 (AWS)</h2>
 <p>지난번 NRMS와 같은 TensorFlow 환경(<code>~/minji/nrms_env</code>)과 fastText 파일을 그대로 쓴다. 새로 설치할 것은 없다. 각 스크립트가 변환 → 그리드 9개 → seed 2개를 자동으로 돈다. AWS GPU는 0번 하나(L4)라 둘 다 0번에 둔다. GPU 메모리는 필요한 만큼만 잡아서 같이 돌릴 수 있고, <b>둘 다 하나씩(<code>PARALLEL=1</code>)</b> 돌린다. 12/4에 NAML 둘 + NRMS 하나(모두 세 개)를 한 GPU에 돌렸더니 NAML 하나가 GPU 메모리 부족(OOM)으로 멈췄다. NAML은 학습 때 읽은 기사 50개 × 본문 50단어 × 필터 400 크기의 큰 텐서를 만들고, TensorFlow는 한 번 잡은 GPU 메모리를 돌려주지 않아서 여럿이 같이 돌면 부족해진다. 서버 메모리(15GB)도 빠듯했다.</p>
+<p><b>(A) 방식이 기본이다(<code>TEXT=a</code>, 결과 폴더 끝에 <code>_a</code>).</b> 12/4 오전에 시작한 (B) 방식 실행(<code>v2/naml/h</code>)은 멈추고 아래로 다시 돌린다. (B) 폴더는 지우지 않고 그대로 둔다(<code>TEXT=b</code>로 다시 돌릴 수 있음).</p>
 <pre>cd ~/minji/SID_Project
 git pull origin claude/preprocess-fixed-cluster
-RUN=h PARALLEL=1 CUDA_VISIBLE_DEVICES=0 nohup bash experiments/v2_yeomin_rerun/9_naml.sh > ~/minji/v2_naml_h.log 2>&1 &
+RUN=h PARALLEL=1 CUDA_VISIBLE_DEVICES=0 nohup bash experiments/v2_yeomin_rerun/9_naml.sh > ~/minji/v2_naml_a_h.log 2>&1 &
 RUN=h TEXT=title_subtitle PARALLEL=1 CUDA_VISIBLE_DEVICES=0 nohup bash experiments/v2_yeomin_rerun/9_nrms.sh > ~/minji/v2_nrms_ts_h.log 2>&1 &</pre>
 <p class="cap">GPU 번호는 <code>nvidia-smi</code>에 보이는 번호만 쓴다. 없는 번호를 주면 스크립트가 "GPU를 못 찾았습니다"로 멈춘다(폴더는 만들지 않으므로 그대로 다시 돌리면 된다).</p>
 
-<p>본문을 저자 코드처럼 300단어까지 읽히는 변형(선택)은 위 두 실행이 끝난 뒤 아래처럼 돌린다. 결과는 <code>v2/naml/h_b300</code>에 따로 생겨 기본(50) 결과를 덮어쓰지 않는다. 본문이 6배 길어 메모리를 더 쓰므로 하나씩 돌린다.</p>
+<p>본문을 저자 코드처럼 300단어까지 읽히는 변형(선택)은 위 두 실행이 끝난 뒤 아래처럼 돌린다. 결과는 <code>v2/naml/h_a_b300</code>에 따로 생겨 기본(50) 결과를 덮어쓰지 않는다. 본문이 6배 길어 메모리를 더 쓰므로 하나씩 돌린다.</p>
 <pre>cd ~/minji/SID_Project
-RUN=h BODY_SIZE=300 PARALLEL=1 CUDA_VISIBLE_DEVICES=0 nohup bash experiments/v2_yeomin_rerun/9_naml.sh > ~/minji/v2_naml_b300_h.log 2>&1 &</pre>
+RUN=h BODY_SIZE=300 PARALLEL=1 CUDA_VISIBLE_DEVICES=0 nohup bash experiments/v2_yeomin_rerun/9_naml.sh > ~/minji/v2_naml_a_b300_h.log 2>&1 &</pre>
 <p>끝나면 인기 · 나이를 더한 결과도 같은 규칙으로 계산한다.</p>
 <pre>cd ~/minji/SID_Project
 python experiments/v2_yeomin_rerun/popularity_window.py --runs h --pred-template '{v2}/nrms/{run}_ts/final/best_seed{seed}/{split}_candidate_scores.parquet' --out-name nrms_ts_window
-python experiments/v2_yeomin_rerun/popularity_window.py --runs h --pred-template '{v2}/naml/{run}/final/best_seed{seed}/{split}_candidate_scores.parquet' --out-name naml_window</pre>
+python experiments/v2_yeomin_rerun/popularity_window.py --runs h --pred-template '{v2}/naml/{run}_a/final/best_seed{seed}/{split}_candidate_scores.parquet' --out-name naml_a_window</pre>
 <ul>
-<li>결과 요약: NRMS는 <code>v2/nrms/h_ts/summary.csv</code>, NAML은 <code>v2/naml/h/summary.csv</code>.</li>
+<li>결과 요약: NRMS는 <code>v2/nrms/h_ts/summary.csv</code>, NAML은 <code>v2/naml/h_a/summary.csv</code>.</li>
 <li>NAML은 본문 칸 때문에 NRMS보다 한 번에 읽는 단어가 많다. 로그에 <code>실패 (exit -9)</code>가 보이면 메모리가 부족해 꺼진 것이다. 그 폴더를 지우고 명령 앞에 <code>PARALLEL=1</code>을 붙여 다시 돌리면, 끝난 실행은 건너뛰고 나머지만 돈다.</li>
 </ul>
 
@@ -495,7 +502,7 @@ python experiments/v2_yeomin_rerun/popularity_window.py --runs h --pred-template
 <div class="tbl"><table>
 <tr><th></th><th>NRMS</th><th>NAML</th></tr>
 <tr><td>제목 칸</td><td>30 (제목만, 또는 제목 + 부제목)</td><td>30 (제목만)</td></tr>
-<tr><td>본문 칸</td><td>없음</td><td>50: 부제목 → 본문 앞부분 (선택: 300)</td></tr>
+<tr><td>본문 칸</td><td>없음</td><td>50: 본문 앞부분 (선택: 300) · 제목 칸은 제목 + 부제목</td></tr>
 <tr><td>history</td><td colspan="2">최근 50개</td></tr>
 <tr><td>단어 벡터</td><td colspan="2">덴마크어 fastText 300차원</td></tr>
 <tr><td>그리드</td><td colspan="2">학습률 5e-5 · 1e-4 · 2e-4 × dropout 0.1 · 0.2 · 0.3, validation 절반 Top-1로 고르고 seed 3개</td></tr>
@@ -557,7 +564,7 @@ python experiments/v2_yeomin_rerun/popularity_window.py --runs h --pred-template
 <div class="tbl"><table>
 <tr><th>항목</th><th>논문</th><th>저자 코드</th><th>MS 공개 코드 (MIND 예제)</th><th>우리 실행</th></tr>
 <tr><td>데이터</td><td>MSN 로그</td><td>MSN (샘플만 공개)</td><td>MIND</td><td>EB-NeRD → MIND 형식</td></tr>
-<tr class="hl"><td><b>본문 칸</b></td><td>실제 본문 (길이 안 적힘)</td><td><b>본문 300단어</b></td><td><b>요약(abstract) 50단어</b> (MIND에 본문 없음)</td><td>부제목 → 본문 50 (선택: 300)</td></tr>
+<tr class="hl"><td><b>본문 칸</b></td><td>실제 본문 (길이 안 적힘)</td><td><b>본문 300단어</b></td><td><b>요약(abstract) 50단어</b> (MIND에 본문 없음)</td><td>(A) 본문 50 (선택: 300) · 부제목은 제목 칸</td></tr>
 <tr><td>제목 칸</td><td>안 적힘</td><td>30</td><td>30</td><td>30</td></tr>
 <tr><td>단어 벡터</td><td>GloVe 300</td><td>GloVe 300</td><td>GloVe 300</td><td>덴마크어 fastText 300</td></tr>
 <tr><td>사전</td><td>안 적힘</td><td>3번 이상 나온 단어, GloVe에 없으면 무작위 벡터</td><td>MIND 제공 사전</td><td>모델이 읽는 단어로 새로 만듦</td></tr>
@@ -582,7 +589,7 @@ python experiments/v2_yeomin_rerun/popularity_window.py --runs h --pred-template
 <tr><td>파일 형식</td><td>MIND news.tsv · behaviors.tsv</td><td>parquet (기사 · 행동 · history)</td><td>변환 스크립트로 MIND 형식 파일을 만든다</td></tr>
 <tr><td>학습 · 평가 행</td><td>MIND 노출 기록</td><td>노출 목록 (inview)</td><td><b>우리 1pos4neg 행 그대로</b> (Transformer · NRMS와 같은 행, 같은 지표)</td></tr>
 <tr><td>언어 · 단어 벡터</td><td>영어 · GloVe</td><td>덴마크어</td><td>덴마크어 fastText (NRMS와 같음)</td></tr>
-<tr><td>본문 칸</td><td>요약(abstract)</td><td>부제목 + 본문 둘 다 있음</td><td>부제목 → 본문 이어 붙여 50단어 (선택: 300)</td></tr>
+<tr><td>제목 · 본문 칸</td><td>제목 · 요약(abstract)</td><td>제목 · 부제목 · 본문 모두 있음</td><td>(A) 제목 칸 = 제목 + 부제목 30단어, 본문 칸 = 본문 50단어 (선택: 300)</td></tr>
 <tr><td>카테고리</td><td>하나</td><td>하나 (25종)</td><td>그대로</td></tr>
 <tr><td>하위 카테고리</td><td>하나</td><td>목록, 30.7%는 비어 있음</td><td>첫 값, 비면 0번(모름)</td></tr>
 <tr><td>history</td><td>최근 50개</td><td>사용자별 클릭 기록</td><td>최근 50개</td></tr>
@@ -591,23 +598,21 @@ python experiments/v2_yeomin_rerun/popularity_window.py --runs h --pred-template
 <h3>12-1. 본문 칸 길이: 50과 300</h3>
 <div class="fig">
 <svg class="chart" viewBox="0 0 840 190" role="img" aria-label="본문 칸 길이 비교">
-<text x="16" y="24" class="head">본문 칸에 들어가는 것 (평균, 단어 수)</text>
+<text x="16" y="24" class="head">(A) 본문 칸에 들어가는 것 (평균, 단어 수)</text>
 <text x="16" y="66" class="lbl b">50 (기본)</text>
-<rect x="130" y="48" width="25" height="30" rx="4" fill="#7fa8e6"/>
-<rect x="155" y="48" width="38" height="30" rx="4" fill="#2a78d6"/>
-<text x="202" y="68" class="sm">부제목 약 20 + 본문 약 30 · 기사 91.3%가 잘림</text>
+<rect x="130" y="48" width="62.5" height="30" rx="4" fill="#2a78d6"/>
+<text x="202" y="68" class="sm">본문 첫 50 · 기사 90.9%가 잘림</text>
 <text x="16" y="116" class="lbl b">300 (선택)</text>
-<rect x="130" y="98" width="25" height="30" rx="4" fill="#7fa8e6"/>
-<rect x="155" y="98" width="350" height="30" rx="4" fill="#2a78d6"/>
-<text x="513" y="118" class="sm">본문 약 280까지 · 63.0%가 잘림</text>
-<line x1="130" y1="150" x2="714" y2="150" stroke="#cfd5de" stroke-width="6" stroke-linecap="round"/>
-<text x="130" y="174" class="sm m">부제목 + 본문 전체: 평균 467.5 (중앙값 363)</text>
-<line x1="714" y1="140" x2="714" y2="160" stroke="#5b6577" stroke-width="1.5"/>
+<rect x="130" y="98" width="375" height="30" rx="4" fill="#2a78d6"/>
+<text x="513" y="118" class="sm">본문 첫 300 · 58.9%가 잘림</text>
+<line x1="130" y1="150" x2="690" y2="150" stroke="#cfd5de" stroke-width="6" stroke-linecap="round"/>
+<text x="130" y="174" class="sm m">본문 전체: 평균 447.9 (중앙값 343) · 본문이 빈 기사 7.4%</text>
+<line x1="690" y1="140" x2="690" y2="160" stroke="#5b6577" stroke-width="1.5"/>
 </svg>
-<p class="cap"><b>그림 13.</b> 연한 파랑은 부제목, 진한 파랑은 본문이다. 50이면 본문은 첫 문장 정도만 읽고, 300이면 기사 대부분을 읽는다. 원 논문 데이터의 본문은 평균 730단어였다.</p>
+<p class="cap"><b>그림 13.</b> (A) 방식에서 본문 칸은 본문만 읽는다(부제목은 제목 칸에 있음). 50이면 본문 첫 두세 문장, 300이면 평균 기사의 3분의 2쯤을 읽는다. 원 논문 데이터의 본문은 평균 730단어였다.</p>
 </div>
 <ul>
-<li>300은 한 번에 읽는 단어가 6배라 느리고 메모리를 더 쓴다. 결과는 <code>_b300</code>이 붙은 폴더에 따로 생긴다. 실행 명령은 8절에 있다.</li>
+<li>300은 한 번에 읽는 단어가 6배라 느리고 메모리를 더 쓴다. 결과는 <code>_a_b300</code>이 붙은 폴더에 따로 생긴다. 실행 명령은 8절에 있다.</li>
 <li>둘 다 돌리면 "본문을 더 읽으면 오르나"를 볼 수 있다. ner_clusters 개체의 82.2%가 본문에만 나오므로, 본문에 사건 정보가 많을 가능성이 있다(<span class="tag">해석</span>, 확인 전).</li>
 </ul>
 
