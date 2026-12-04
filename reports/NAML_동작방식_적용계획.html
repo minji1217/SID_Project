@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NAML 동작 방식</title>
+<style>
+:root { --bg:#fff; --text:#14181f; --muted:#5b6577; --line:#e3e6eb; --surface:#f8f9fb; --hl:#eef4ff; --hl-line:#9fb8ec; --blue:#2a78d6; --orange:#d9792b; --green:#2f9e66; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Pretendard","Segoe UI",sans-serif; font-size:15.5px; line-height:1.7; word-break:keep-all; }
+main { max-width:880px; margin:0 auto; padding:32px 16px 72px; }
+h1 { font-size:25px; margin:0 0 4px; } .sub { color:var(--muted); margin:0 0 20px; font-size:14px; }
+h2 { font-size:20px; margin:44px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+h3 { font-size:16.5px; margin:24px 0 6px; }
+.box1 { border:1.5px solid var(--hl-line); background:var(--hl); border-radius:12px; padding:14px 18px; margin:12px 0; }
+.fig { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px; margin:12px 0; }
+.chart { width:100%; height:auto; display:block; font-family:inherit; }
+.cap { color:var(--muted); font-size:13.5px; margin:6px 2px 0; } .cap b { color:var(--text); }
+.tbl { overflow-x:auto; border:1px solid var(--line); border-radius:10px; margin:10px 0; }
+table { width:100%; border-collapse:collapse; font-size:14.5px; }
+th, td { padding:7px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+tr:last-child td { border-bottom:none; }
+th { background:#f3f4f7; font-weight:600; color:var(--muted); } td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+tr.hl td { background:var(--hl); }
+.note { border-left:4px solid #e9c27a; background:#fff6e6; border-radius:0 8px 8px 0; padding:10px 14px; margin:12px 0; font-size:14.5px; }
+.interp { border-left:4px solid #9fb8ec; background:#f5f8ff; border-radius:0 8px 8px 0; padding:10px 14px; margin:12px 0; font-size:14.5px; }
+.tag { display:inline-block; font-size:12px; font-weight:700; border-radius:6px; padding:0 7px; margin-right:6px; background:#dfe9fb; color:#1f5fb0; }
+code { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; background:#f3f4f7; padding:1px 5px; border-radius:4px; overflow-wrap:anywhere; }
+pre { background:#f3f4f7; border-radius:8px; padding:10px 12px; overflow-x:auto; font-size:13px; line-height:1.55; }
+ul, ol { padding-left:22px; margin:6px 0; } li { margin:3px 0; }
+svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Pretendard",sans-serif; }
+.head { font-size:15px; font-weight:700; fill:#14181f; } .lbl { font-size:13.5px; fill:#14181f; } .sm { font-size:12px; } .m { fill:#5b6577; } .b { font-weight:700; }
+.box { fill:#fff; stroke:#cfd5de; stroke-width:1.2; }
+.enc { fill:#eaf1ff; stroke:#9fb8ec; stroke-width:1.2; } .usr { fill:#fff1e4; stroke:#e7b17f; stroke-width:1.2; }
+.cat { fill:#e3f5ea; stroke:#56b886; stroke-width:1.2; } .vec { fill:#9fb8ec; }
+.arr { stroke:#5b6577; stroke-width:1.8; fill:none; }
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#5b6577"/></marker>
+</defs></svg>
+<main>
+<h1>NAML은 어떻게 동작하고, 우리 데이터로 어떻게 돌리나</h1>
+<p class="sub">교수님 12/3 TODO ② "NAML 공개 코드: 제목 · 부제목 · 본문까지 (NRMS처럼 거기 설정 쓰기)" · 목적: 우리 방법의 객관적인 위치 파악 · TODO ① NRMS 제목 + 부제목도 함께 정리 · 2026-12-03</p>
+
+<div class="box1"><b>한 줄 요약.</b> NAML은 NRMS와 같은 문제(후보 5개 중 무엇을 누를까)를 푸는 뉴스 추천 모델이다(Wu et al., IJCAI 2019). 차이는 <b>기사를 여러 관점(view)으로 읽는다</b>는 것이다. 제목, 본문, 카테고리, 하위 카테고리를 <b>따로</b> 읽고, 기사마다 "어느 관점이 중요한지"를 정해 합친다. 우리는 NRMS 때와 같은 Microsoft Recommenders 공개 코드와 같은 설정 · 같은 행 · 같은 지표로 돌린다.</div>
+
+<div class="note"><b>이 문서 읽는 순서.</b> 1 ~ 2절은 NAML이 NRMS와 무엇이 다른지 그림으로 본다. 3절은 NAML 안에서 일어나는 일을 차례대로 따라간다. 4절은 세 모델(NRMS · NAML · 우리 Transformer) 비교, 5 ~ 6절은 우리 데이터를 어느 칸에 넣는지와 설정, 7절은 TODO ①(NRMS 제목 + 부제목), 8절은 실행 방법, 9절은 이 컨테이너에서 확인한 것이다. NRMS 자체(self-attention, 내적, softmax)는 <b>NRMS 동작 방식 문서</b>에 자세히 있어서 여기서는 짧게만 쓴다.</div>
+
+<!-- ===================== 0 ===================== -->
+<h2>0. 교수님 TODO와 이번에 바뀌는 것</h2>
+<div class="tbl"><table>
+<tr><th style="width:22%">실험</th><th>기사에서 읽는 것</th><th>설정</th><th>상태</th></tr>
+<tr><td>NRMS (지난번)</td><td>제목</td><td>공개 코드 기본값 + 그리드</td><td>끝남 · test Top-1 25.06% (H 행, seed 3개 평균)</td></tr>
+<tr class="hl"><td><b>TODO ① NRMS</b></td><td><b>제목 + 부제목</b></td><td>지난번과 같음 (제목 칸 30단어)</td><td>코드 준비 · 이 컨테이너에서 작게 돌려 봄</td></tr>
+<tr class="hl"><td><b>TODO ② NAML</b></td><td><b>제목 · 부제목 + 본문 · 카테고리 · 하위 카테고리</b></td><td>공개 코드 MIND 예제 설정 + NRMS와 같은 그리드</td><td>코드 준비 · 이 컨테이너에서 작게 돌려 봄</td></tr>
+</table></div>
+<p>목적은 "우리 방법이 표준 뉴스 추천 모델들 사이에서 어디쯤인가"를 보는 것이다. 그래서 세 실험 모두 <b>같은 1pos4neg 행, 같은 지표(Top-1 · AUC · MRR · nDCG@5), 같은 고르기 규칙(validation으로 고르고 test 한 번)</b>을 쓴다. NRMS · NAML은 SID를 쓰지 않으므로 지난번처럼 <b>H 행</b>으로 평가한다(R 행과 약 0.1% 다름).</p>
+
+<!-- ===================== 1 ===================== -->
+<h2>1. NAML이 푸는 문제: NRMS와 같다</h2>
+<p>"이 사람이 지금 뜬 기사 5개 중 무엇을 누를까?" 우리 1pos4neg 한 행이 이 문제 하나다. 방법도 큰 틀은 NRMS와 같다.</p>
+<ol>
+<li><b>뉴스 인코더:</b> 기사 하나를 숫자 400개(400차원 벡터)로 바꾼다.</li>
+<li><b>사용자 인코더:</b> 읽은 기사 50개의 벡터를 모아 사용자 벡터 하나(400차원)를 만든다.</li>
+<li><b>점수:</b> 사용자 벡터와 후보 벡터의 내적. 후보 5개 점수에 softmax를 씌워 확률로 바꾼다.</li>
+</ol>
+<p>다른 곳은 <b>뉴스 인코더 안</b>과 <b>사용자 인코더의 한 단계</b>뿐이다.</p>
+
+<!-- ===================== 2 ===================== -->
+<h2>2. 한눈에: NRMS는 제목 한 줄, NAML은 네 가지 관점</h2>
+<div class="fig">
+<svg class="chart" viewBox="0 0 840 330" role="img" aria-label="NRMS와 NAML의 뉴스 인코더 비교">
+<text x="16" y="24" class="head">뉴스 인코더: 기사 하나 → 벡터 하나</text>
+<rect x="16" y="40" width="300" height="274" rx="12" fill="#fff" stroke="#cfd5de"/>
+<text x="166" y="66" class="head" text-anchor="middle">NRMS</text>
+<rect x="46" y="86" width="240" height="38" rx="8" class="box"/><text x="166" y="110" class="lbl" text-anchor="middle">제목 단어 (최대 30개)</text>
+<path d="M166 126 L166 146" class="arr" marker-end="url(#ah)"/>
+<rect x="46" y="150" width="240" height="38" rx="8" class="enc"/><text x="166" y="174" class="lbl" text-anchor="middle">단어끼리 self-attention</text>
+<path d="M166 190 L166 210" class="arr" marker-end="url(#ah)"/>
+<rect x="46" y="214" width="240" height="38" rx="8" class="enc"/><text x="166" y="238" class="lbl" text-anchor="middle">중요한 단어에 가중치</text>
+<path d="M166 254 L166 272" class="arr" marker-end="url(#ah)"/>
+<rect x="106" y="276" width="120" height="28" rx="6" fill="#2a78d6"/><text x="166" y="295" class="lbl b" fill="#fff" text-anchor="middle">기사 벡터 400</text>
+
+<rect x="332" y="40" width="492" height="274" rx="12" fill="#fff" stroke="#9fb8ec" stroke-width="1.5"/>
+<text x="578" y="66" class="head" text-anchor="middle">NAML</text>
+<g class="lbl" text-anchor="middle">
+<rect x="348" y="86" width="108" height="38" rx="8" class="box"/><text x="402" y="110">제목 30단어</text>
+<rect x="466" y="86" width="108" height="38" rx="8" class="box"/><text x="520" y="110">본문 50단어</text>
+<rect x="584" y="86" width="108" height="38" rx="8" class="box"/><text x="638" y="110">카테고리</text>
+<rect x="702" y="86" width="108" height="38" rx="8" class="box"/><text x="756" y="110">하위 카테고리</text>
+<rect x="348" y="150" width="108" height="38" rx="8" class="enc"/><text x="402" y="174">CNN + 가중치</text>
+<rect x="466" y="150" width="108" height="38" rx="8" class="enc"/><text x="520" y="174">CNN + 가중치</text>
+<rect x="584" y="150" width="108" height="38" rx="8" class="cat"/><text x="638" y="174">번호 → 벡터</text>
+<rect x="702" y="150" width="108" height="38" rx="8" class="cat"/><text x="756" y="174">번호 → 벡터</text>
+</g>
+<g><path d="M402 126 L402 146" class="arr" marker-end="url(#ah)"/><path d="M520 126 L520 146" class="arr" marker-end="url(#ah)"/><path d="M638 126 L638 146" class="arr" marker-end="url(#ah)"/><path d="M756 126 L756 146" class="arr" marker-end="url(#ah)"/></g>
+<g><path d="M402 190 L560 210" class="arr" marker-end="url(#ah)"/><path d="M520 190 L570 210" class="arr" marker-end="url(#ah)"/><path d="M638 190 L586 210" class="arr" marker-end="url(#ah)"/><path d="M756 190 L596 210" class="arr" marker-end="url(#ah)"/></g>
+<rect x="468" y="214" width="220" height="38" rx="8" class="enc"/><text x="578" y="238" class="lbl" text-anchor="middle">관점(view)에 가중치</text>
+<path d="M578 254 L578 272" class="arr" marker-end="url(#ah)"/>
+<rect x="518" y="276" width="120" height="28" rx="6" fill="#2a78d6"/><text x="578" y="295" class="lbl b" fill="#fff" text-anchor="middle">기사 벡터 400</text>
+</svg>
+<p class="cap"><b>그림 1.</b> NRMS는 제목 한 줄을 self-attention으로 읽는다. NAML은 네 가지 관점을 <b>각자 따로</b> 벡터로 만든 뒤, 기사마다 관점의 중요도를 정해 합친다. 제목 · 본문 칸은 self-attention 대신 <b>CNN</b>을 쓴다.</p>
+</div>
+
+<!-- ===================== 3 ===================== -->
+<h2>3. NAML 안에서 일어나는 일, 차례대로</h2>
+<p>예시 기사 하나로 따라간다 (실제 EB-NeRD 기사).</p>
+<div class="tbl"><table>
+<tr><th style="width:18%">칸</th><th>실제 내용 (덴마크어)</th><th>뜻</th></tr>
+<tr><td>제목</td><td>Morten Bruun fyret i SønderjyskE</td><td>모르텐 브룬, 쇠네르위스케에서 해고</td></tr>
+<tr><td>부제목</td><td>FODBOLD: Morten Bruun fyret med øjeblikkelig virkning efter pres fra spillerne</td><td>축구: 선수들의 압력으로 즉시 해고</td></tr>
+<tr><td>본문 (앞부분)</td><td>Kemien mellem spillerne i Superligaklubben SønderjyskE og cheftræner Morten Bruun er så dårlig, at ledelsen i dag har fyret …</td><td>선수들과 감독 사이 분위기가 너무 나빠 구단이 오늘 해고했다 …</td></tr>
+<tr><td>카테고리</td><td>142 (sport)</td><td>스포츠</td></tr>
+<tr><td>하위 카테고리</td><td>[196, 199] → 첫 번째 196</td><td>(축구 쪽 하위 분류)</td></tr>
+</table></div>
+
+<h3>3-1. 단어 → 위치: 사전 찾기 (NRMS와 같다)</h3>
+<p>제목과 본문을 단어로 자른다(소문자, 단어 · 문장부호 단위). 단어마다 <b>덴마크어 fastText</b> 사전에서 숫자 300개(300차원)를 꺼낸다. NRMS와 <b>같은 사전</b>이고, 학습하면서 같이 조정된다. 제목 칸과 본문 칸은 이 단어 사전을 <b>함께</b> 쓴다.</p>
+
+<h3>3-2. 제목 인코더: CNN으로 "주변 3단어"씩 읽기</h3>
+<p>NRMS는 단어마다 <b>제목 전체</b>를 참고했다(self-attention). NAML은 단어마다 <b>바로 옆 단어만</b> 본다. 창(window) 3칸을 한 칸씩 밀면서, 창 안의 단어 3개(각 300차원)를 섞어 그 자리의 새 벡터(400차원)를 만든다. 이것이 CNN(1차원 합성곱)이다.</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 840 250" role="img" aria-label="CNN 창 3칸">
+<text x="16" y="24" class="head">CNN: 창 3칸을 한 칸씩 밀며 읽는다 <tspan class="m sm" font-weight="400">· 설명용</tspan></text>
+<g class="lbl" text-anchor="middle">
+<rect x="40" y="48" width="130" height="40" rx="8" class="box"/><text x="105" y="73">morten</text>
+<rect x="190" y="48" width="130" height="40" rx="8" fill="#eaf1ff" stroke="#2a78d6" stroke-width="2"/><text x="255" y="73">bruun</text>
+<rect x="340" y="48" width="130" height="40" rx="8" fill="#eaf1ff" stroke="#2a78d6" stroke-width="2"/><text x="405" y="73">fyret</text>
+<rect x="490" y="48" width="130" height="40" rx="8" fill="#eaf1ff" stroke="#2a78d6" stroke-width="2"/><text x="555" y="73">i</text>
+<rect x="640" y="48" width="160" height="40" rx="8" class="box"/><text x="720" y="73">sønderjyske</text>
+</g>
+<rect x="182" y="40" width="446" height="56" rx="12" fill="none" stroke="#2a78d6" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="405" y="116" class="sm" fill="#2a78d6" text-anchor="middle">창 3칸 (window 3): "bruun fyret i"</text>
+<path d="M405 122 L405 150" class="arr" marker-end="url(#ah)"/>
+<rect x="250" y="154" width="310" height="40" rx="8" fill="#2a78d6"/>
+<text x="405" y="179" class="lbl b" fill="#fff" text-anchor="middle">"fyret" 자리의 새 벡터 (400차원)</text>
+<text x="40" y="224" class="lbl m">필터 400개가 각자 "이런 3단어 묶음이 있나?"를 점수 하나로 잰다 → 자리마다 숫자 400개.</text>
+<text x="40" y="244" class="lbl m">창을 한 칸씩 밀어 모든 자리에서 반복한다 (양 끝은 빈칸으로 채움) → 단어 5개 × 400.</text>
+</svg>
+<p class="cap"><b>그림 2.</b> "fyret(해고)"만 보면 무엇이 해고됐는지 모르지만, 창 안의 "bruun fyret i"를 함께 보면 "브룬이 해고됐다"는 묶음이 된다. 필터 400개는 처음엔 무작위이고 학습으로 정해진다.</p>
+</div>
+<div class="tbl"><table>
+<tr><th></th><th>NRMS: self-attention</th><th>NAML: CNN</th></tr>
+<tr><td>단어 하나가 참고하는 범위</td><td>제목 전체 (비율은 학습으로)</td><td>바로 옆 단어까지 (창 3칸 고정)</td></tr>
+<tr><td>잘 잡는 것</td><td>멀리 떨어진 단어 사이 관계</td><td>짧은 구절 ("bruun fyret", "morten bruun")</td></tr>
+<tr><td>결과 모양</td><td>단어 수 × 400</td><td>단어 수 × 400 (필터 400개)</td></tr>
+</table></div>
+<p>그다음은 NRMS와 같다. <b>중요한 단어에 가중치</b>(additive attention)를 줘서 단어 벡터들을 가중 평균하고, <b>제목 벡터 하나(400차원)</b>를 만든다. 이름("morten bruun")이나 핵심어("fyret")가 크게, "i(~에서)" 같은 단어가 작게 반영된다. dropout 0.2는 단어 벡터 뒤와 CNN 뒤에 들어간다.</p>
+
+<h3>3-3. 본문 인코더: 같은 구조, 따로 학습</h3>
+<p>본문 칸도 제목과 <b>똑같은 구조</b>(사전 → CNN 창 3칸 · 필터 400 → 중요한 단어에 가중치)로 <b>본문 벡터(400차원)</b>를 만든다. 다만 CNN 필터와 가중치는 제목 인코더와 <b>따로</b> 학습한다. 제목과 본문은 글투가 달라서다. 길이는 앞 <b>50단어</b>까지만 읽는다(공개 코드 MIND 설정).</p>
+
+<h3>3-4. 카테고리 · 하위 카테고리 인코더: 번호 → 벡터</h3>
+<p>카테고리는 글이 아니라 번호다(예: 142 = sport). 번호마다 학습되는 숫자 100개(100차원)를 꺼내고, 작은 신경망 한 층(Dense, ReLU)을 통과시켜 <b>400차원</b>으로 늘린다. 다른 관점들과 크기를 맞추기 위해서다. 하위 카테고리도 같은 방식이지만 표는 따로다.</p>
+<div class="note"><b>주의: 카테고리는 우리 c1과 같은 정보다.</b> NAML은 카테고리를 직접 입력으로 받는다. 우리 결과에서 카테고리 비율 하나만 더해도 Top-1이 +1.62%p 올랐다. 그래서 NAML과 비교할 때는 "SID 없는 인기 · 나이 + 카테고리" 기준선(test H 45.50%)도 같이 보는 게 공정하다.</div>
+
+<h3>3-5. 관점에 가중치: 기사마다 "무엇을 보고 판단할까"</h3>
+<p>이제 관점 벡터가 4개(제목, 본문, 카테고리, 하위 카테고리, 각 400차원) 있다. NAML은 additive attention을 한 번 더 써서, <b>관점마다 중요도 점수</b>를 매기고(합 1) 가중 평균해 <b>기사 벡터 하나(400차원)</b>를 만든다. 이 비율은 <b>기사마다 다르게</b> 나온다. 이것이 NAML 이름의 "Attentive Multi-View"다.</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 840 250" role="img" aria-label="관점 가중치 예시">
+<text x="16" y="24" class="head">관점 가중치 (합 1) <tspan class="m sm" font-weight="400">· 설명용 숫자</tspan></text>
+<text x="20" y="58" class="lbl b">제목이 구체적인 기사</text>
+<text x="20" y="76" class="sm m">"모르텐 브룬, 해고"</text>
+<g>
+<rect x="210" y="46" width="270" height="30" fill="#2a78d6"/><text x="345" y="66" class="lbl b" fill="#fff" text-anchor="middle">제목 0.45</text>
+<rect x="480" y="46" width="180" height="30" fill="#7fa8e6"/><text x="570" y="66" class="lbl b" fill="#fff" text-anchor="middle">본문 0.30</text>
+<rect x="660" y="46" width="90" height="30" fill="#56b886"/><text x="705" y="66" class="sm b" fill="#fff" text-anchor="middle">카테고리 0.15</text>
+<rect x="750" y="46" width="60" height="30" fill="#9ad3b4"/><text x="780" y="66" class="sm b" fill="#fff" text-anchor="middle">0.10</text>
+</g>
+<text x="20" y="128" class="lbl b">제목이 모호한 기사</text>
+<text x="20" y="146" class="sm m">"어려운 시간" 같은 인터뷰 제목</text>
+<g>
+<rect x="210" y="116" width="90" height="30" fill="#2a78d6"/><text x="255" y="136" class="sm b" fill="#fff" text-anchor="middle">제목 0.15</text>
+<rect x="300" y="116" width="240" height="30" fill="#7fa8e6"/><text x="420" y="136" class="lbl b" fill="#fff" text-anchor="middle">본문 0.40</text>
+<rect x="540" y="116" width="150" height="30" fill="#56b886"/><text x="615" y="136" class="lbl b" fill="#fff" text-anchor="middle">카테고리 0.25</text>
+<rect x="690" y="116" width="120" height="30" fill="#9ad3b4"/><text x="750" y="136" class="lbl b" fill="#fff" text-anchor="middle">하위 0.20</text>
+</g>
+<text x="20" y="190" class="lbl m">기사 벡터 = 0.45 × 제목 벡터 + 0.30 × 본문 벡터 + 0.15 × 카테고리 벡터 + 0.10 × 하위 카테고리 벡터 (각 400차원)</text>
+<text x="20" y="214" class="lbl m">비율은 사람이 정하지 않는다. "정답을 잘 맞히려면 이 기사에서 무엇을 봐야 하나"를 학습한다.</text>
+</svg>
+<p class="cap"><b>그림 3.</b> 제목만으로 무슨 기사인지 알 수 있으면 제목 비중이 크고, 제목이 모호하면 본문과 카테고리 비중이 커진다(설명용 숫자). 실제 EB-NeRD 예로는 "Rommedahl: En svær tid(롬메달: 어려운 시간)"이 모호한 제목이다.</p>
+</div>
+
+<h3>3-6. 사용자 인코더: 읽은 기사 50개를 가중 평균 (self-attention 없음)</h3>
+<p>읽은 기사 50개를 같은 뉴스 인코더로 벡터 50개로 만든다. 그다음 <b>중요한 기사에 가중치</b>(additive attention)를 줘서 가중 평균한 것이 사용자 벡터(400차원)다.</p>
+<div class="tbl"><table>
+<tr><th></th><th>NRMS 사용자 인코더</th><th>NAML 사용자 인코더</th></tr>
+<tr><td>① 기사끼리 서로 참고</td><td>있음 (기사끼리 self-attention)</td><td><b>없음</b></td></tr>
+<tr><td>② 중요한 기사에 가중치</td><td>있음</td><td>있음</td></tr>
+<tr><td>결과</td><td>사용자 벡터 400</td><td>사용자 벡터 400</td></tr>
+</table></div>
+<p>NAML은 기사 쪽(뉴스 인코더)을 풍부하게 만들고, 사용자 쪽은 단순하게 둔 모델이다.</p>
+
+<h3>3-7. 점수 · 확률 · 학습 (NRMS와 같다)</h3>
+<ul>
+<li><b>점수:</b> 후보 5개도 같은 뉴스 인코더로 벡터를 만들고, 사용자 벡터와 내적한다.</li>
+<li><b>확률:</b> 후보 5개 점수에 softmax (합 100%). 가장 높은 후보가 1등이다.</li>
+<li><b>학습:</b> train 1pos4neg 한 행(정답 1 + 오답 4)이 연습 문제 하나다. 정답 확률이 커지도록 cross-entropy로 학습한다. epoch마다 validation 절반으로 재고, 가장 좋은 epoch로 test를 한 번 푼다.</li>
+<li><b>새 기사:</b> 기사 번호를 외우지 않고 글과 카테고리를 읽으므로, 처음 보는 기사도 점수를 매길 수 있다.</li>
+</ul>
+
+<div class="fig">
+<svg class="chart" viewBox="0 0 840 290" role="img" aria-label="NAML 전체 흐름">
+<text x="16" y="24" class="head">전체 흐름</text>
+<text x="16" y="54" class="lbl m">읽은 기사 50개</text>
+<g><rect x="16" y="64" width="44" height="34" rx="6" class="box"/><rect x="66" y="64" width="44" height="34" rx="6" class="box"/><text x="124" y="86" class="lbl m">…</text><rect x="144" y="64" width="44" height="34" rx="6" class="box"/></g>
+<path d="M102 100 L102 124" class="arr" marker-end="url(#ah)"/>
+<rect x="16" y="128" width="172" height="40" rx="8" class="enc"/><text x="102" y="153" class="lbl b" text-anchor="middle">뉴스 인코더 (같은 것)</text>
+<path d="M102 170 L102 190" class="arr" marker-end="url(#ah)"/>
+<rect x="16" y="194" width="172" height="40" rx="8" class="usr"/><text x="102" y="219" class="lbl b" text-anchor="middle">중요한 기사에 가중치</text>
+<path d="M190 214 L318 214" class="arr" marker-end="url(#ah)"/>
+<rect x="322" y="196" width="150" height="36" rx="8" fill="#d9792b"/><text x="397" y="219" class="lbl b" fill="#fff" text-anchor="middle">사용자 벡터 400</text>
+<text x="660" y="54" class="lbl m" text-anchor="middle">후보 5개</text>
+<g class="lbl" text-anchor="middle"><rect x="560" y="64" width="34" height="34" rx="6" fill="#e3f5ea" stroke="#56b886"/><rect x="600" y="64" width="34" height="34" rx="6" class="box"/><rect x="640" y="64" width="34" height="34" rx="6" class="box"/><rect x="680" y="64" width="34" height="34" rx="6" class="box"/><rect x="720" y="64" width="34" height="34" rx="6" class="box"/></g>
+<path d="M657 100 L657 124" class="arr" marker-end="url(#ah)"/>
+<rect x="571" y="128" width="172" height="40" rx="8" class="enc"/><text x="657" y="153" class="lbl b" text-anchor="middle">뉴스 인코더 (같은 것)</text>
+<path d="M657 170 L657 190" class="arr" marker-end="url(#ah)"/>
+<rect x="582" y="194" width="150" height="40" rx="8" fill="#2a78d6"/><text x="657" y="219" class="lbl b" fill="#fff" text-anchor="middle">후보 벡터 5개</text>
+<path d="M474 214 L578 214" class="arr" marker-end="url(#ah)"/>
+<text x="526" y="206" class="sm m" text-anchor="middle">내적</text>
+<rect x="322" y="246" width="420" height="32" rx="8" fill="#fff" stroke="#cfd5de"/>
+<text x="532" y="267" class="lbl" text-anchor="middle">점수 5개 → softmax → 가장 높은 후보가 1등</text>
+<path d="M657 236 L657 244" class="arr"/>
+</svg>
+<p class="cap"><b>그림 4.</b> 뉴스 인코더(그림 1의 NAML 상자)는 하나이고, 읽은 기사와 후보에 같은 가중치를 쓴다. 사용자 쪽은 가중 평균 한 번뿐이다.</p>
+</div>
+
+<h3>차원 한눈에 (공개 코드 MIND 설정)</h3>
+<div class="tbl"><table>
+<tr><th>단계</th><th class="n">모양</th></tr>
+<tr><td>제목 단어 → 사전 (fastText)</td><td class="n">30 × 300</td></tr>
+<tr><td>제목 CNN (창 3, 필터 400) → 가중 평균</td><td class="n">30 × 400 → 400</td></tr>
+<tr><td>본문 단어 → 사전 → CNN → 가중 평균</td><td class="n">50 × 300 → 50 × 400 → 400</td></tr>
+<tr><td>카테고리 번호 → 벡터 → Dense</td><td class="n">100 → 400</td></tr>
+<tr><td>하위 카테고리 번호 → 벡터 → Dense</td><td class="n">100 → 400</td></tr>
+<tr><td>관점 4개 → 관점 가중치 → 기사 벡터</td><td class="n">4 × 400 → 400</td></tr>
+<tr><td>읽은 기사 50개 → 가중 평균 → 사용자 벡터</td><td class="n">50 × 400 → 400</td></tr>
+<tr><td>점수 = 사용자 · 후보 (내적)</td><td class="n">후보 5개 × 숫자 1개</td></tr>
+</table></div>
+
+<!-- ===================== 4 ===================== -->
+<h2>4. NRMS · NAML · 우리 Transformer 비교</h2>
+<div class="tbl"><table>
+<tr><th style="width:20%"></th><th>NRMS</th><th>NAML</th><th>우리 SID Transformer</th></tr>
+<tr><td>기사를 무엇으로 나타내나</td><td>제목 글 (지난번) / 제목 + 부제목 (TODO ①)</td><td>제목 글 + 부제목 · 본문 글 + 카테고리 + 하위 카테고리</td><td>SID 번호 (c1 = 카테고리, c2 · c3 = 제목 + 부제목 임베딩을 양자화)</td></tr>
+<tr><td>글 읽는 방법</td><td>self-attention</td><td>CNN (창 3)</td><td>글을 직접 읽지 않음 (e5 임베딩은 SID 만들 때 한 번)</td></tr>
+<tr><td>사용자</td><td>기사끼리 self-attention + 가중 평균</td><td>가중 평균만</td><td>history SID 토큰 50개 × 4를 Transformer encoder가 읽음</td></tr>
+<tr><td>점수</td><td>내적</td><td>내적</td><td>후보 SID의 생성 확률 (log P 합)</td></tr>
+<tr><td>학습</td><td colspan="3">train 1pos4neg, 후보 5개 softmax cross-entropy, validation으로 epoch 선택</td></tr>
+<tr><td>인기 · 나이</td><td colspan="3">모델 안에는 없음. 점수에 같은 규칙으로 따로 더해 비교 (12시간 창)</td></tr>
+</table></div>
+<div class="interp"><span class="tag">해석</span>NAML은 셋 중 <b>기사 정보를 가장 많이 받는</b> 모델이다(본문, 카테고리까지). 그래서 "글을 많이 읽는 표준 모델"과 "번호(SID)로 기사를 나타내는 우리 방법"의 거리를 재기에 좋은 비교 대상이다.</div>
+
+<!-- ===================== 5 ===================== -->
+<h2>5. 우리 데이터를 어느 칸에 넣나</h2>
+<p>공개 코드는 MIND 데이터 형식(news.tsv)을 읽는다. MIND에는 본문이 없어서 NAML의 <b>본문 칸에 abstract(요약)</b>를 넣는다. EB-NeRD에서 abstract에 해당하는 것이 <b>부제목</b>이고, EB-NeRD에는 본문도 있다. 그래서 아래처럼 넣었다.</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 840 290" role="img" aria-label="EB-NeRD 칸 매핑">
+<text x="16" y="24" class="head">EB-NeRD 기사 → NAML 입력 칸</text>
+<text x="110" y="52" class="lbl b m" text-anchor="middle">EB-NeRD</text>
+<text x="640" y="52" class="lbl b m" text-anchor="middle">NAML 칸 (공개 코드 길이)</text>
+<g class="lbl" text-anchor="middle">
+<rect x="30" y="64" width="160" height="34" rx="8" class="box"/><text x="110" y="86">제목 (평균 7단어)</text>
+<rect x="30" y="112" width="160" height="34" rx="8" class="box"/><text x="110" y="134">부제목 (평균 20단어)</text>
+<rect x="30" y="160" width="160" height="34" rx="8" class="box"/><text x="110" y="182">본문 (평균 450단어)</text>
+<rect x="30" y="208" width="160" height="34" rx="8" class="cat"/><text x="110" y="230">category</text>
+<rect x="30" y="250" width="160" height="34" rx="8" class="cat"/><text x="110" y="272">subcategory 목록</text>
+<rect x="540" y="64" width="200" height="34" rx="8" class="enc"/><text x="640" y="86">제목 칸 (30단어)</text>
+<rect x="540" y="122" width="200" height="58" rx="8" class="enc"/><text x="640" y="146">본문 칸 (50단어)</text><text x="640" y="166" class="sm m">= 부제목 → 본문 앞부분</text>
+<rect x="540" y="208" width="200" height="34" rx="8" class="cat"/><text x="640" y="230">카테고리 칸 (25종)</text>
+<rect x="540" y="250" width="200" height="34" rx="8" class="cat"/><text x="640" y="272">하위 카테고리 칸</text>
+</g>
+<path d="M192 81 L536 81" class="arr" marker-end="url(#ah)"/>
+<path d="M192 129 L536 142" class="arr" marker-end="url(#ah)"/>
+<path d="M192 177 L536 160" class="arr" marker-end="url(#ah)"/>
+<path d="M192 225 L536 225" class="arr" marker-end="url(#ah)"/>
+<path d="M192 267 L536 267" class="arr" marker-end="url(#ah)"/>
+<text x="364" y="262" class="sm m" text-anchor="middle">첫 번째 값 (없으면 0번)</text>
+<text x="364" y="196" class="sm m" text-anchor="middle">부제목 다음에 이어 붙임</text>
+</svg>
+<p class="cap"><b>그림 5.</b> 본문 칸에는 부제목을 먼저 넣고 본문을 이어 붙인 뒤 앞 50단어만 쓴다. 단어 수는 공개 코드 토크나이저 기준(문장부호도 한 단어로 센다), 기사 20,738개 전체 기준이다.</p>
+</div>
+<div class="tbl"><table>
+<tr><th>칸</th><th>실제로 들어가는 양 (기사 전체 기준)</th></tr>
+<tr><td>제목 칸</td><td>제목 평균 7.0단어. 30단어를 넘는 기사는 없다 (잘리지 않음).</td></tr>
+<tr><td>본문 칸</td><td>부제목 + 본문은 평균 467.5단어라 <b>91.3%가 50단어에서 잘린다.</b> 결과적으로 <b>부제목 전체(평균 약 20단어) + 본문 첫 30단어 정도</b>를 읽는다.</td></tr>
+<tr><td>카테고리 칸</td><td>category 25종.</td></tr>
+<tr><td>하위 카테고리 칸</td><td>subcategory는 목록이라 첫 번째 값을 쓴다. 목록이 비어 있는 기사(30.7%)는 0번(모름)이 된다.</td></tr>
+</table></div>
+<div class="note"><b>교수님께 확인하면 좋은 것: 본문 길이.</b> "공개 코드 설정 그대로"를 따르면 본문 칸은 50단어라 본문은 앞 30단어 정도만 들어간다. 본문을 더 읽히려면 본문 칸 길이(body_size)를 늘릴 수 있다(예: 100 또는 300). 원 논문은 실제 본문을 썼다. 지금 코드는 공개 설정(50)이 기본이고, 길이는 옵션으로 바꿀 수 있다.</div>
+
+<h3>단어 사전과 fastText</h3>
+<ul>
+<li>NRMS와 같은 덴마크어 fastText(cc.da.300)를 쓴다.</li>
+<li>사전 = 모델이 실제로 읽는 단어(제목 칸 30, 본문 칸 50) 중 fastText에 있는 것 + train 기사에만 있고 fastText에 없는 것(0 벡터에서 시작해 학습). 그 밖은 0번(모름).</li>
+<li>본문 단어가 들어가서 사전이 NRMS(제목만)보다 커진다.</li>
+</ul>
+
+<!-- ===================== 6 ===================== -->
+<h2>6. 설정</h2>
+<p>NRMS 때와 같은 원칙이다. <b>공개 코드 MIND 예제 설정에서 출발</b>하고, 학습률 × dropout만 한 칸씩 바꿔 본다. 값은 공개 예제 노트북이 출력한 설정과 같다.</p>
+<div class="tbl"><table>
+<tr><th>항목</th><th>값</th><th>뜻</th></tr>
+<tr><td>title_size · body_size</td><td>30 · 50</td><td>제목 칸 · 본문 칸 단어 수</td></tr>
+<tr><td>his_size</td><td>50</td><td>읽은 기사 최근 50개</td></tr>
+<tr><td>word_emb_dim</td><td>300</td><td>단어 벡터 크기 (fastText)</td></tr>
+<tr><td>filter_num · window_size</td><td>400 · 3</td><td>CNN 필터 400개, 창 3칸 → 기사 · 사용자 벡터 400차원</td></tr>
+<tr><td>vert_emb_dim · subvert_emb_dim</td><td>100 · 100</td><td>카테고리 · 하위 카테고리 벡터 크기</td></tr>
+<tr><td>vert_num · subvert_num</td><td>우리 사전 크기 + 1</td><td>MIND는 17 · 249. 우리는 카테고리 수로 자동으로 채운다.</td></tr>
+<tr><td>attention_hidden_dim</td><td>200</td><td>가중치(additive attention) 계산 크기</td></tr>
+<tr><td>dropout</td><td>0.2 (그리드)</td><td>학습 때 일부 숫자를 무작위로 꺼서 외우기를 막음</td></tr>
+<tr><td>learning_rate</td><td>1e-4 (그리드)</td><td>Adam</td></tr>
+<tr><td>batch · epoch · npratio</td><td>32 · 5 · 4</td><td>오답 4개 = 우리 1pos4neg와 같다</td></tr>
+</table></div>
+<p><b>그리드 (NRMS와 같다):</b> 학습률 5e-5 · 1e-4 · 2e-4 × dropout 0.1 · 0.2 · 0.3 = 9개를 seed 42로 돌린다. validation 절반 Top-1이 가장 높은 설정(같으면 기본값에 가까운 쪽)을 골라 seed 123 · 2026을 더 돌린다. test는 고르는 데 쓰지 않는다.</p>
+
+<!-- ===================== 7 ===================== -->
+<h2>7. TODO ①: NRMS 제목 + 부제목</h2>
+<p>모델과 설정은 지난번 NRMS와 <b>완전히 같고</b>, 제목 칸에 넣는 글만 바뀐다.</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 840 150" role="img" aria-label="NRMS 제목 칸">
+<text x="16" y="24" class="head">NRMS 제목 칸 (30단어)</text>
+<text x="16" y="60" class="lbl b">지난번</text>
+<rect x="110" y="42" width="84" height="28" rx="6" fill="#2a78d6"/><text x="152" y="61" class="sm b" fill="#fff" text-anchor="middle">제목 7</text>
+<rect x="194" y="42" width="276" height="28" rx="6" fill="none" stroke="#cfd5de" stroke-dasharray="4 4"/><text x="332" y="61" class="sm m" text-anchor="middle">빈칸</text>
+<text x="16" y="108" class="lbl b">TODO ①</text>
+<rect x="110" y="90" width="84" height="28" rx="6" fill="#2a78d6"/><text x="152" y="109" class="sm b" fill="#fff" text-anchor="middle">제목 7</text>
+<rect x="194" y="90" width="276" height="28" rx="6" fill="#7fa8e6"/><text x="332" y="109" class="sm b" fill="#fff" text-anchor="middle">부제목 (30단어까지)</text>
+<rect x="470" y="90" width="110" height="28" rx="6" fill="none" stroke="#d9792b" stroke-dasharray="4 4"/><text x="525" y="109" class="sm" fill="#d9792b" text-anchor="middle">넘으면 잘림</text>
+<line x1="470" y1="34" x2="470" y2="128" stroke="#14181f" stroke-width="1.5"/>
+<text x="476" y="140" class="sm m">30단어</text>
+</svg>
+<p class="cap"><b>그림 6.</b> 제목을 앞에 두고 부제목을 이어 붙인다. 30단어를 넘으면 <b>부제목 끝부분</b>이 잘리고 제목은 항상 남는다.</p>
+</div>
+<ul>
+<li>제목 + 부제목은 평균 26.7단어(중앙값 26)이고, <b>32.1%의 기사가 30단어를 넘어 부제목 끝이 잘린다.</b></li>
+<li>EB-NeRD 공식 NRMS 예시도 제목 칸 30토큰을 쓴다. 다만 공식 예시는 부제목을 <b>앞</b>에 두어 제목이 잘릴 수 있고, 우리는 제목을 앞에 둔다.</li>
+<li>결과는 지난번 결과를 덮어쓰지 않도록 이름 끝에 <code>_ts</code>가 붙은 폴더에 따로 생긴다.</li>
+</ul>
+
+<!-- ===================== 8 ===================== -->
+<h2>8. 실행 방법 (AWS)</h2>
+<p>지난번 NRMS와 같은 TensorFlow 환경(<code>~/minji/nrms_env</code>)과 fastText 파일을 그대로 쓴다. 새로 설치할 것은 없다. 각 스크립트가 변환 → 그리드 9개 → seed 2개를 자동으로 돈다(동시 2개씩).</p>
+<pre>cd ~/minji/SID_Project
+git pull origin claude/preprocess-fixed-cluster
+RUN=h TEXT=title_subtitle CUDA_VISIBLE_DEVICES=0 nohup bash experiments/v2_yeomin_rerun/9_nrms.sh > ~/minji/v2_nrms_ts_h.log 2>&1 &
+RUN=h CUDA_VISIBLE_DEVICES=1 nohup bash experiments/v2_yeomin_rerun/9_naml.sh > ~/minji/v2_naml_h.log 2>&1 &</pre>
+<p>끝나면 인기 · 나이를 더한 결과도 같은 규칙으로 계산한다.</p>
+<pre>cd ~/minji/SID_Project
+python experiments/v2_yeomin_rerun/popularity_window.py --runs h --pred-template '{v2}/nrms/{run}_ts/final/best_seed{seed}/{split}_candidate_scores.parquet' --out-name nrms_ts_window
+python experiments/v2_yeomin_rerun/popularity_window.py --runs h --pred-template '{v2}/naml/{run}/final/best_seed{seed}/{split}_candidate_scores.parquet' --out-name naml_window</pre>
+<ul>
+<li>결과 요약: NRMS는 <code>v2/nrms/h_ts/summary.csv</code>, NAML은 <code>v2/naml/h/summary.csv</code>.</li>
+<li>NAML은 본문 칸 때문에 NRMS보다 한 번에 읽는 단어가 많다. 로그에 <code>실패 (exit -9)</code>가 보이면 메모리가 부족해 꺼진 것이다. 그 폴더를 지우고 명령 앞에 <code>PARALLEL=1</code>을 붙여 다시 돌리면, 끝난 실행은 건너뛰고 나머지만 돈다.</li>
+</ul>
+
+<!-- ===================== 9 ===================== -->
+<h2>9. 이 컨테이너에서 확인한 것</h2>
+<p>같은 버전의 공개 코드(Recommenders @cc47866, TensorFlow 2.15, CPU)로 작은 데이터(행 300개, 1 epoch, 가짜 단어 벡터)를 써서 <b>스크립트 전체를 끝까지</b> 돌려 봤다. 숫자는 의미가 없고, 코드가 끝까지 도는지만 본 것이다.</p>
+<div class="tbl"><table>
+<tr><th>확인한 것</th><th>결과</th></tr>
+<tr><td>제목만(예전 방식) 변환 결과가 이전 코드와 같은가</td><td>news.tsv, 노출 파일, 단어 사전, 임베딩이 <b>바이트까지 같다</b>. 지난번 NRMS 결과의 재현에 영향 없음.</td></tr>
+<tr><td>NRMS 제목 + 부제목: 변환 → 그리드 9개 → seed 2개 → 요약</td><td>끝까지 돎. 격자 9개 + seed 2개 모두 정상 종료, 요약 파일 생성</td></tr>
+<tr><td>NAML: 변환 → 그리드 9개 → seed 2개 → 요약</td><td>끝까지 돎. 격자 9개 + seed 2개 모두 정상 종료, 요약 파일 생성 (아래 참고)</td></tr>
+<tr><td>점수 파일이 Transformer · NRMS 점수 파일과 같은 열인가</td><td>같다 (인기 · 나이 결합에 그대로 쓸 수 있음)</td></tr>
+</table></div>
+<ul>
+<li><b>NAML 설정이 맞게 들어갔나:</b> 실행 설정 기록에 제목 30 · 본문 50 · 필터 400 · 창 3 · 카테고리 벡터 100이 찍혔고, 카테고리 수(vert_num)와 하위 카테고리 수(subvert_num)는 우리 사전 크기로 자동으로 채워졌다.</li>
+<li><b>NRMS 제목 + 부제목:</b> 제목 칸이 "제목 + 부제목"으로 바뀐 것 말고는 지난번 NRMS와 설정이 같다(head 20 × 20, 제목 칸 30).</li>
+<li><b>메모리:</b> 이 컨테이너(메모리 15GB)에서 NAML 3개를 동시에 돌리자 4개가 메모리 부족으로 꺼졌다. 하나씩 다시 돌리니 모두 끝났다. 코드 문제가 아니라 동시 실행 수 문제다. AWS 기본값은 동시 2개다.</li>
+</ul>
+
+<!-- ===================== terms ===================== -->
+<h2 id="terms">용어 정리</h2>
+<div class="tbl"><table>
+<tr><th style="width:24%">용어</th><th>뜻</th></tr>
+<tr><td>관점 (view)</td><td>기사를 보는 한 가지 정보. NAML은 제목, 본문, 카테고리, 하위 카테고리 네 가지.</td></tr>
+<tr><td>CNN (1차원 합성곱)</td><td>창 몇 칸(여기서는 3)을 한 칸씩 밀며 주변 단어를 섞어 새 벡터를 만드는 방법. 짧은 구절을 잘 잡는다.</td></tr>
+<tr><td>필터</td><td>CNN에서 "이런 단어 묶음이 있나"를 점수 하나로 재는 학습되는 패턴. 400개면 자리마다 숫자 400개가 나온다.</td></tr>
+<tr><td>additive attention</td><td>여러 벡터마다 중요도 점수를 매기고(합 1) 가중 평균하는 방법. NAML은 단어 → 제목/본문, 관점 → 기사, 기사 → 사용자에서 세 번 쓴다.</td></tr>
+<tr><td>Dense (ReLU)</td><td>숫자 목록에 학습되는 표를 곱해 크기를 바꾸는 한 층. ReLU는 음수를 0으로 바꾸는 함수.</td></tr>
+<tr><td>self-attention</td><td>NRMS가 쓰는 방법. 단어(또는 기사)마다 다른 모든 단어를 얼마나 참고할지 정해 섞는다. NAML에는 없다.</td></tr>
+<tr><td>body_size</td><td>본문 칸에서 읽는 단어 수. 공개 설정 50.</td></tr>
+</table></div>
+
+<h2>출처</h2>
+<ul>
+<li>Wu et al. "Neural News Recommendation with Attentive Multi-View Learning." IJCAI 2019 (NAML).</li>
+<li>Wu et al. "Neural News Recommendation with Multi-Head Self-Attention." EMNLP 2019 (NRMS).</li>
+<li>Microsoft Recommenders, recommenders-team/recommenders @ cc47866: NAML 모델 · MINDAllIterator 코드, 예제 노트북 naml_MIND.ipynb의 설정 출력.</li>
+<li>EB-NeRD 공식 저장소 ebanalyse/ebnerd-benchmark의 NRMS 예시 (부제목 + 제목, 30토큰).</li>
+</ul>
+</main></body></html>

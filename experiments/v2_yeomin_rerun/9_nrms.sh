@@ -9,16 +9,25 @@
 #   2) 덴마크어 fastText:  mkdir -p ~/minji/fasttext && wget -c -P ~/minji/fasttext https://dl.fbaipublicfiles.com/fasttext/vectors-crawl/cc.da.300.vec.gz
 #
 #   RUN   h(기본) | r | v1   어느 실험의 1pos4neg 행을 쓸지 (NRMS 는 SID 를 안 쓴다)
+#   TEXT  title(기본, 제목만) | title_subtitle (제목 + 부제목, 30단어까지. 교수님 12/3)
+#         title_subtitle 결과는 이름 끝에 _ts 가 붙은 폴더에 따로 생긴다 (제목만 결과는 그대로)
 #   NRMS_PY  기본 ~/minji/nrms_env/bin/python     FT  기본 ~/minji/fasttext/cc.da.300.vec.gz
 #   PARALLEL 동시 실행 수 (기본 2)                 (테스트용) LIMIT=<행 수>, EPOCHS=<n>
-# 결과: $V2/nrms/mind_<RUN>/ (변환), $V2/nrms/<RUN>/grid/…, final/…, summary.csv, summary.json
+# 결과: $V2/nrms/mind_<RUN>[_ts]/ (변환), $V2/nrms/<RUN>[_ts]/grid/…, final/…, summary.csv, summary.json
 # NRMS + 인기 + 나이 (끝난 뒤): python experiments/v2_yeomin_rerun/popularity_window.py --runs h \
 #     --pred-template '{v2}/nrms/{run}/final/best_seed{seed}/{split}_candidate_scores.parquet' --out-name nrms_window
+#   (TEXT=title_subtitle 이면 {run} 뒤에 _ts:  '{v2}/nrms/{run}_ts/final/…' --out-name nrms_ts_window)
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 RUN="${RUN:-h}"; NRMS_PY="${NRMS_PY:-$HOME/minji/nrms_env/bin/python}"; FT="${FT:-$HOME/minji/fasttext/cc.da.300.vec.gz}"
 PARALLEL="${PARALLEL:-2}"
+TEXT="${TEXT:-title}"
+case "$TEXT" in
+    title) TS="" ;;
+    title_subtitle) TS="_ts" ;;
+    *) die "TEXT 는 title, title_subtitle" ;;
+esac
 case "$RUN" in
     v1) D=/home/ubuntu/shared/datasets/ebnerd
         TRAIN="$D/train_sequences_1pos4neg.parquet"; VAL="$D/validation_sequences_1pos4neg_half.parquet"; TEST="$D/test_sequences_1pos4neg.parquet" ;;
@@ -28,10 +37,10 @@ case "$RUN" in
     *) die "RUN 은 h, r, v1" ;;
 esac
 T="$REPO_ROOT/experiments/nrms_recommenders_v1"
-DATA="$V2/nrms/mind_${RUN}${LIMIT:+_limit$LIMIT}"
-ROOT="$V2/nrms/${RUN}${LIMIT:+_limit$LIMIT}"
+DATA="$V2/nrms/mind_${RUN}${TS}${LIMIT:+_limit$LIMIT}"
+ROOT="$V2/nrms/${RUN}${TS}${LIMIT:+_limit$LIMIT}"
 
-echo "== NRMS (Microsoft Recommenders): 행 $RUN → $ROOT"
+echo "== NRMS (Microsoft Recommenders): 행 $RUN · 텍스트 $TEXT → $ROOT"
 [[ -x "$NRMS_PY" ]] || die "TensorFlow 환경이 없습니다: $NRMS_PY (위 준비 1)"
 "$NRMS_PY" -c "import tensorflow as tf, sys; g=tf.config.list_physical_devices('GPU'); print('TF', tf.__version__, 'GPU', g); sys.exit(0 if g or '${ALLOW_CPU:-0}'=='1' else 1)" \
     || die "TensorFlow 가 GPU 를 못 찾았습니다"
@@ -41,12 +50,12 @@ if [[ ! -f "$DATA/vocab_stats.json" ]]; then
     [[ -e "$DATA" ]] && die "$DATA 가 끝나지 않은 채 있습니다 (지우고 다시)"
     echo "-- MIND 형식으로 변환"
     "$NRMS_PY" "$T/prepare_mind.py" --train "$TRAIN" --validation "$VAL" --test "$TEST" \
-        --articles "$REPO_ROOT/data/raw/articles.parquet" --fasttext "$FT" --out "$DATA" ${LIMIT:+--limit "$LIMIT"}
+        --articles "$REPO_ROOT/data/raw/articles.parquet" --fasttext "$FT" --out "$DATA" --view "$TEXT" ${LIMIT:+--limit "$LIMIT"}
 else
     echo "-- 변환 결과 있음: $DATA"
 fi
 mkdir -p "$ROOT"
-provenance "$ROOT" "run         $RUN (NRMS, Microsoft Recommenders @cc47866)" "data        $DATA" "train       $TRAIN" "validation  $VAL" "test        $TEST" "fasttext    $FT"
+provenance "$ROOT" "run         $RUN (NRMS, Microsoft Recommenders @cc47866, 텍스트 $TEXT)" "data        $DATA" "train       $TRAIN" "validation  $VAL" "test        $TEST" "fasttext    $FT"
 echo "-- 그리드서치 (seed 42) → 최종 seed 123 · 2026"
 "$NRMS_PY" "$T/grid_nrms.py" --data "$DATA" --root "$ROOT" --python "$NRMS_PY" --parallel "$PARALLEL" ${EPOCHS:+--epochs "$EPOCHS"}
 echo "== 완료: $ROOT/summary.csv"

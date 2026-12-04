@@ -1,6 +1,8 @@
-"""NRMS 그리드서치 (교수님 방향: 공개 코드 기본값에서 출발해 조금씩 바꿔 봄) → 가장 좋은 설정으로 seed 3개.
+"""NRMS · NAML 그리드서치 (교수님 방향: 공개 코드 기본값에서 출발해 조금씩 바꿔 봄) → 가장 좋은 설정으로 seed 3개.
 
-    python experiments/nrms_recommenders_v1/grid_nrms.py --data <prepare_mind 폴더> --root <결과 폴더>
+    python experiments/nrms_recommenders_v1/grid_nrms.py --data <prepare_mind 폴더> --root <결과 폴더> [--model nrms|naml]
+
+NRMS · NAML 모두 공개 코드 기본값이 lr 1e-4 · dropout 0.2 라서 같은 격자를 쓴다.
 
 1) seed 42 로 학습률 × dropout 격자 (기본 1e-4 · 0.2 를 가운데에 두고 한 칸씩): run_nrms.py 를 차례로 (--parallel 로 동시에) 실행
 2) validation 절반 Top-1 이 가장 높은 설정 (같으면 기본값에 가까운 쪽) → seed 123 · 2026 으로 같은 설정 실행
@@ -59,9 +61,10 @@ def main():
     ap.add_argument("--final-seeds", nargs="+", type=int, default=[123, 2026])
     ap.add_argument("--parallel", type=int, default=1, help="동시에 돌릴 실행 수 (GPU 하나에 2 정도)")
     ap.add_argument("--epochs", type=int, default=None, help="(테스트용) 기본 5")
+    ap.add_argument("--model", choices=["nrms", "naml"], default="nrms")
     a = ap.parse_args()
     data, root = Path(a.data).expanduser(), Path(a.root).expanduser()
-    extra = ["--epochs", str(a.epochs)] if a.epochs else []
+    extra = (["--epochs", str(a.epochs)] if a.epochs else []) + ["--model", a.model]
 
     grid = [(lr, do) for lr in a.lrs for do in a.dropouts]
     print(f"격자 {len(grid)}개 (seed {a.grid_seed}): " + ", ".join(name(lr, do, a.grid_seed) for lr, do in grid), flush=True)

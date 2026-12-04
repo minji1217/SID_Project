@@ -1,8 +1,11 @@
-"""Microsoft Recommenders NRMS (모델 코드 수정 없음) 를 prepare_mind.py 결과로 학습 + test.
+"""Microsoft Recommenders NRMS · NAML (모델 코드 수정 없음) 을 prepare_mind.py 결과로 학습 + test.
 
-    python experiments/nrms_recommenders_v1/run_nrms.py --data <prepare_mind 폴더> --out <결과 폴더> --seed 42 [--lr 1e-4 --dropout 0.2 ...]
+    python experiments/nrms_recommenders_v1/run_nrms.py --data <prepare_mind 폴더> --out <결과 폴더> --seed 42 [--model nrms] [--lr 1e-4 --dropout 0.2 ...]
 
-모델 · 학습 단계 · 점수: recommenders.models.newsrec (NRMSModel, MINDIterator) 그대로.
+--model nrms (기본): NRMSModel + MINDIterator, nrms.yaml.  prepare_mind --view title 또는 title_subtitle 결과를 쓴다.
+--model naml       : NAMLModel + MINDAllIterator, naml.yaml. prepare_mind --view naml 결과를 쓴다
+                     (vert_dict.pkl · subvert_dict.pkl 이 있어야 하고, vert_num · subvert_num 은 사전 크기로 채운다).
+모델 · 학습 단계 · 점수: recommenders.models.newsrec (모델 · 반복자 클래스) 그대로.
   학습 = 공개 코드의 train_iterator 로 1 epoch 씩 model.train(batch) (BaseModel.fit 과 같은 반복), 정답 1 + 오답 4 softmax.
   평가 = 공개 코드의 run_fast_eval (뉴스 벡터 · 사용자 벡터 내적). 우리 지표 (popularity_fusion.metrics, 동점 기대값) 로 계산.
   epoch 마다 validation 절반 Top-1 → 가장 좋은 epoch 의 가중치로 test 한 번.
@@ -56,7 +59,8 @@ def main():
     ap.add_argument("--data", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--yaml", default=str(HERE / "nrms.yaml"), help="기본값 = 공개 코드 MIND 예제 설정")
+    ap.add_argument("--model", choices=["nrms", "naml"], default="nrms")
+    ap.add_argument("--yaml", default=None, help="기본값 = 공개 코드 MIND 예제 설정 (<model>.yaml)")
     ap.add_argument("--lr", type=float, default=None)
     ap.add_argument("--dropout", type=float, default=None)
     ap.add_argument("--head-num", type=int, default=None)
@@ -68,19 +72,43 @@ def main():
     if out.exists():
         sys.exit(f"멈춤: {out} 가 이미 있습니다 (덮어쓰지 않음)")
 
-    import tensorflow as tf
-    from recommenders.models.newsrec.io.mind_iterator import MINDIterator
-    from recommenders.models.newsrec.models.nrms import NRMSModel
-    from recommenders.models.newsrec.newsrec_utils import prepare_hparams
+    import pickle
 
+    import tensorflow as tf
+    from recommenders.models.newsrec.newsrec_utils import prepare_hparams
+    if a.model == "naml":
+        from recommenders.models.newsrec.io.mind_all_iterator import MINDAllIterator as Iterator
+        from recommenders.models.newsrec.models.naml import NAMLModel as Model
+    else:
+        from recommenders.models.newsrec.io.mind_iterator import MINDIterator as Iterator
+        from recommenders.models.newsrec.models.nrms import NRMSModel as Model
+
+    stats = json.loads((data / "vocab_stats.json").read_text())
+    view = stats.get("view", "title")
+    if (a.model == "naml") != (view == "naml"):
+        sys.exit(f"--model {a.model} 와 데이터 view '{view}' 가 맞지 않습니다 (naml 은 --view naml 로 만든 데이터)")
     over = {k: v for k, v in {"learning_rate": a.lr, "dropout": a.dropout, "head_num": a.head_num, "head_dim": a.head_dim,
                               "batch_size": a.batch_size, "epochs": a.epochs}.items() if v is not None}
-    hp = prepare_hparams(a.yaml, wordEmb_file=str(data / "embedding.npy"), wordDict_file=str(data / "word_dict.pkl"),
-                         userDict_file=str(data / "uid2index.pkl"), **over)
+    files = {"wordEmb_file": str(data / "embedding.npy"), "wordDict_file": str(data / "word_dict.pkl"),
+             "userDict_file": str(data / "uid2index.pkl")}
+    keys = ["title_size", "his_size", "npratio", "word_emb_dim", "dropout", "attention_hidden_dim"]
+    if a.model == "naml":
+        files.update(vertDict_file=str(data / "vert_dict.pkl"), subvertDict_file=str(data / "subvert_dict.pkl"))
+        over_data = {"vert_num": len(pickle.load(open(data / "vert_dict.pkl", "rb"))) + 1,
+                     "subvert_num": len(pickle.load(open(data / "subvert_dict.pkl", "rb"))) + 1}
+        keys += ["body_size", "vert_num", "subvert_num", "vert_emb_dim", "subvert_emb_dim", "filter_num", "window_size",
+                 "cnn_activation", "dense_activation"]
+    else:
+        over_data = {}
+        keys += ["head_num", "head_dim"]
+    for k in ("title_size", "body_size"):          # prepare_mind 가 자른 길이와 모델이 읽는 길이가 같아야 한다
+        if k in stats and k in keys and k not in over_data:
+            over_data[k] = stats[k]
+    keys += ["learning_rate", "optimizer", "loss", "epochs", "batch_size"]
+    hp = prepare_hparams(a.yaml or str(HERE / f"{a.model}.yaml"), **files, **over_data, **over)
     out.mkdir(parents=True)
-    cfg = {"seed": a.seed, "data": str(data), "overrides": over,
-           **{k: getattr(hp, k) for k in ("title_size", "his_size", "npratio", "word_emb_dim", "dropout", "attention_hidden_dim",
-                                           "head_num", "head_dim", "learning_rate", "optimizer", "loss", "epochs", "batch_size")}}
+    cfg = {"model": a.model, "view": view, "seed": a.seed, "data": str(data), "overrides": over,
+           **{k: getattr(hp, k) for k in keys}}
     (out / "config.json").write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
     log("설정 " + " · ".join(f"{k} {v}" for k, v in cfg.items() if k not in ("data",)) + f" · TF {tf.__version__} · GPU {tf.config.list_physical_devices('GPU')}")
 
@@ -90,7 +118,7 @@ def main():
     def met(S, y):
         return metrics(pd.DataFrame({"label": y.reshape(-1)}), S.reshape(-1))
 
-    model = NRMSModel(hp, MINDIterator, seed=a.seed)
+    model = Model(hp, Iterator, seed=a.seed)
     hist, best, best_ep, best_w = [], -1.0, 0, None
     S0 = scores(model, news, data / "valid_behaviors.tsv", len(meta["valid"]))
     log(f"[epoch 0] val Top-1 {met(S0, Y['valid'])['top1']:.2%}")
@@ -115,7 +143,7 @@ def main():
     np.savez_compressed(out / "best_weights.npz", *best_w)
     res = {"best_epoch": best_ep, "config": cfg}
     for k in ("valid", "test"):
-        model.test_iterator = MINDIterator(hp, col_spliter="\t")      # 기억해 둔 노출 파일을 버리고 새로 읽게
+        model.test_iterator = Iterator(hp, col_spliter="\t")      # 기억해 둔 노출 파일을 버리고 새로 읽게
         S = scores(model, news, data / f"{k}_behaviors.tsv", len(meta[k]))
         to_frame(meta[k], S).to_parquet(out / f"{'val' if k == 'valid' else 'test'}_candidate_scores.parquet", index=False)
         res["validation" if k == "valid" else "test"] = met(S, Y[k])

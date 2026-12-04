@@ -1,0 +1,33 @@
+# Microsoft Recommenders NAML 기본 설정 (MIND 예제 노트북 examples/00_quick_start/naml_MIND.ipynb 의 print(hparams) 출력과 같은 값)
+# recommenders-team/recommenders @ cc47866b0599721f8544d1cc850a5a1db091acb3
+# 파일 경로(wordEmb_file, wordDict_file, userDict_file, vertDict_file, subvertDict_file)와
+# vert_num · subvert_num (MIND 는 17 · 249, 우리는 카테고리 사전 크기)은 run_nrms.py 가 채운다.
+data:
+  title_size: 30
+  body_size: 50
+  his_size: 50
+  vert_num: 17
+  subvert_num: 249
+  data_format: naml
+  npratio: 4
+info:
+  metrics: [group_auc, mean_mrr, ndcg@5;10]
+  show_step: 100000
+model:
+  attention_hidden_dim: 200
+  word_emb_dim: 300
+  vert_emb_dim: 100
+  subvert_emb_dim: 100
+  filter_num: 400
+  window_size: 3
+  cnn_activation: relu
+  dense_activation: relu
+  dropout: 0.2
+  model_type: naml
+train:
+  batch_size: 32
+  epochs: 5
+  learning_rate: 0.0001
+  loss: cross_entropy_loss
+  optimizer: adam
+  support_quick_scoring: true
