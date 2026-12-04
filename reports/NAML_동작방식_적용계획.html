@@ -345,10 +345,10 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 
 <!-- ===================== 8 ===================== -->
 <h2>8. 실행 방법 (AWS)</h2>
-<p>지난번 NRMS와 같은 TensorFlow 환경(<code>~/minji/nrms_env</code>)과 fastText 파일을 그대로 쓴다. 새로 설치할 것은 없다. 각 스크립트가 변환 → 그리드 9개 → seed 2개를 자동으로 돈다. AWS GPU는 0번 하나(L4)라 둘 다 0번에 둔다. GPU 메모리는 필요한 만큼만 잡아서 같이 돌릴 수 있고, 서버 메모리를 아끼려고 NRMS는 하나씩(<code>PARALLEL=1</code>), NAML은 둘씩(기본) 돌린다.</p>
+<p>지난번 NRMS와 같은 TensorFlow 환경(<code>~/minji/nrms_env</code>)과 fastText 파일을 그대로 쓴다. 새로 설치할 것은 없다. 각 스크립트가 변환 → 그리드 9개 → seed 2개를 자동으로 돈다. AWS GPU는 0번 하나(L4)라 둘 다 0번에 둔다. GPU 메모리는 필요한 만큼만 잡아서 같이 돌릴 수 있고, <b>둘 다 하나씩(<code>PARALLEL=1</code>)</b> 돌린다. 12/4에 NAML 둘 + NRMS 하나(모두 세 개)를 한 GPU에 돌렸더니 NAML 하나가 GPU 메모리 부족(OOM)으로 멈췄다. NAML은 학습 때 읽은 기사 50개 × 본문 50단어 × 필터 400 크기의 큰 텐서를 만들고, TensorFlow는 한 번 잡은 GPU 메모리를 돌려주지 않아서 여럿이 같이 돌면 부족해진다. 서버 메모리(15GB)도 빠듯했다.</p>
 <pre>cd ~/minji/SID_Project
 git pull origin claude/preprocess-fixed-cluster
-RUN=h CUDA_VISIBLE_DEVICES=0 nohup bash experiments/v2_yeomin_rerun/9_naml.sh > ~/minji/v2_naml_h.log 2>&1 &
+RUN=h PARALLEL=1 CUDA_VISIBLE_DEVICES=0 nohup bash experiments/v2_yeomin_rerun/9_naml.sh > ~/minji/v2_naml_h.log 2>&1 &
 RUN=h TEXT=title_subtitle PARALLEL=1 CUDA_VISIBLE_DEVICES=0 nohup bash experiments/v2_yeomin_rerun/9_nrms.sh > ~/minji/v2_nrms_ts_h.log 2>&1 &</pre>
 <p class="cap">GPU 번호는 <code>nvidia-smi</code>에 보이는 번호만 쓴다. 없는 번호를 주면 스크립트가 "GPU를 못 찾았습니다"로 멈춘다(폴더는 만들지 않으므로 그대로 다시 돌리면 된다).</p>
 

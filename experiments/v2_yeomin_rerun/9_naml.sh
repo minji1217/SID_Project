@@ -11,6 +11,8 @@
 #   RUN   h(기본) | r | v1   어느 실험의 1pos4neg 행을 쓸지 (NAML 은 SID 를 안 쓴다)
 #   BODY_SIZE  본문 칸 단어 수. 50(기본) = 공개 코드 MIND 설정. 300 = 저자 공개 코드 설정 (원 논문 데이터는 실제 본문).
 #              50 이 아니면 결과 폴더 이름 끝에 _b<값> 이 붙는다 (기본 결과와 섞이지 않음).
+#   LR · DROPOUT  둘 다 주면 그리드 없이 이 설정 하나만 seed 42 · 123 · 2026 으로 돈다 (예: H 에서 고른 설정을 R 행에).
+#              결과 폴더 이름 끝에 _fix 가 붙는다 (전체 그리드 결과와 섞이지 않음).
 #   NRMS_PY  기본 ~/minji/nrms_env/bin/python     FT  기본 ~/minji/fasttext/cc.da.300.vec.gz
 #   PARALLEL 동시 실행 수 (기본 2)                 (테스트용) LIMIT=<행 수>, EPOCHS=<n>
 # 결과: $V2/naml/mind_<RUN>[_b<BODY_SIZE>]/ (변환), $V2/naml/<RUN>[_b<BODY_SIZE>]/grid/…, final/…, summary.csv, summary.json
@@ -35,6 +37,12 @@ esac
 T="$REPO_ROOT/experiments/nrms_recommenders_v1"
 DATA="$V2/naml/mind_${RUN}${BS}${LIMIT:+_limit$LIMIT}"
 ROOT="$V2/naml/${RUN}${BS}${LIMIT:+_limit$LIMIT}"
+if [[ -n "${LR:-}${DROPOUT:-}" ]]; then
+    [[ -n "${LR:-}" && -n "${DROPOUT:-}" ]] || die "LR 과 DROPOUT 은 함께 준다"
+    ROOT="${ROOT}_fix"; SETTING="lr $LR · dropout $DROPOUT 고정 (그리드 없음)"
+else
+    SETTING="그리드서치 9개"
+fi
 
 echo "== NAML (Microsoft Recommenders): 행 $RUN · 본문 칸 $BODY_SIZE 단어 → $ROOT"
 [[ -x "$NRMS_PY" ]] || die "TensorFlow 환경이 없습니다: $NRMS_PY (9_nrms.sh 준비 1)"
@@ -51,7 +59,7 @@ else
     echo "-- 변환 결과 있음: $DATA"
 fi
 mkdir -p "$ROOT"
-provenance "$ROOT" "run         $RUN (NAML, Microsoft Recommenders @cc47866, 본문 칸 $BODY_SIZE)" "data        $DATA" "train       $TRAIN" "validation  $VAL" "test        $TEST" "fasttext    $FT"
-echo "-- 그리드서치 (seed 42) → 최종 seed 123 · 2026"
-"$NRMS_PY" "$T/grid_nrms.py" --model naml --data "$DATA" --root "$ROOT" --python "$NRMS_PY" --parallel "$PARALLEL" ${EPOCHS:+--epochs "$EPOCHS"}
+provenance "$ROOT" "run         $RUN (NAML, Microsoft Recommenders @cc47866, 본문 칸 $BODY_SIZE)" "data        $DATA" "train       $TRAIN" "validation  $VAL" "test        $TEST" "fasttext    $FT" "setting     $SETTING"
+echo "-- $SETTING (seed 42) → 최종 seed 123 · 2026"
+"$NRMS_PY" "$T/grid_nrms.py" --model naml --data "$DATA" --root "$ROOT" --python "$NRMS_PY" --parallel "$PARALLEL" ${EPOCHS:+--epochs "$EPOCHS"} ${LR:+--lrs "$LR"} ${DROPOUT:+--dropouts "$DROPOUT"}
 echo "== 완료: $ROOT/summary.csv"
