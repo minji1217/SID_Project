@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loss 계산 방식</title>
+<style>
+:root{--ink:#1f2328;--sub:#57606a;--line:#d8dee4}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;line-height:1.7;font-size:16px;word-break:keep-all;overflow-wrap:break-word}
+p,li,td,figcaption,.eq .c{text-wrap:pretty}
+main{max-width:900px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:21px;margin:40px 0 10px;padding-top:12px;border-top:2px solid var(--line)}
+.meta{color:var(--sub);font-size:14px;margin-bottom:8px}
+.eq{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif;font-size:20px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:14px 10px;margin:12px 0;overflow-x:auto;white-space:nowrap;background:#fafbfc}
+.eq .c{font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:14px;color:var(--sub);display:block;margin-top:4px;white-space:normal}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#f0f3f6}
+.scroll{overflow-x:auto}
+figure{margin:14px 0;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}
+figcaption{font-size:14px;color:var(--sub);margin-top:6px}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif}
+.small{font-size:14px;color:var(--sub)}
+ul.small{padding-left:20px;margin:6px 0}
+@media (max-width:640px){.eq{font-size:16px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Loss 계산 방식</h1>
+<div class="meta">EB-NeRD 기준 · RQ-VAE (SID 생성) · SID Transformer (다음 클릭 예측) · 학습 코드 기준</div>
+<p class="small" style="margin:0">실험 H · R의 loss 식은 같다. 두 실험의 핵심 설계 차이는 loss 밖의 두 곳이다. ① 학습 전 Q2 코드북 시작값을 KMeans로 잡을 때와 ② 학습 후 사건 C2(Validation에만 있는 기사가 물려받는 c2)를 정할 때, H는 Train 사건별 h 평균을, R은 Train 사건별 r1 평균을 쓴다. 이 차이 때문에 학습된 코드북과 매칭 결과도 달라질 수 있다.</p>
+
+<!-- ===================== RQ-VAE ===================== -->
+<h2>1. RQ-VAE</h2>
+<p><b>입력 x</b>는 기사의 "제목 + 부제목"을 <b>e5</b>(intfloat/multilingual-e5-base, 최대 256토큰)에 넣어 얻은 768차원 임베딩이다. 미리 한 번 계산해 두며, e5는 학습하지 않는다(loss의 gradient는 e5까지 가지 않는다).</p>
+<p>인코더가 x를 h로 바꾼다. 각 단계는 입력에서 코드 벡터를 골라 빼고, 남은 차이(residual)를 다음 단계로 넘긴다.</p>
+<ul>
+<li><b>Q1:</b> c1 = 카테고리로 정해져 있고 q1 = Q1[c1]. 인덱스는 고정이지만 Q1 벡터 자체는 학습된다. r1 = h − q1.</li>
+<li><b>Q2:</b> r1에 가장 가까운 코드 c2를 고르고 q2 = Q2[c2]. r2 = r1 − q2.</li>
+<li><b>Q3:</b> r2에 가장 가까운 코드 c3를 고르고 q3 = Q3[c3].</li>
+</ul>
+<p>인덱스 (c1, c2, c3)는 SID가 되고, 세 코드 벡터의 합 q1 + q2 + q3가 디코더에 들어가 x̂를 만든다. 인덱스를 더하는 것이 아니라 벡터를 더한다.</p>
+
+<figure>
+<svg viewBox="0 26 860 320" role="img" aria-label="RQ-VAE 학습 단계: residual 양자화, 세 코드 벡터의 합, loss 위치">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2410c"/></marker>
+</defs>
+<style>.t{font-size:14px;fill:#1f2328}.b{font-weight:700}.s{font-size:12.5px;fill:#57606a}.p{font-size:12.5px;fill:#6d28d9;font-weight:700}.o{font-size:13px;fill:#c2410c;font-weight:700}.ln{stroke:#57606a;stroke-width:1.6;fill:none}.od{stroke:#c2410c;stroke-width:1.6;fill:none;stroke-dasharray:5 4}</style>
+
+<!-- x → 인코더 → h -->
+<rect x="10" y="38" width="70" height="44" rx="8" fill="#f0f3f6" stroke="#d8dee4"/><text x="45" y="57" class="t b" text-anchor="middle">x</text><text x="45" y="73" class="s" text-anchor="middle">e5 768</text>
+<path d="M80 60 L98 60" class="ln" marker-end="url(#a)"/>
+<rect x="100" y="38" width="90" height="44" rx="8" fill="#dbeafe" stroke="#93c5fd"/><text x="145" y="65" class="t b" text-anchor="middle">인코더</text>
+<path d="M190 60 L208 60" class="ln" marker-end="url(#a)"/>
+<text x="222" y="66" class="t b" text-anchor="middle">h</text>
+
+<!-- 위쪽 residual 줄 -->
+<path d="M234 60 L416 60" class="ln" marker-end="url(#a)"/>
+<circle cx="330" cy="60" r="3.5" fill="#57606a"/>
+<circle cx="430" cy="60" r="12" fill="#fff" stroke="#57606a" stroke-width="1.6"/><text x="430" y="65" class="t b" text-anchor="middle">−</text>
+<path d="M442 60 L616 60" class="ln" marker-end="url(#a)"/><text x="480" y="52" class="t b" text-anchor="middle">r1</text>
+<circle cx="530" cy="60" r="3.5" fill="#57606a"/>
+<circle cx="630" cy="60" r="12" fill="#fff" stroke="#57606a" stroke-width="1.6"/><text x="630" y="65" class="t b" text-anchor="middle">−</text>
+<path d="M642 60 L730 60 L730 103" class="ln" marker-end="url(#a)"/><text x="680" y="52" class="t b" text-anchor="middle">r2</text>
+
+<!-- 각 Q 의 입력 -->
+<path d="M330 60 L330 103" class="ln" marker-end="url(#a)"/>
+<path d="M530 60 L530 103" class="ln" marker-end="url(#a)"/>
+
+<!-- Q 상자 -->
+<rect x="270" y="105" width="120" height="50" rx="8" fill="#dcfce7" stroke="#86efac"/><text x="330" y="126" class="t b" text-anchor="middle">Q1</text><text x="330" y="145" class="p" text-anchor="middle">c1 = 카테고리</text>
+<rect x="470" y="105" width="120" height="50" rx="8" fill="#dcfce7" stroke="#86efac"/><text x="530" y="126" class="t b" text-anchor="middle">Q2</text><text x="530" y="145" class="p" text-anchor="middle">c2 = r1 최근접</text>
+<rect x="670" y="105" width="120" height="50" rx="8" fill="#dcfce7" stroke="#86efac"/><text x="730" y="126" class="t b" text-anchor="middle">Q3</text><text x="730" y="145" class="p" text-anchor="middle">c3 = r2 최근접</text>
+<text x="386" y="120" class="o" text-anchor="end">②③</text>
+<text x="586" y="120" class="o" text-anchor="end">②③</text>
+<text x="786" y="120" class="o" text-anchor="end">②③</text>
+
+<!-- q1, q2 를 빼기 노드로 -->
+<path d="M330 155 L330 185 L430 185 L430 74" class="ln" marker-end="url(#a)"/><text x="400" y="178" class="t b" text-anchor="middle">q1</text>
+<path d="M530 155 L530 185 L630 185 L630 74" class="ln" marker-end="url(#a)"/><text x="600" y="178" class="t b" text-anchor="middle">q2</text>
+<circle cx="330" cy="185" r="3.5" fill="#57606a"/><circle cx="530" cy="185" r="3.5" fill="#57606a"/>
+<text x="752" y="178" class="t b" text-anchor="middle">q3</text>
+
+<!-- 세 벡터의 합 -->
+<path d="M330 185 L330 250 L516 250" class="ln" marker-end="url(#a)"/>
+<path d="M530 185 L530 236" class="ln" marker-end="url(#a)"/>
+<path d="M730 155 L730 250 L544 250" class="ln" marker-end="url(#a)"/>
+<circle cx="530" cy="250" r="12" fill="#fff" stroke="#57606a" stroke-width="1.6"/><text x="530" y="255" class="t b" text-anchor="middle">+</text>
+<path d="M530 262 L530 293" class="ln" marker-end="url(#a)"/><text x="540" y="283" class="s">q1 + q2 + q3</text>
+<rect x="470" y="295" width="120" height="44" rx="8" fill="#dbeafe" stroke="#93c5fd"/><text x="530" y="322" class="t b" text-anchor="middle">디코더</text>
+<path d="M470 317 L82 317" class="ln" marker-end="url(#a)"/>
+<rect x="10" y="295" width="70" height="44" rx="8" fill="#f0f3f6" stroke="#d8dee4"/><text x="45" y="322" class="t b" text-anchor="middle">x̂</text>
+
+<!-- ① 복원 -->
+<path d="M45 82 L45 295" class="od"/>
+<text x="56" y="186" class="o">① 복원</text><text x="56" y="204" class="o">‖x̂ − x‖²</text>
+</svg>
+<svg viewBox="0 0 860 150" role="img" aria-label="uniqueness loss: 양자화 전 h와 SID를 따로 받아 계산" style="margin-top:10px;border-top:1px dashed #d8dee4">
+<defs>
+<marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"/></marker>
+</defs>
+<style>.t{font-size:14px;fill:#1f2328}.b{font-weight:700}.s{font-size:12.5px;fill:#57606a}.p{font-size:12.5px;fill:#6d28d9;font-weight:700}.ln{stroke:#57606a;stroke-width:1.6;fill:none}</style>
+<rect x="20" y="16" width="260" height="50" rx="8" fill="#f0f3f6" stroke="#d8dee4"/><text x="150" y="37" class="t b" text-anchor="middle">h (양자화 전)</text><text x="150" y="56" class="s" text-anchor="middle">batch 256개 기사</text>
+<path d="M280 41 L328 41" class="ln" marker-end="url(#a2)"/>
+<rect x="330" y="16" width="240" height="50" rx="8" fill="#fff" stroke="#d8dee4"/><text x="450" y="37" class="t b" text-anchor="middle">코사인 유사도</text><text x="450" y="56" class="s" text-anchor="middle">모든 기사 쌍 (i, j)</text>
+<rect x="20" y="86" width="260" height="50" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/><text x="150" y="107" class="p" text-anchor="middle">SID = (c1, c2, c3)</text><text x="150" y="126" class="s" text-anchor="middle">Q1 · Q2 · Q3가 고른 인덱스</text>
+<path d="M280 111 L328 111" class="ln" marker-end="url(#a2)"/>
+<rect x="330" y="86" width="240" height="50" rx="8" fill="#fff" stroke="#d8dee4"/><text x="450" y="107" class="t b" text-anchor="middle">충돌 쌍 표시</text><text x="450" y="126" class="s" text-anchor="middle">세 인덱스가 모두 같은 쌍 (자기 자신 제외)</text>
+<path d="M570 41 L600 41 L600 64 L626 64" class="ln" marker-end="url(#a2)"/>
+<path d="M570 111 L600 111 L600 88 L626 88" class="ln" marker-end="url(#a2)"/>
+<rect x="628" y="40" width="222" height="72" rx="8" fill="#ffedd5" stroke="#fdba74"/><text x="739" y="63" font-size="14" font-weight="700" fill="#c2410c" text-anchor="middle">④ uniqueness</text><text x="739" y="83" class="s" text-anchor="middle">충돌 쌍만 max(0, cos − 0.5) 평균</text><text x="739" y="101" class="s" text-anchor="middle">충돌 쌍이 없으면 0</text>
+</svg>
+<figcaption>RQ-VAE 학습 단계의 forward와 loss 계산. 위: 회색 화살표는 벡터가 흐르는 길이고, 초록 상자 안의 보라색 글자는 각 단계가 고른 인덱스다. 아래: 세 인덱스가 SID가 되고, ④ uniqueness는 양자화 전 h와 SID를 따로 받아 계산한다. ②③은 각 단계에서 입력(h, r1, r2)과 그 단계가 고른 코드 벡터(q1, q2, q3)를 비교한다.</figcaption>
+</figure>
+
+<div class="eq">L<sub>RQ-VAE</sub> = mean<sub>batch</sub>( 1.0·L<sub>rec</sub> + 0.25·L<sub>cb</sub> + 0.1·L<sub>com</sub> ) + 0.05·L<sub>uniq</sub>
+<span class="c">앞의 세 항은 기사마다 계산해 batch(256개 기사)로 평균한다 · L<sub>uniq</sub>는 batch 전체에서 나오는 값 하나다</span></div>
+
+<div class="scroll"><table>
+<tr><th style="width:18%">항</th><th style="width:38%">계산</th><th>의미</th></tr>
+<tr><td>① 복원</td><td>‖x̂ − x‖²<br><span class="small">768개 차원의 제곱 오차를 더한 값</span></td><td>SID에 대응하는 세 코드북 벡터의 합으로 원래 e5 임베딩을 얼마나 잘 복원하는지</td></tr>
+<tr><td>② 코드북</td><td>‖sg(h) − q1‖² + ‖sg(r1) − q2‖² + ‖sg(r2) − q3‖²</td><td>각 단계가 고른 코드 벡터(q1, q2, q3)를 그 단계 입력(h, r1, r2) 쪽으로 당긴다</td></tr>
+<tr><td>③ commitment</td><td>‖h − sg(q1)‖² + ‖r1 − sg(q2)‖² + ‖r2 − sg(q3)‖²</td><td>각 단계 입력(h, r1, r2)을 고른 코드 벡터 쪽으로 당겨, 코드에서 멀어지지 않게 한다</td></tr>
+<tr><td>④ uniqueness</td><td>mean<sub>(i,j)</sub> max(0, cos(h<sub>i</sub>, h<sub>j</sub>) − 0.5)</td><td>batch 안에서 (c1, c2, c3)가 완전히 같은 서로 다른 기사 쌍만 대상이다. 그런 쌍의 h가 비슷하면 벌점을 준다. 쌍의 개수로 평균하고, 쌍이 없으면 0이다. SID 겹침을 줄이는 방향으로 미는 간접적인 제약이다.</td></tr>
+</table></div>
+<ul class="small">
+<li>sg = stop-gradient(그 값으로는 gradient가 흐르지 않음). ②와 ③은 각 단계에서 직접 생기는 gradient의 방향을 설명한 것이다. residual이 단계끼리 이어져 있어서 다른 단계의 코드북에도 gradient가 전해질 수 있다.</li>
+<li>Q2 · Q3의 최근접 선택은 STE로 gradient를 넘긴다. 다음 단계로 넘기는 값은 고른 코드 벡터와 같지만, backward에서는 gradient가 입력(r1, r2) 쪽으로 그대로 전해진다. 표의 q2, q3는 고른 코드 벡터 자체다. Q1은 카테고리로 정해진 인덱스의 벡터를 꺼내기만 하므로 STE를 쓰지 않는다.</li>
+</ul>
+
+<!-- ===================== Transformer ===================== -->
+<h2>2. SID Transformer</h2>
+<p>한 행은 사용자 history(최근 최대 50개 기사)와 후보 5개(정답 1, 오답 4)로 이루어진다. <b>인코더에는 history만</b> 들어간다. 후보는 <b>디코더</b>에 teacher forcing으로 넣고, 디코더는 cross-attention으로 인코더 출력을 본다.</p>
+
+<figure>
+<svg viewBox="0 0 860 476" role="img" aria-label="SID Transformer: 인코더에 history, 디코더에 후보, 두 번의 정규화와 loss">
+<defs>
+<marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#57606a"/></marker>
+</defs>
+<style>.t{font-size:14px;fill:#1f2328}.s{font-size:12.5px;fill:#57606a}.b{font-weight:700}.n{font-size:12.5px;fill:#6d28d9;font-weight:700}.ln{stroke:#57606a;stroke-width:1.6;fill:none}</style>
+
+<!-- 입력 -->
+<rect x="20" y="16" width="270" height="62" rx="8" fill="#f0f3f6" stroke="#d8dee4"/>
+<text x="155" y="41" class="t b" text-anchor="middle">History (최근 최대 50개 기사)</text>
+<text x="155" y="62" class="s" text-anchor="middle">기사마다 [c1, c2, c3, c4] · SEP 없음</text>
+<rect x="480" y="16" width="360" height="62" rx="8" fill="#f0f3f6" stroke="#d8dee4"/>
+<text x="660" y="41" class="t b" text-anchor="middle">후보 5개 각각의 SID (c1, c2, c3)</text>
+<text x="660" y="62" class="s" text-anchor="middle">디코더 입력 [BOS, c1, c2] (teacher forcing)</text>
+<path d="M155 78 L155 114" class="ln" marker-end="url(#b)"/>
+<path d="M660 78 L660 114" class="ln" marker-end="url(#b)"/>
+
+<!-- 인코더 / 디코더 -->
+<rect x="20" y="116" width="270" height="56" rx="8" fill="#dbeafe" stroke="#93c5fd"/>
+<text x="155" y="140" class="t b" text-anchor="middle">T5 인코더</text>
+<text x="155" y="160" class="s" text-anchor="middle">history를 한 번 읽음</text>
+<rect x="480" y="116" width="360" height="56" rx="8" fill="#dbeafe" stroke="#93c5fd"/>
+<text x="660" y="140" class="t b" text-anchor="middle">T5 디코더</text>
+<text x="660" y="160" class="s" text-anchor="middle">후보 5개를 펼쳐 한 번에 병렬 계산</text>
+<path d="M290 144 L478 144" class="ln" marker-end="url(#b)"/>
+<text x="384" y="134" class="t b" text-anchor="middle">cross-attention</text>
+<text x="384" y="162" class="s" text-anchor="middle">인코더 출력을 후보 5개에 복사</text>
+<path d="M540 172 L540 194" class="ln" marker-end="url(#b)"/>
+<path d="M660 172 L660 194" class="ln" marker-end="url(#b)"/>
+<path d="M780 172 L780 194" class="ln" marker-end="url(#b)"/>
+
+<!-- 세 자리 head (병렬) -->
+<rect x="484" y="196" width="112" height="44" rx="6" fill="#dcfce7" stroke="#86efac"/><text x="540" y="214" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle">위치 0 · c1 head</text><text x="540" y="232" class="s" text-anchor="middle">logits 25개</text>
+<rect x="604" y="196" width="112" height="44" rx="6" fill="#dcfce7" stroke="#86efac"/><text x="660" y="214" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle">위치 1 · c2 head</text><text x="660" y="232" class="s" text-anchor="middle">logits 128개</text>
+<rect x="724" y="196" width="112" height="44" rx="6" fill="#dcfce7" stroke="#86efac"/><text x="780" y="214" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle">위치 2 · c3 head</text><text x="780" y="232" class="s" text-anchor="middle">logits 512개</text>
+<path d="M540 240 L540 262" class="ln" marker-end="url(#b)"/>
+<path d="M660 240 L660 262" class="ln" marker-end="url(#b)"/>
+<path d="M780 240 L780 262" class="ln" marker-end="url(#b)"/>
+<rect x="484" y="264" width="112" height="44" rx="6" fill="#f5f3ff" stroke="#c4b5fd"/><text x="540" y="282" class="n" text-anchor="middle">log-softmax</text><text x="540" y="300" class="t" text-anchor="middle">gather → L1</text>
+<rect x="604" y="264" width="112" height="44" rx="6" fill="#f5f3ff" stroke="#c4b5fd"/><text x="660" y="282" class="n" text-anchor="middle">log-softmax</text><text x="660" y="300" class="t" text-anchor="middle">gather → L2</text>
+<rect x="724" y="264" width="112" height="44" rx="6" fill="#f5f3ff" stroke="#c4b5fd"/><text x="780" y="282" class="n" text-anchor="middle">log-softmax</text><text x="780" y="300" class="t" text-anchor="middle">gather → L3</text>
+<rect x="20" y="214" width="400" height="104" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+<text x="36" y="238" class="n">정규화 ① 각 자리의 전체 코드에 대한 log-softmax</text>
+<text x="36" y="259" class="s">head가 낸 logits(c1 25 · c2 128 · c3 512개)에 log-softmax를</text>
+<text x="36" y="277" class="s">적용한 뒤, 후보가 실제로 가진 코드의 값만 꺼낸다(gather)</text>
+<text x="36" y="301" class="s">L1 = log P(c1|H) · L2 = log P(c2|H,c1) · L3 = log P(c3|H,c1,c2)</text>
+<path d="M420 286 L482 286" class="ln" stroke-dasharray="4 3"/>
+<path d="M540 308 L540 322" class="ln" marker-end="url(#b)"/>
+<path d="M660 308 L660 322" class="ln" marker-end="url(#b)"/>
+<path d="M780 308 L780 322" class="ln" marker-end="url(#b)"/>
+
+<!-- 후보 점수 -->
+<rect x="480" y="324" width="360" height="56" rx="8" fill="#dcfce7" stroke="#86efac"/>
+<text x="660" y="348" class="t b" text-anchor="middle">후보 점수 s = L1 + L2 + L3</text>
+<text x="660" y="368" class="s" text-anchor="middle">가중치 없음 · 후보 점수에 c4는 쓰지 않음</text>
+<path d="M660 380 L660 408" class="ln" marker-end="url(#b)"/>
+
+<!-- 점수 5개 → softmax → loss (오른쪽에서 왼쪽) -->
+<rect x="620" y="410" width="220" height="56" rx="8" fill="#f0f3f6" stroke="#d8dee4"/>
+<text x="730" y="434" class="t b" text-anchor="middle">점수 5개 [s₁ … s₅]</text>
+<text x="730" y="454" class="s" text-anchor="middle">한 행의 후보 5개</text>
+<path d="M620 438 L572 438" class="ln" marker-end="url(#b)"/>
+<rect x="330" y="410" width="240" height="56" rx="8" fill="#f5f3ff" stroke="#c4b5fd"/>
+<text x="450" y="434" class="n" text-anchor="middle">정규화 ② softmax (후보 5개 안)</text>
+<text x="450" y="454" class="s" text-anchor="middle">cross-entropy 안에서 계산됨</text>
+<path d="M330 438 L282 438" class="ln" marker-end="url(#b)"/>
+<rect x="100" y="410" width="180" height="56" rx="8" fill="#ffedd5" stroke="#fdba74"/>
+<text x="190" y="434" class="t b" text-anchor="middle" fill="#c2410c">loss</text>
+<text x="190" y="454" class="s" text-anchor="middle">−log P(정답)</text>
+</svg>
+<figcaption>SID Transformer 학습 단계. 보라색은 두 번의 정규화다. ①은 한 자리 안에서 코드끼리, ②는 한 행 안에서 후보 5개끼리 정규화한다.</figcaption>
+</figure>
+
+<div class="eq">s<sub>j</sub> = log P(c1<sub>j</sub> | H) + log P(c2<sub>j</sub> | H, c1<sub>j</sub>) + log P(c3<sub>j</sub> | H, c1<sub>j</sub>, c2<sub>j</sub>)
+<span class="c">후보 j = 1 ~ 5 · H = history · 각 log P는 그 자리의 전체 코드(c1 25개 / c2 128개 / c3 512개) logits에 log-softmax를 적용한 뒤, 후보 코드에 해당하는 값을 고른 것</span></div>
+
+<div class="eq">L<sub>Transformer</sub> = −log ( exp(s<sub>정답</sub>) / Σ<sub>j=1..5</sub> exp(s<sub>j</sub>) )
+<span class="c">후보 5개 점수에 대한 softmax cross-entropy · batch(128행) 평균 · 다른 항 없음</span></div>
+
+<ul class="small">
+<li>코드에서는 점수 5개(s₁…s₅)와 정답 위치를 그대로 cross-entropy에 넣는다. 그림의 softmax는 cross-entropy 안에서 일어나는 계산을 풀어서 그린 것이다.</li>
+<li>점수는 후보의 (c1, c2, c3) 조합에 대한 값이다. 같은 사용자 history에서 서로 다른 후보라도 c1~c3가 같으면 추론(eval) 모드에서 Transformer 점수가 같다. 후보 점수에는 c4가 들어가지 않는다.</li>
+<li>레벨 가중치와 인기도 · 나이 · 카테고리 점수는 학습 후 추론 단계에서만 더하며, loss에는 들어가지 않는다.</li>
+</ul>
+
+</main>
+</body>
+</html>
