@@ -345,14 +345,16 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 
 <!-- ===================== 8 ===================== -->
 <h2>8. 실행 방법 (AWS)</h2>
-<p>지난번 NRMS와 같은 TensorFlow 환경(<code>~/minji/nrms_env</code>)과 fastText 파일을 그대로 쓴다. 새로 설치할 것은 없다. 각 스크립트가 변환 → 그리드 9개 → seed 2개를 자동으로 돈다(동시 2개씩).</p>
+<p>지난번 NRMS와 같은 TensorFlow 환경(<code>~/minji/nrms_env</code>)과 fastText 파일을 그대로 쓴다. 새로 설치할 것은 없다. 각 스크립트가 변환 → 그리드 9개 → seed 2개를 자동으로 돈다. AWS GPU는 0번 하나(L4)라 둘 다 0번에 둔다. GPU 메모리는 필요한 만큼만 잡아서 같이 돌릴 수 있고, 서버 메모리를 아끼려고 NRMS는 하나씩(<code>PARALLEL=1</code>), NAML은 둘씩(기본) 돌린다.</p>
 <pre>cd ~/minji/SID_Project
 git pull origin claude/preprocess-fixed-cluster
-RUN=h TEXT=title_subtitle CUDA_VISIBLE_DEVICES=0 nohup bash experiments/v2_yeomin_rerun/9_nrms.sh > ~/minji/v2_nrms_ts_h.log 2>&1 &
-RUN=h CUDA_VISIBLE_DEVICES=1 nohup bash experiments/v2_yeomin_rerun/9_naml.sh > ~/minji/v2_naml_h.log 2>&1 &</pre>
-<p>본문을 저자 코드처럼 300단어까지 읽히는 변형(선택)은 아래처럼 돌린다. 결과는 <code>v2/naml/h_b300</code>에 따로 생겨 기본(50) 결과를 덮어쓰지 않는다. 본문이 6배 길어 메모리를 더 쓰므로 하나씩 돌린다.</p>
+RUN=h CUDA_VISIBLE_DEVICES=0 nohup bash experiments/v2_yeomin_rerun/9_naml.sh > ~/minji/v2_naml_h.log 2>&1 &
+RUN=h TEXT=title_subtitle PARALLEL=1 CUDA_VISIBLE_DEVICES=0 nohup bash experiments/v2_yeomin_rerun/9_nrms.sh > ~/minji/v2_nrms_ts_h.log 2>&1 &</pre>
+<p class="cap">GPU 번호는 <code>nvidia-smi</code>에 보이는 번호만 쓴다. 없는 번호를 주면 스크립트가 "GPU를 못 찾았습니다"로 멈춘다(폴더는 만들지 않으므로 그대로 다시 돌리면 된다).</p>
+
+<p>본문을 저자 코드처럼 300단어까지 읽히는 변형(선택)은 위 두 실행이 끝난 뒤 아래처럼 돌린다. 결과는 <code>v2/naml/h_b300</code>에 따로 생겨 기본(50) 결과를 덮어쓰지 않는다. 본문이 6배 길어 메모리를 더 쓰므로 하나씩 돌린다.</p>
 <pre>cd ~/minji/SID_Project
-RUN=h BODY_SIZE=300 PARALLEL=1 CUDA_VISIBLE_DEVICES=1 nohup bash experiments/v2_yeomin_rerun/9_naml.sh > ~/minji/v2_naml_b300_h.log 2>&1 &</pre>
+RUN=h BODY_SIZE=300 PARALLEL=1 CUDA_VISIBLE_DEVICES=0 nohup bash experiments/v2_yeomin_rerun/9_naml.sh > ~/minji/v2_naml_b300_h.log 2>&1 &</pre>
 <p>끝나면 인기 · 나이를 더한 결과도 같은 규칙으로 계산한다.</p>
 <pre>cd ~/minji/SID_Project
 python experiments/v2_yeomin_rerun/popularity_window.py --runs h --pred-template '{v2}/nrms/{run}_ts/final/best_seed{seed}/{split}_candidate_scores.parquet' --out-name nrms_ts_window
