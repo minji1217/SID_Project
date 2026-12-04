@@ -8,11 +8,15 @@
   title           (기본, 예전과 같음) 제목 칸 = 제목.                                           → NRMS
   title_subtitle  제목 칸 = 제목 + 부제목 (제목이 앞이라 잘려도 제목은 남는다).                    → NRMS
   naml_a          (교수님 12/4 결정 = A) 제목 칸 = 제목 + 부제목 (title_subtitle 과 같음), 본문 칸 = 본문,
-                  카테고리 칸 = category, 하위 카테고리 칸 = subcategory 의 첫 번째 (없으면 빈 값 → 0번).   → NAML
+                  카테고리 칸 = category, 하위 카테고리 칸 = subcategory 중 하나 (--subcat, 없으면 빈 값 → 0번).   → NAML
                   본문 칸에 원 논문처럼 실제 본문이 들어가고, 제목 칸은 NRMS 제목 + 부제목 실험과 같다.
   naml            (B, 12/4 이전 방식) 제목 칸 = 제목, 본문 칸 = 부제목 + 본문, 카테고리 · 하위 카테고리는 naml_a 와 같음.
                   MIND 에서 NAML 의 본문 칸에는 abstract 가 들어가서, EB-NeRD 의 abstract 에 해당하는 부제목을
                   앞에 두고 본문을 이어 붙였다. 본문 칸은 앞 --body-size 단어만 쓴다.
+--subcat (naml_a · naml: 하위 카테고리 칸에 subcategory 목록의 어느 것을 넣을지. MIND 는 기사마다 하나, EB-NeRD 는 0~5개)
+  last   (기본, 12/4 결정) 마지막 = 가장 좁은 분류. 목록은 넓은 → 좁은 순서다(이웃한 쌍 7,326개 모두 뒤 번호가 앞 번호에 포함).
+         MIND 의 하위 카테고리(예: football_nfl)와 뜻이 같고, Adressa 에서 NewsRecLib 이 경로의 마지막 단계를 쓴 것과 같다.
+  first  첫 번째 = 가장 넓은 분류 (12/4 저녁 이전 방식).
   title_subtitle · naml_a · naml 은 모델이 읽는 길이(--title-size 30, --body-size 50 = 공개 코드 MIND 설정)까지만 단어 사전에 넣고,
   news.tsv 의 긴 칸(제목 + 부제목, 부제목 + 본문)은 그 길이까지 자른 단어를 공백으로 이어 쓴다 (공개 코드 토크나이저로
   다시 잘라도 같은 단어가 나온다). 잘린 비율은 vocab_stats.json 에 남긴다.
@@ -60,6 +64,7 @@ def main():
     ap.add_argument("--view", choices=["title", "title_subtitle", "naml_a", "naml"], default="title")
     ap.add_argument("--title-size", type=int, default=30, help="title_subtitle · naml: 제목 칸 단어 수 (공개 코드 설정)")
     ap.add_argument("--body-size", type=int, default=50, help="naml: 본문 칸 단어 수 (공개 코드 설정)")
+    ap.add_argument("--subcat", choices=["last", "first"], default="last", help="naml: 하위 카테고리 목록에서 넣을 것")
     ap.add_argument("--limit", type=int, default=0, help="(테스트용) 각 파일 앞 N행만")
     a = ap.parse_args()
     out = Path(a.out).expanduser()
@@ -120,10 +125,11 @@ def main():
         cat = dict(zip(arts["article_id"].to_list(), arts["category"].to_list()))
         subc = dict(zip(arts["article_id"].to_list(), arts["subcategory"].to_list()))
         vert = {x: "" if cat.get(x) is None else str(cat[x]) for x in all_ids}
-        subvert = {x: str(subc[x][0]) if subc.get(x) is not None and len(subc[x]) else "" for x in all_ids}
+        pick = -1 if a.subcat == "last" else 0
+        subvert = {x: str(subc[x][pick]) if subc.get(x) is not None and len(subc[x]) else "" for x in all_ids}
         vert_dict = {v: i + 1 for i, v in enumerate(sorted({v for v in vert.values() if v}, key=int))}
         subvert_dict = {v: i + 1 for i, v in enumerate(sorted({v for v in subvert.values() if v}, key=int))}
-        extra_stats.update({"vert_num": len(vert_dict) + 1, "subvert_num": len(subvert_dict) + 1,
+        extra_stats.update({"subcat": a.subcat, "vert_num": len(vert_dict) + 1, "subvert_num": len(subvert_dict) + 1,
                             "vert_missing_share": sum(v == "" for v in vert.values()) / max(1, len(all_ids)),
                             "subvert_missing_share": sum(v == "" for v in subvert.values()) / max(1, len(all_ids))})
     all_toks = {x: toks[x] + body_toks[x] for x in all_ids}

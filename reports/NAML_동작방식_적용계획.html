@@ -117,7 +117,7 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 <tr><td>부제목</td><td>FODBOLD: Morten Bruun fyret med øjeblikkelig virkning efter pres fra spillerne</td><td>축구: 선수들의 압력으로 즉시 해고</td></tr>
 <tr><td>본문 (앞부분)</td><td>Kemien mellem spillerne i Superligaklubben SønderjyskE og cheftræner Morten Bruun er så dårlig, at ledelsen i dag har fyret …</td><td>선수들과 감독 사이 분위기가 너무 나빠 구단이 오늘 해고했다 …</td></tr>
 <tr><td>카테고리</td><td>142 (sport)</td><td>스포츠</td></tr>
-<tr><td>하위 카테고리</td><td>[196, 199] → 첫 번째 196</td><td>(축구 쪽 하위 분류)</td></tr>
+<tr><td>하위 카테고리</td><td>[196, 199] → 마지막 199</td><td>(축구 → 덴마크 축구, 가장 좁은 분류)</td></tr>
 </table></div>
 
 <h3>3-1. 단어 → 위치: 사전 찾기 (NRMS와 같다)</h3>
@@ -286,7 +286,7 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 <path d="M192 177 L536 170" class="arr" marker-end="url(#ah)"/>
 <path d="M192 225 L536 225" class="arr" marker-end="url(#ah)"/>
 <path d="M192 267 L536 267" class="arr" marker-end="url(#ah)"/>
-<text x="364" y="262" class="sm m" text-anchor="middle">첫 번째 값 (없으면 0번)</text>
+<text x="364" y="262" class="sm m" text-anchor="middle">마지막 값 (없으면 0번)</text>
 <text x="364" y="132" class="sm m" text-anchor="middle">제목 다음에 이어 붙임</text>
 </svg>
 <p class="cap"><b>그림 5.</b> (A) 방식. 제목 칸에는 제목을 먼저 넣고 부제목을 이어 붙인 뒤 앞 30단어만 쓴다. 본문 칸에는 본문 앞 50단어를 쓴다. 단어 수는 공개 코드 토크나이저 기준(문장부호도 한 단어로 센다), 기사 20,738개 전체 기준이다.</p>
@@ -296,7 +296,7 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 <tr><td>제목 칸</td><td>제목 + 부제목 평균 26.7단어. <b>32.1%가 30단어를 넘어 부제목 끝이 잘린다</b>(제목은 항상 남음). NRMS 제목 + 부제목 실험과 똑같다.</td></tr>
 <tr><td>본문 칸</td><td>본문 평균 447.9단어(중앙값 343)라 <b>90.9%가 50단어에서 잘린다.</b> 본문 첫 50단어(첫 두세 문장)를 읽는다. 본문이 빈 기사 7.4%는 본문 칸이 비어 있다.</td></tr>
 <tr><td>카테고리 칸</td><td>category 25종.</td></tr>
-<tr><td>하위 카테고리 칸</td><td>subcategory는 목록이라 첫 번째 값을 쓴다. 목록이 비어 있는 기사(30.7%)는 0번(모름)이 된다.</td></tr>
+<tr><td>하위 카테고리 칸</td><td>subcategory는 넓은 → 좁은 순서의 목록이라 마지막 값(가장 좁은 분류)을 쓴다. MIND의 하위 카테고리(예: football_nfl)와 뜻이 같고, Adressa에서 NewsRecLib이 경로의 마지막 단계를 쓴 것과 같은 방식이다. 목록이 비어 있는 기사(30.7%)는 0번(모름)이 된다.</td></tr>
 </table></div>
 <div class="note"><b>교수님께 확인하면 좋은 것: 본문 길이.</b> "공개 코드 설정 그대로"를 따르면 본문 칸은 50단어라 본문은 앞 50단어만 들어간다. 본문을 더 읽히려면 본문 칸 길이(body_size)를 늘릴 수 있다(예: 100 또는 300). 원 논문은 실제 본문을 썼다. 지금 코드는 공개 설정(50)이 기본이고, <code>BODY_SIZE=300</code>을 붙이면 저자 코드 설정(300)으로 돈다. 결과는 다른 폴더에 생긴다(12절).</div>
 

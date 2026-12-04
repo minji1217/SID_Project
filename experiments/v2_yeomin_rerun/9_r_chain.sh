@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # R 행 실험 3개를 사람이 없어도 차례로 돌린다 (12/4). H 에서 고른 설정(lr · dropout)을 그대로 R 행에 쓴다.
-#   CUDA_VISIBLE_DEVICES=0 nohup bash experiments/v2_yeomin_rerun/9_r_chain.sh > ~/minji/v2_r_chain.log 2>&1 &
+#   CUDA_VISIBLE_DEVICES=0 nohup bash experiments/v2_yeomin_rerun/9_r_chain.sh > ~/minji/v2_r_chain2.log 2>&1 &
+# (12/4 저녁: NAML 하위 카테고리를 마지막으로 바꾸면서 다시 시작. 처음 로그는 v2_r_chain.log)
 #
 # 순서
 #   1) NRMS 제목+부제목 H 가 끝나기를 기다림 (nrms/h_ts/summary.json)
 #   2) NRMS 제목 R     설정 = nrms/h/summary.json 의 chosen      → nrms/r_fix
 #   3) NRMS 제목+부제목 R  설정 = nrms/h_ts/summary.json 의 chosen   → nrms/r_ts_fix
-#   4) NAML (A) H 가 끝나기를 기다림 (naml/h_a/summary.json)
-#   5) NAML (A) R      설정 = naml/h_a/summary.json 의 chosen    → naml/r_a_fix
+#   4) NAML (A, 하위 카테고리 = 마지막) H 가 끝나기를 기다림 (naml/h_a_sublast/summary.json)
+#   5) NAML (A, 하위 카테고리 = 마지막) R  설정 = naml/h_a_sublast/summary.json 의 chosen → naml/r_a_sublast_fix
 #   각 단계는 앞 단계가 실패해도 다음으로 넘어가고, 로그 끝에 단계별 결과를 모아 적는다.
 #
 # 디스크: MIND 변환 폴더(mind_*)는 결과가 아니라 입력이라 같은 스크립트로 똑같이 다시 만들 수 있다.
@@ -84,17 +85,17 @@ else
     RESULT+=("실패  NRMS 제목+부제목 R (nrms/h_ts/summary.json 에서 설정을 못 읽음)")
 fi
 
-# --- NAML (A): H 가 끝난 뒤 (NAML 둘을 같이 돌리면 GPU 메모리가 모자라서 기다린다) ---
-wait_for "$V2/naml/h_a/summary.json" "NAML (A) H"
-clean_mind "$V2/naml/mind_h_a" "$V2/naml/h_a/summary.json"
+# --- NAML (A, 하위 카테고리 = 마지막): H 가 끝난 뒤 (NAML 둘을 같이 돌리면 GPU 메모리가 모자라서 기다린다) ---
+wait_for "$V2/naml/h_a_sublast/summary.json" "NAML (A, 하위 마지막) H"
+clean_mind "$V2/naml/mind_h_a_sublast" "$V2/naml/h_a_sublast/summary.json"
 
-if read -r LR DO < <(chosen "$V2/naml/h_a/summary.json"); then
-    say "NAML (A) H 에서 고른 설정: lr $LR · dropout $DO"
-    step "NAML (A) R (lr $LR · dropout $DO)" naml_a_r_fix \
-        RUN=r TEXT=a LR="$LR" DROPOUT="$DO" PARALLEL=1 bash "$S/9_naml.sh"
-    clean_mind "$V2/naml/mind_r_a" "$V2/naml/r_a_fix/summary.json"
+if read -r LR DO < <(chosen "$V2/naml/h_a_sublast/summary.json"); then
+    say "NAML (A, 하위 마지막) H 에서 고른 설정: lr $LR · dropout $DO"
+    step "NAML (A, 하위 마지막) R (lr $LR · dropout $DO)" naml_a_sublast_r_fix \
+        RUN=r TEXT=a SUBCAT=last LR="$LR" DROPOUT="$DO" PARALLEL=1 bash "$S/9_naml.sh"
+    clean_mind "$V2/naml/mind_r_a_sublast" "$V2/naml/r_a_sublast_fix/summary.json"
 else
-    RESULT+=("실패  NAML (A) R (naml/h_a/summary.json 에서 설정을 못 읽음)")
+    RESULT+=("실패  NAML (A, 하위 마지막) R (naml/h_a_sublast/summary.json 에서 설정을 못 읽음)")
 fi
 
 say "== 체인 끝. 단계별 결과:"
