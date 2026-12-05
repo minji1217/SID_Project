@@ -1,0 +1,1032 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C2 사건 클러스터링 제안</title><style>
+:root{--bg:#fff;--ink:#14181f;--mute:#5b6577;--line:#e3e6eb;--deep:#1f3f99;--card:#f4f6f9;--k:#1f3f99;
+--e1:#257de0;--e2:#f47230;--e3:#00a383;--e4:#d99500;--e5c:#257de0;--clk:#c4561c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Pretendard",sans-serif;overflow-x:clip;word-break:keep-all}
+p,li,figcaption,td{text-wrap:pretty}
+.band{padding:clamp(22px,4vw,44px) max(4vw,16px)}
+.wrap{max-width:1200px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.15;font-weight:800;margin:0 0 12px}
+.lead{font-size:17px;max-width:62em;margin:0}
+.note{font-size:14px;color:var(--mute);margin-top:10px}
+.route{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:22px;position:relative}
+.route::before{content:"";position:absolute;left:7%;right:7%;top:22px;height:8px;border-radius:4px;background:var(--k)}
+.stop{position:relative;text-align:center;text-decoration:none;color:var(--ink);padding:0 4px}
+.dot{display:block;width:52px;height:52px;margin:0 auto 8px;border-radius:50%;background:var(--bg);border:8px solid var(--k);font-weight:800;line-height:36px;font-size:15px;font-style:normal;color:var(--k)}
+.stop b{display:block;font-size:15px}.stop span{display:block;font-size:13px;color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px;font-size:14px;color:var(--mute)}
+section{border-top:1px solid var(--line)}
+.head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start;margin-bottom:18px}
+.num{width:56px;height:56px;border-radius:50%;background:var(--k);color:#fff;font-weight:800;font-size:18px;display:grid;place-items:center}
+.num.g{background:#4a5568}
+h2{font-size:clamp(21px,2.4vw,28px);line-height:1.25;margin:4px 0 8px}
+.sum{margin:0;max-width:64em}
+.flow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.flow li{font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 12px}
+figure{margin:0 0 24px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.figin{background:#fff;border-radius:8px;padding:12px;overflow-x:auto}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+figcaption{font-size:15px;color:var(--mute);margin-top:10px;line-height:1.6}
+figcaption b{color:var(--ink)}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:inherit}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:10px 0 20px;background:#fff}
+table.plain{width:100%;border-collapse:collapse;font-size:14.5px}
+table.plain th,table.plain td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.plain th{background:#f3f4f7;color:var(--mute);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;background:#eef0f3;padding:1px 5px;border-radius:4px}
+.chip{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 9px;border-radius:10px;white-space:nowrap;vertical-align:2px}
+.c-e5{background:#e3effc;color:#1f63b8}.c-clk{background:#fdebe1;color:#b14d18}.c-none{background:#eef0f3;color:#5b6577}
+.key{background:#eef3fd;border-left:5px solid var(--k);border-radius:8px;padding:12px 16px;margin:0 0 20px;max-width:64em}
+.warn{background:#fff6e5;border-left:5px solid #e0a100;border-radius:8px;padding:12px 16px;margin:0 0 20px;max-width:64em}
+.end{background:var(--card)}
+.end li{margin:6px 0}
+@media(max-width:760px){.route{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:16px}.route::before{display:none}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.head{grid-template-columns:minmax(0,1fr)}.num{width:44px;height:44px;font-size:15px}figure{padding:8px}.figin{padding:6px}}
+@media print{.band{padding:14px 10px}figure,.tbl{break-inside:avoid}h2{break-after:avoid}}
+</style></head><body>
+
+<!-- ================= 머리 ================= -->
+<div class="band"><div class="wrap">
+<h1>C2 사건 클러스터링 제안, 그림으로 보기</h1>
+<p class="lead">교수님 문서 「카테고리별 수요 고려를 기반으로 하는 사건 클러스터링」(12/5)을 정치 기사 8개짜리 가짜 예시로 처음부터 끝까지 따라간다. <b>사건은 카테고리 안에서만 만들고, 클릭이 몰린 곳에 C2 코드를 더 많이 주고, 같은 사건 기사는 같은 C2를 받는다.</b></p>
+<p class="note">모든 숫자는 설명용 가짜다. e5 벡터는 그림으로 그릴 수 있게 2차원으로 줄였다(실제 768차원). 이 문서에서 <b>e5(a)</b>는 교수님 문서의 <b>h(a)</b>(고정 인코더 임베딩)와 같은 것이다. 우리 코드의 h(RQ-VAE 인코더 출력)와는 다르다.</p>
+
+<nav class="route" aria-label="단계">
+  <a class="stop" href="#s1"><i class="dot">①</i><b>사건 묶기</b><span>카테고리 안에서</span></a>
+  <a class="stop" href="#s2"><i class="dot">②</i><b>사건 벡터</b><span>e5 평균</span></a>
+  <a class="stop" href="#s3"><i class="dot">③</i><b>사건 무게</b><span>클릭 · α</span></a>
+  <a class="stop" href="#s4"><i class="dot">④</i><b>코드 개수</b><span>수요 · γ</span></a>
+  <a class="stop" href="#s5"><i class="dot">⑤</i><b>가중 KMeans</b><span>→ C2</span></a>
+  <a class="stop" href="#s6"><i class="dot">⑥</i><b>C3</b><span>잔차</span></a>
+  <a class="stop" href="#s7"><i class="dot">⑦</i><b>새 기사</b><span>Val · Test</span></a>
+</nav>
+<div class="legend"><span><span class="chip c-e5">e5</span> e5 벡터를 쓰는 단계</span><span><span class="chip c-clk">클릭</span> 클릭 수를 쓰는 단계</span><span><span class="chip c-none">벡터 안 씀</span> 개체 · 시각만 쓰는 단계</span><span>RQ-VAE 인코더 벡터는 어느 단계에도 나오지 않는다.</span><span>모르는 말은 <a href="#terms">용어 설명</a>으로.</span></div>
+</div></div>
+
+<!-- ================= 왜 ================= -->
+<section class="band"><div class="wrap">
+<div class="head"><div class="num g">?</div><div>
+<h2>왜 하나: 목적 두 가지</h2>
+<p class="sum"><b>① 내용이 비슷한 뉴스를 가깝게.</b> NRMS · NAML은 클릭으로 뉴스 인코더를 배운다. 그래서 클릭 이력이 짧으면 약해진다. SID는 내용(e5)과 사건으로 만드니 덜 흔들릴 것이라는 가설이다. <b>② 수요가 몰린 곳을 잘게.</b> 정치 · 경제처럼 클릭이 몰리는 카테고리에서 SID가 겹치지 않게 코드를 더 준다.</p>
+<ul class="flow"><li>추가 실험: 히스토리 최대 5</li><li>Ours · NRMS · NAML</li><li>EB-NeRD</li><li>지금 실험 끝난 뒤</li></ul>
+</div></div>
+<figure><div class="figin">
+<svg viewBox="0 0 1100 250" role="img" aria-label="히스토리 50개와 5개 비교">
+  <g font-size="15" fill="#14181f">
+    <text x="0" y="34" font-weight="700">지금 (최대 50)</text>
+    <g fill="#9fb8e6">
+      <!-- 50 squares: x from 170, step 18 -->
+      <rect x="170" y="18" width="14" height="24" rx="3"/><rect x="188" y="18" width="14" height="24" rx="3"/><rect x="206" y="18" width="14" height="24" rx="3"/><rect x="224" y="18" width="14" height="24" rx="3"/><rect x="242" y="18" width="14" height="24" rx="3"/><rect x="260" y="18" width="14" height="24" rx="3"/><rect x="278" y="18" width="14" height="24" rx="3"/><rect x="296" y="18" width="14" height="24" rx="3"/><rect x="314" y="18" width="14" height="24" rx="3"/><rect x="332" y="18" width="14" height="24" rx="3"/>
+      <rect x="350" y="18" width="14" height="24" rx="3"/><rect x="368" y="18" width="14" height="24" rx="3"/><rect x="386" y="18" width="14" height="24" rx="3"/><rect x="404" y="18" width="14" height="24" rx="3"/><rect x="422" y="18" width="14" height="24" rx="3"/><rect x="440" y="18" width="14" height="24" rx="3"/><rect x="458" y="18" width="14" height="24" rx="3"/><rect x="476" y="18" width="14" height="24" rx="3"/><rect x="494" y="18" width="14" height="24" rx="3"/><rect x="512" y="18" width="14" height="24" rx="3"/>
+      <rect x="530" y="18" width="14" height="24" rx="3"/><rect x="548" y="18" width="14" height="24" rx="3"/><rect x="566" y="18" width="14" height="24" rx="3"/><rect x="584" y="18" width="14" height="24" rx="3"/><rect x="602" y="18" width="14" height="24" rx="3"/><rect x="620" y="18" width="14" height="24" rx="3"/><rect x="638" y="18" width="14" height="24" rx="3"/><rect x="656" y="18" width="14" height="24" rx="3"/><rect x="674" y="18" width="14" height="24" rx="3"/><rect x="692" y="18" width="14" height="24" rx="3"/>
+      <rect x="710" y="18" width="14" height="24" rx="3"/><rect x="728" y="18" width="14" height="24" rx="3"/><rect x="746" y="18" width="14" height="24" rx="3"/><rect x="764" y="18" width="14" height="24" rx="3"/><rect x="782" y="18" width="14" height="24" rx="3"/><rect x="800" y="18" width="14" height="24" rx="3"/><rect x="818" y="18" width="14" height="24" rx="3"/><rect x="836" y="18" width="14" height="24" rx="3"/><rect x="854" y="18" width="14" height="24" rx="3"/><rect x="872" y="18" width="14" height="24" rx="3"/>
+      <rect x="890" y="18" width="14" height="24" rx="3"/><rect x="908" y="18" width="14" height="24" rx="3"/><rect x="926" y="18" width="14" height="24" rx="3"/><rect x="944" y="18" width="14" height="24" rx="3"/><rect x="962" y="18" width="14" height="24" rx="3"/>
+    </g>
+    <g fill="#257de0"><rect x="980" y="18" width="14" height="24" rx="3"/><rect x="998" y="18" width="14" height="24" rx="3"/><rect x="1016" y="18" width="14" height="24" rx="3"/><rect x="1034" y="18" width="14" height="24" rx="3"/><rect x="1052" y="18" width="14" height="24" rx="3"/></g>
+    <text x="0" y="104" font-weight="700">추가 실험 (최대 5)</text>
+    <g fill="#257de0"><rect x="980" y="88" width="14" height="24" rx="3"/><rect x="998" y="88" width="14" height="24" rx="3"/><rect x="1016" y="88" width="14" height="24" rx="3"/><rect x="1034" y="88" width="14" height="24" rx="3"/><rect x="1052" y="88" width="14" height="24" rx="3"/></g>
+    <line x1="170" y1="100" x2="960" y2="100" stroke="#c9ced8" stroke-width="2" stroke-dasharray="6 6"/>
+    <text x="560" y="94" text-anchor="middle" font-size="13" fill="#5b6577">예전 클릭은 버리고 최근 5개만</text>
+    <text x="1066" y="134" text-anchor="end" font-size="13" fill="#5b6577">최근 → </text>
+
+    <rect x="170" y="158" width="420" height="72" rx="10" fill="#fdf2ec" stroke="#e8b89a"/>
+    <text x="380" y="186" text-anchor="middle" font-weight="700">NRMS · NAML</text>
+    <text x="380" y="212" text-anchor="middle" font-size="14" fill="#5b6577">클릭으로 뉴스 인코더를 배움 → 클릭이 적으면 흔들림</text>
+    <rect x="640" y="158" width="426" height="72" rx="10" fill="#eef3fd" stroke="#9fb8e6"/>
+    <text x="853" y="186" text-anchor="middle" font-weight="700">Ours (SID)</text>
+    <text x="853" y="212" text-anchor="middle" font-size="14" fill="#5b6577">기사 표현은 내용(e5) · 사건으로 이미 정해짐</text>
+  </g>
+</svg></div>
+<figcaption><b>추가 실험.</b> 히스토리를 최근 5개로 잘라 세 모델을 다시 학습한다. 기대하는 그림은 "짧아질수록 NRMS · NAML이 Ours보다 더 크게 떨어진다"이다.</figcaption></figure>
+</div></section>
+
+<!-- ================= 용어 ================= -->
+<section class="band" id="terms"><div class="wrap">
+<div class="head"><div class="num g">Aa</div><div>
+<h2>용어 설명</h2>
+<p class="sum">이 문서에 나오는 말을 한곳에 모았다. 오른쪽 칸은 그 용어가 처음 쓰이는 단계다.</p>
+<ul class="flow"><li>SID · 코드</li><li>사건 묶기</li><li>무게 · 수요</li><li>KMeans</li><li>벡터</li></ul>
+</div></div>
+
+<figure><div class="figin">
+<svg viewBox="0 0 1100 230" role="img" aria-label="SID 네 자리의 뜻">
+  <g font-size="14" fill="#14181f" text-anchor="middle">
+    <text x="0" y="22" text-anchor="start" font-size="15" font-weight="700">SID = 기사 하나에 붙이는 번호 네 자리 (c1, c2, c3, c4)</text>
+    <text x="550" y="70" font-size="30" font-weight="800">A3 = ( <tspan fill="#4a5568">정치</tspan> , <tspan fill="#1f3f99">0</tspan> , <tspan fill="#00a383">0</tspan> , <tspan fill="#c4561c">1</tspan> )</text>
+    <rect x="60" y="100" width="230" height="110" rx="10" fill="#f1f3f6" stroke="#9aa3b2"/>
+    <text x="175" y="128" font-weight="700">c1 = 카테고리</text><text x="175" y="154" font-size="13">정치 · 스포츠 · 연예 …</text><text x="175" y="176" font-size="13" fill="#5b6577">원본 데이터 그대로</text><text x="175" y="196" font-size="13" fill="#5b6577">25개</text>
+    <rect x="310" y="100" width="230" height="110" rx="10" fill="#eef3fd" stroke="#1f3f99" stroke-width="2"/>
+    <text x="425" y="128" font-weight="700" fill="#1f3f99">c2 = 사건 영역</text><text x="425" y="154" font-size="13">비슷한 사건들의 묶음</text><text x="425" y="176" font-size="13" fill="#5b6577">이 문서의 주제</text><text x="425" y="196" font-size="13" fill="#5b6577">지금 128개</text>
+    <rect x="560" y="100" width="230" height="110" rx="10" fill="#e9f7f3" stroke="#00a383"/>
+    <text x="675" y="128" font-weight="700" fill="#00775f">c3 = 영역 안 위치</text><text x="675" y="154" font-size="13">같은 영역 안에서 기사 구분</text><text x="675" y="176" font-size="13" fill="#5b6577">잔차로 정함</text><text x="675" y="196" font-size="13" fill="#5b6577">지금 512개</text>
+    <rect x="810" y="100" width="230" height="110" rx="10" fill="#fdf2ec" stroke="#c4561c"/>
+    <text x="925" y="128" font-weight="700" fill="#b14d18">c4 = 겹침 순번</text><text x="925" y="154" font-size="13">앞 셋이 같은 기사 구분</text><text x="925" y="176" font-size="13" fill="#5b6577">0, 1, 2 …</text><text x="925" y="196" font-size="13" fill="#5b6577">지금 11개</text>
+  </g>
+</svg></div>
+<figcaption><b>SID 네 자리.</b> Transformer는 다음에 클릭할 기사의 SID를 c1 → c2 → c3 순서로 맞힌다. c2가 비슷한 사건끼리 같은 번호를 받을수록 "다음엔 이 사건 쪽 기사"를 배우기 쉬워진다.</figcaption></figure>
+
+<h3 style="margin:22px 0 6px">SID · 코드</h3>
+<div class="tbl"><table class="plain">
+<tr><th style="width:16%">용어</th><th>뜻</th><th style="width:16%">처음 나오는 곳</th></tr>
+<tr><td><b>코드</b></td><td>SID 한 자리에 들어가는 번호 하나. "C2 코드 0번" = c2 자리의 0번.</td><td>④</td></tr>
+<tr><td><b>코드북</b></td><td>코드마다 대표 벡터를 하나씩 모아 둔 표. 기사를 코드에 붙일 때 이 벡터와 거리를 잰다.</td><td>⑤</td></tr>
+<tr><td><b>k_total</b></td><td>전체 C2 코드 개수. 문서 예시 256, 지금 우리 128, 이 설명의 예시 8.</td><td>④</td></tr>
+<tr><td><b>k_c</b></td><td>카테고리 c가 받는 C2 코드 개수. 예: γ = 0.5에서 정치 3개.</td><td>④</td></tr>
+<tr><td><b>k_min</b></td><td>카테고리 하나가 받는 최소 코드 수. 작은 카테고리가 0개가 되지 않게 막는 바닥값.</td><td>④</td></tr>
+<tr><td><b>번호대</b></td><td>카테고리마다 따로 떼어 준 C2 번호 구간. 예: 정치 0–2, 스포츠 3–5. 정치 기사는 자기 구간 번호만 받는다.</td><td>④</td></tr>
+<tr><td><b>충돌</b></td><td>서로 다른 기사가 같은 (c1, c2, c3)를 받는 것. c4로 구분하지만, 많으면 Transformer가 기사를 구분하기 어렵다.</td><td>왜 · ⑥</td></tr>
+</table></div>
+
+<h3 style="margin:22px 0 6px">사건 묶기</h3>
+<div class="tbl"><table class="plain">
+<tr><th style="width:16%">용어</th><th>뜻</th><th style="width:16%">처음 나오는 곳</th></tr>
+<tr><td><b>개체</b> (entity)</td><td>기사에 나오는 사람 · 장소 · 조직 이름. 예: 대통령, 감세안, 일본. 원본 데이터에 기사마다 들어 있다.</td><td>0 · ①</td></tr>
+<tr><td><b>IDF</b></td><td>개체가 얼마나 드문지 나타내는 점수. 기사 대부분에 나오는 흔한 개체("덴마크")는 낮고, 드문 개체("감세안")는 높다. IDF = log((N+1)/(df+1)) + 1 (N = 기사 수, df = 그 개체가 나온 기사 수).</td><td>①</td></tr>
+<tr><td><b>IDF 가중 Jaccard</b></td><td>두 기사의 개체가 얼마나 겹치는지 0~1로 잰 값. 겹치는 개체의 IDF 합 ÷ 두 기사 개체 전체의 IDF 합. 드문 개체가 겹칠수록 높다.</td><td>①</td></tr>
+<tr><td><b>θ</b> (세타)</td><td>두 기사를 이을지 정하는 개체 유사도 기준. 이 값 이상이면 잇는다. 지금 0.3.</td><td>①</td></tr>
+<tr><td><b>Δ</b> (델타)</td><td>두 기사를 이을 수 있는 최대 발행 간격. 지금 72시간.</td><td>①</td></tr>
+<tr><td><b>union-find</b></td><td>"이어진 것끼리 한 덩어리"를 빠르게 찾는 방법. A1–A2, A2–A3가 이어지면 A1 · A2 · A3가 한 덩어리.</td><td>①</td></tr>
+<tr><td><b>사건</b> (E)</td><td>선으로 이어진 기사 덩어리 하나. 같은 일을 다룬 기사 모음. 예: E1 감세안 = {A1, A2, A3}.</td><td>①</td></tr>
+<tr><td><b>사건 영역</b></td><td>비슷한 사건 여러 개의 묶음 = C2 코드 하나. 예: γ = 0.5 예시에서 E3 외교 + E4 선거 = C2 2번.</td><td>⑤</td></tr>
+</table></div>
+
+<h3 style="margin:22px 0 6px">클릭 · 무게 · 수요</h3>
+<div class="tbl"><table class="plain">
+<tr><th style="width:16%">용어</th><th>뜻</th><th style="width:16%">처음 나오는 곳</th></tr>
+<tr><td><b>clicks(a)</b></td><td>기사 a가 <b>Train 기간에</b> 받은 클릭 수. Validation · Test 클릭은 쓰지 않는다(미래 정보라서).</td><td>0 · ③</td></tr>
+<tr><td><b>α</b> (알파)</td><td>클릭을 무게로 바꿀 때의 지수. 1이면 클릭 그대로, 0.5면 제곱근으로 눌러서, 0이면 클릭 무시.</td><td>③</td></tr>
+<tr><td><b>W(E)</b></td><td>사건 무게 = 사건 기사들의 (1 + 클릭)^α 합. 많이 읽힌 사건일수록 무겁다. 예: E1 = 300.</td><td>③</td></tr>
+<tr><td><b>D_c</b></td><td>카테고리 수요 = 그 카테고리 사건 무게의 합 = 그 카테고리 모든 기사의 (1 + 클릭)^α 합. 예: 정치 581.</td><td>④</td></tr>
+<tr><td><b>γ</b> (감마)</td><td>수요를 코드 개수로 바꿀 때의 지수. 1이면 수요에 정비례, 0.5면 제곱근에 비례(쏠림 완화), 0이면 똑같이.</td><td>④</td></tr>
+</table></div>
+
+<h3 style="margin:22px 0 6px">KMeans</h3>
+<div class="tbl"><table class="plain">
+<tr><th style="width:16%">용어</th><th>뜻</th><th style="width:16%">처음 나오는 곳</th></tr>
+<tr><td><b>KMeans</b></td><td>점들을 k개 묶음으로 나누는 방법. 각 점을 가장 가까운 중심에 붙이고, 중심을 묶음 평균으로 옮기기를 반복한다.</td><td>⑤</td></tr>
+<tr><td><b>중심</b> (centroid)</td><td>묶음 하나의 대표 위치 = 묶음에 든 점들의 평균. 이것이 C2 코드북 벡터가 된다.</td><td>⑤</td></tr>
+<tr><td><b>가중 KMeans</b></td><td>점마다 무게를 주는 KMeans(sample_weight). 무거운 점이 중심에서 멀면 손해가 크므로, 무거운 점 근처를 더 잘게 나눈다. 중심도 무게 평균이 된다.</td><td>⑤</td></tr>
+<tr><td><b>n_init</b></td><td>시작점을 바꿔 KMeans를 몇 번 돌릴지. 10이면 10번 돌려 가장 잘 묶인 결과를 고른다.</td><td>⑤</td></tr>
+<tr><td><b>labels</b></td><td>KMeans가 점마다 붙인 묶음 번호(0, 1, 2 …). 여기에 번호대 시작을 더하면 전체 C2 번호.</td><td>⑤</td></tr>
+<tr><td><b>최근접</b></td><td>여러 코드 벡터 중 거리가 가장 가까운 것을 고르는 것.</td><td>⑥ · ⑦</td></tr>
+</table></div>
+
+<h3 style="margin:22px 0 6px">벡터 · 모델</h3>
+<div class="tbl"><table class="plain">
+<tr><th style="width:16%">용어</th><th>뜻</th><th style="width:16%">처음 나오는 곳</th></tr>
+<tr><td><b>e5 / e5(a)</b></td><td>기사 a의 제목 · 본문을 문장 임베딩 모델 e5에 넣어 얻은 768차원 벡터. 학습 중에 바뀌지 않는 <b>고정</b> 벡터. 교수님 문서의 <b>h(a)</b>가 이것이다.</td><td>0 · ②</td></tr>
+<tr><td><b>고정 인코더</b></td><td>미리 학습된 채로 가중치를 바꾸지 않고 쓰는 모델. 문서 예는 Sentence T5, 우리는 e5.</td><td>②</td></tr>
+<tr><td><b>z(E)</b></td><td>사건 벡터 = 사건 기사들의 e5 평균. 사건 하나를 점 하나로 나타낸다.</td><td>②</td></tr>
+<tr><td><b>잔차</b> (residual)</td><td>기사 벡터 − 자기 C2 코드 중심. 사건 영역 안에서 이 기사가 중심에서 얼마나 어느 쪽으로 떨어져 있는지.</td><td>⑥</td></tr>
+<tr><td><b>e<sub>C1,C2</sub></b></td><td>카테고리 C1의 C2번 코드 중심 벡터. 잔차를 구할 때 빼는 값.</td><td>⑥</td></tr>
+<tr><td><b>RQ-VAE</b></td><td>지금 우리가 SID를 만드는 모델. e5를 인코더로 바꾼 뒤 코드를 한 자리씩 고르고, 남은 부분(잔차)으로 다음 자리를 고른다. 코드북을 <b>학습</b>한다.</td><td>비교</td></tr>
+<tr><td><b>h · r1</b> (우리 코드)</td><td>h = RQ-VAE 인코더 출력, r1 = h − 카테고리 벡터. 실험 H는 사건별 h 평균, 실험 R은 사건별 r1 평균으로 C2 코드북을 시작한다. <b>교수님 문서의 h(a)와 다른 것</b>이다.</td><td>② · 비교</td></tr>
+<tr><td><b>Train · Validation · Test</b></td><td>학습용 · 설정 고르기용 · 최종 평가용 기간. SID 규칙(사건, 코드북, 클릭 수요)은 모두 Train으로만 만든다.</td><td>③ · ⑦</td></tr>
+<tr><td><b>히스토리</b></td><td>유저가 지금까지 클릭한 기사 목록. 모델 입력. 지금 최대 50개, 추가 실험은 최대 5개.</td><td>왜</td></tr>
+<tr><td><b>NRMS · NAML</b></td><td>비교 대상 뉴스 추천 모델. 클릭 데이터로 뉴스 인코더를 학습한다. NAML은 제목 · 본문 · 카테고리 · 하위 카테고리를 같이 본다.</td><td>왜</td></tr>
+</table></div>
+</div></section>
+
+<!-- ================= 예시 데이터 ================= -->
+<section class="band"><div class="wrap">
+<div class="head"><div class="num g">0</div><div>
+<h2>예시: 정치 기사 8개</h2>
+<p class="sum">Train 기간의 정치 기사 8개다. 개체, 발행 시각, Train 클릭 수, e5 벡터(2차원 가짜)를 가지고 있다. 다른 카테고리(스포츠 · 연예 · 날씨)에도 아래 과정이 <b>따로</b> 돈다.</p>
+<ul class="flow"><li>개체 → ①</li><li>발행 시각 → ①</li><li>e5 → ② ⑤ ⑥ ⑦</li><li>클릭 → ③ ④</li></ul>
+</div></div>
+<div class="tbl"><table class="plain">
+<tr><th>기사</th><th>제목</th><th>개체</th><th>발행</th><th class="n">클릭</th><th>e5 (가짜)</th></tr>
+<tr><td>A1</td><td>대통령, 감세안 발표</td><td>대통령, 감세안</td><td>12/1 09시</td><td class="n">99</td><td>(1.00, 0.05)</td></tr>
+<tr><td>A2</td><td>야당, 감세안 반대</td><td>감세안, 야당</td><td>12/1 15시</td><td class="n">49</td><td>(0.95, −0.10)</td></tr>
+<tr><td>A3</td><td>감세안 국회 통과</td><td>감세안, 국회</td><td>12/2 10시</td><td class="n">149</td><td>(1.05, 0.05)</td></tr>
+<tr><td>A4</td><td>부동산세 개편안</td><td>부동산세</td><td>12/1 11시</td><td class="n">149</td><td>(0.80, 0.05)</td></tr>
+<tr><td>A5</td><td>부동산세 개편 반발</td><td>부동산세, 야당</td><td>12/2 08시</td><td class="n">99</td><td>(0.80, −0.05)</td></tr>
+<tr><td>A6</td><td>총리 일본 방문</td><td>총리, 일본</td><td>12/1 13시</td><td class="n">9</td><td>(0.05, 1.00)</td></tr>
+<tr><td>A7</td><td>한일 정상회담</td><td>총리, 일본, 정상회담</td><td>12/2 16시</td><td class="n">19</td><td>(−0.05, 1.00)</td></tr>
+<tr><td>A8</td><td>구청장 선거 공약</td><td>구청장, 선거</td><td>12/3 09시</td><td class="n">0</td><td>(0.00, 0.60)</td></tr>
+</table></div>
+</div></section>
+
+<!-- ================= ① ================= -->
+<section class="band" id="s1"><div class="wrap">
+<div class="head"><div class="num">①</div><div>
+<h2>① 사건 묶기: 기사 → 사건 <span class="chip c-none">벡터 안 씀</span></h2>
+<p class="sum">같은 카테고리의 두 기사가 <b>개체 유사도(IDF 가중 Jaccard) ≥ θ</b>이고 <b>발행 간격 ≤ Δ</b>면 선으로 잇는다. 이어진 덩어리 하나가 사건 하나다. 기준은 지금과 같다(θ = 0.3, Δ = 72시간, union-find). <b>달라지는 것은 카테고리가 다르면 아예 잇지 않는다는 점</b>이다.</p>
+<ul class="flow"><li>개체 겹침 ≥ θ</li><li>시간 ≤ Δ</li><li>이어진 덩어리 = 사건</li><li>카테고리 다르면 ✕</li></ul>
+</div></div>
+<figure><div class="figin">
+<svg viewBox="0 0 1100 430" role="img" aria-label="기사들을 선으로 이어 사건 만들기">
+  <g font-size="14" fill="#14181f">
+    <!-- time axis: x = 150 + h*12 (h: hours from 12/1 00시, 0..72) -->
+    <line x1="150" y1="400" x2="1014" y2="400" stroke="#9aa3b2"/>
+    <g font-size="13" fill="#5b6577" text-anchor="middle">
+      <line x1="150" y1="396" x2="150" y2="404" stroke="#9aa3b2"/><text x="150" y="422">12/1 0시</text>
+      <line x1="438" y1="396" x2="438" y2="404" stroke="#9aa3b2"/><text x="438" y="422">12/2 0시</text>
+      <line x1="726" y1="396" x2="726" y2="404" stroke="#9aa3b2"/><text x="726" y="422">12/3 0시</text>
+      <line x1="1014" y1="396" x2="1014" y2="404" stroke="#9aa3b2"/><text x="1014" y="422">12/4 0시</text>
+    </g>
+    <!-- lanes -->
+    <rect x="240" y="30" width="460" height="56" rx="28" fill="#257de0" fill-opacity=".10" stroke="#257de0" stroke-opacity=".5"/>
+    <rect x="264" y="104" width="404" height="56" rx="28" fill="#f47230" fill-opacity=".10" stroke="#f47230" stroke-opacity=".5"/>
+    <rect x="288" y="178" width="436" height="56" rx="28" fill="#00a383" fill-opacity=".10" stroke="#00a383" stroke-opacity=".5"/>
+    <rect x="808" y="252" width="80" height="56" rx="28" fill="#d99500" fill-opacity=".12" stroke="#d99500" stroke-opacity=".6"/>
+    <text x="0" y="63" font-weight="700" fill="#1d5fb5">E1 감세안</text>
+    <text x="0" y="137" font-weight="700" fill="#b8551f">E2 부동산세</text>
+    <text x="0" y="211" font-weight="700" fill="#00775f">E3 한일 외교</text>
+    <text x="0" y="285" font-weight="700" fill="#9a6a00">E4 구청장 선거</text>
+    <text x="0" y="356" font-weight="700" fill="#5b6577">경제 카테고리</text>
+    <rect x="0" y="330" width="1100" height="1" fill="#e3e6eb"/>
+
+    <!-- edges -->
+    <line x1="258" y1="58" x2="330" y2="58" stroke="#257de0" stroke-width="3"/>
+    <line x1="330" y1="58" x2="558" y2="58" stroke="#257de0" stroke-width="3"/>
+    <text x="294" y="48" text-anchor="middle" font-size="12.5" fill="#1d5fb5">감세안</text>
+    <text x="444" y="48" text-anchor="middle" font-size="12.5" fill="#1d5fb5">감세안</text>
+    <line x1="282" y1="132" x2="534" y2="132" stroke="#f47230" stroke-width="3"/>
+    <text x="408" y="122" text-anchor="middle" font-size="12.5" fill="#b8551f">부동산세</text>
+    <line x1="306" y1="206" x2="630" y2="206" stroke="#00a383" stroke-width="3"/>
+    <text x="468" y="196" text-anchor="middle" font-size="12.5" fill="#00775f">총리 · 일본</text>
+    <!-- weak edge A2-A5 (야당 only) -->
+    <line x1="330" y1="66" x2="534" y2="124" stroke="#9aa3b2" stroke-width="2" stroke-dasharray="5 5"/>
+    <g transform="translate(432,95)"><circle r="11" fill="#fff" stroke="#9aa3b2"/><path d="M-5,-5 L5,5 M5,-5 L-5,5" stroke="#d64545" stroke-width="2.2"/></g>
+    <text x="448" y="99" font-size="12.5" fill="#5b6577">"야당"만 겹침 → θ 미달, 안 이음</text>
+    <!-- cross-category edge X1-A2 -->
+    <line x1="366" y1="348" x2="333" y2="68" stroke="#9aa3b2" stroke-width="2" stroke-dasharray="5 5"/>
+    <g transform="translate(352,232)"><circle r="11" fill="#fff" stroke="#9aa3b2"/><path d="M-5,-5 L5,5 M5,-5 L-5,5" stroke="#d64545" stroke-width="2.2"/></g>
+
+    <!-- nodes: A1 h9 ->258, A2 h15 ->330, A3 h34 ->558, A4 h11 ->282, A5 h32 ->534, A6 h13 ->306, A7 h40 ->630, A8 h57 ->834, X1 h18 ->366 -->
+    <g stroke="#fff" stroke-width="2">
+      <circle cx="258" cy="58" r="13" fill="#257de0"/><circle cx="330" cy="58" r="13" fill="#257de0"/><circle cx="558" cy="58" r="13" fill="#257de0"/>
+      <circle cx="282" cy="132" r="13" fill="#f47230"/><circle cx="534" cy="132" r="13" fill="#f47230"/>
+      <circle cx="306" cy="206" r="13" fill="#00a383"/><circle cx="630" cy="206" r="13" fill="#00a383"/>
+      <circle cx="848" cy="280" r="13" fill="#d99500"/>
+      <circle cx="366" cy="356" r="13" fill="#9aa3b2"/>
+    </g>
+    <g font-size="11.5" font-weight="700" fill="#fff" text-anchor="middle">
+      <text x="258" y="62">A1</text><text x="330" y="62">A2</text><text x="558" y="62">A3</text>
+      <text x="282" y="136">A4</text><text x="534" y="136">A5</text>
+      <text x="306" y="210">A6</text><text x="630" y="210">A7</text>
+      <text x="848" y="284">A8</text><text x="366" y="360">X1</text>
+    </g>
+    <text x="388" y="361" font-size="13" fill="#5b6577">X1 감세안 경제효과 (경제) — "감세안"이 겹쳐도 카테고리가 달라 잇지 않음</text>
+    <text x="720" y="63" font-size="13" fill="#5b6577">A1과 A3는 직접 안 이어도 A2를 거쳐 같은 사건</text>
+    <text x="906" y="285" font-size="13" fill="#5b6577">혼자서도 사건</text>
+  </g>
+</svg></div>
+<figcaption><b>기사 → 사건.</b> 가로축은 발행 시각, 점은 기사, 실선은 "개체 유사도 ≥ θ이고 72시간 이내"인 쌍이다. 같은 색 띠 하나가 사건 하나다. 지금은 카테고리와 상관없이 묶어서 X1도 E1에 들어갈 수 있었다. 예전 baseline 전처리 결과로 세어 보면 여러 카테고리에 걸친 사건은 9,186개 중 30개뿐이라, 이 단계만으로는 사건이 크게 바뀌지 않는다.</figcaption></figure>
+</div></section>
+
+<!-- ================= ② ================= -->
+<section class="band" id="s2"><div class="wrap">
+<div class="head"><div class="num">②</div><div>
+<h2>② 사건 벡터 z(E) = 소속 기사 e5 평균 <span class="chip c-e5">e5</span></h2>
+<p class="sum">사건마다 소속 기사의 e5를 평균해서 사건의 대표 위치를 하나 정한다. 지금은 RQ-VAE 인코더를 거친 벡터로 평균을 낸다(실험 H는 h, R은 r1). 제안은 <b>e5 그대로</b> 평균을 낸다.</p>
+<ul class="flow"><li>z(E1) = (1.00, 0.00)</li><li>z(E2) = (0.80, 0.00)</li><li>z(E3) = (0.00, 1.00)</li><li>z(E4) = (0.00, 0.60)</li></ul>
+</div></div>
+<figure><div class="figin">
+<svg viewBox="0 0 1100 380" role="img" aria-label="e5 공간에서 기사와 사건 평균">
+  <!-- map: px = 40+(x+0.15)*400 ; py = 340-(y+0.15)*260 -->
+  <g font-size="13" fill="#14181f">
+    <rect x="20" y="10" width="560" height="350" rx="8" fill="#fafbfc" stroke="#e3e6eb"/>
+    <text x="34" y="32" font-size="13" fill="#5b6577">e5 공간 (2차원으로 줄인 그림)</text>
+    <!-- member lines -->
+    <g stroke-width="1.5">
+      <line x1="500" y1="288" x2="500" y2="301" stroke="#257de0"/><line x1="480" y1="327" x2="500" y2="301" stroke="#257de0"/><line x1="520" y1="288" x2="500" y2="301" stroke="#257de0"/>
+      <line x1="420" y1="288" x2="420" y2="301" stroke="#f47230"/><line x1="420" y1="314" x2="420" y2="301" stroke="#f47230"/>
+      <line x1="120" y1="61" x2="100" y2="61" stroke="#00a383"/><line x1="80" y1="61" x2="100" y2="61" stroke="#00a383"/>
+    </g>
+    <!-- articles (y shifted +20 so top fits): A6/A7 py 61 -->
+    <g stroke="#fff" stroke-width="1.5">
+      <circle cx="500" cy="288" r="6" fill="#257de0"/><circle cx="480" cy="327" r="6" fill="#257de0"/><circle cx="520" cy="288" r="6" fill="#257de0"/>
+      <circle cx="420" cy="288" r="6" fill="#f47230"/><circle cx="420" cy="314" r="6" fill="#f47230"/>
+      <circle cx="120" cy="61" r="6" fill="#00a383"/><circle cx="80" cy="61" r="6" fill="#00a383"/>
+      <circle cx="100" cy="145" r="6" fill="#d99500"/>
+    </g>
+    <g font-size="12">
+      <text x="494" y="278" text-anchor="end">A1</text><text x="526" y="278">A3</text><text x="468" y="342">A2</text>
+      <text x="408" y="284" text-anchor="end">A4</text><text x="408" y="320" text-anchor="end">A5</text>
+      <text x="128" y="50">A6</text><text x="72" y="50" text-anchor="end">A7</text>
+    </g>
+    <!-- centroids: diamonds -->
+    <g stroke="#14181f" stroke-width="1.5">
+      <path d="M500,291 l10,10 l-10,10 l-10,-10z" fill="#257de0"/>
+      <path d="M420,291 l10,10 l-10,10 l-10,-10z" fill="#f47230"/>
+      <path d="M100,51 l10,10 l-10,10 l-10,-10z" fill="#00a383"/>
+      <path d="M100,135 l10,10 l-10,10 l-10,-10z" fill="#d99500"/>
+    </g>
+    <g font-weight="700">
+      <text x="540" y="306" fill="#1d5fb5">z(E1)</text>
+      <text x="350" y="306" fill="#b8551f" text-anchor="end">z(E2)</text>
+      <text x="150" y="80" fill="#00775f">z(E3) 한일 외교</text>
+      <text x="118" y="150" fill="#9a6a00">z(E4) = A8 그대로</text>
+    </g>
+    <text x="300" y="250" text-anchor="middle" font-size="13" fill="#5b6577">세금 사건 둘은 가깝다</text>
+    <path d="M360,256 Q440,262 458,290" fill="none" stroke="#9aa3b2" stroke-width="1.5"/>
+
+    <!-- right: legend / formula -->
+    <g transform="translate(620,30)">
+      <text font-size="16" font-weight="700" y="10">읽는 법</text>
+      <circle cx="10" cy="44" r="6" fill="#257de0"/><text x="26" y="49" font-size="14">작은 점 = 기사 하나의 e5</text>
+      <path d="M10,72 l10,10 l-10,10 l-10,-10z" fill="#257de0" stroke="#14181f" stroke-width="1.5"/><text x="26" y="87" font-size="14">마름모 = 사건 평균 z(E)</text>
+      <line x1="0" y1="116" x2="20" y2="116" stroke="#257de0" stroke-width="1.5"/><text x="26" y="121" font-size="14">선 = 이 기사가 평균에 들어감</text>
+      <rect x="0" y="150" width="440" height="150" rx="10" fill="#f4f6f9" stroke="#e3e6eb"/>
+      <text x="16" y="178" font-size="14" font-weight="700">E1 계산</text>
+      <text x="16" y="204" font-size="14">x: (1.00 + 0.95 + 1.05) / 3 = 1.00</text>
+      <text x="16" y="228" font-size="14">y: (0.05 − 0.10 + 0.05) / 3 = 0.00</text>
+      <text x="16" y="260" font-size="14" fill="#5b6577">실제로는 768칸을 칸마다 평균한다.</text>
+      <text x="16" y="284" font-size="14" fill="#5b6577">학습 없이 한 번 계산하고 끝난다.</text>
+    </g>
+  </g>
+</svg></div>
+<figcaption><b>사건마다 점 하나.</b> 이제부터 KMeans는 기사 8개가 아니라 이 마름모 4개(사건)를 묶는다.</figcaption></figure>
+</div></section>
+
+<!-- ================= ③ ================= -->
+<section class="band" id="s3"><div class="wrap">
+<div class="head"><div class="num">③</div><div>
+<h2>③ 사건 무게 W(E) = Σ (1 + 클릭)^α <span class="chip c-clk">클릭</span></h2>
+<p class="sum">사건에 속한 기사마다 (1 + Train 클릭)을 α제곱해서 더한다. <b>1을 더하는 이유:</b> 클릭 0인 기사도 무게 1을 받게 하려는 것이다. <b>α가 하는 일:</b> 클릭 많은 기사를 얼마나 크게 볼지 정한다. α = 1이면 클릭 그대로, 0.5면 제곱근으로 눌러서, 0이면 클릭을 무시하고 기사 수만 센다.</p>
+<ul class="flow"><li>α = 1: 99클릭 → 100</li><li>α = 0.5: 99클릭 → 10</li><li>α = 0: 99클릭 → 1</li><li>클릭은 Train 기간만</li></ul>
+</div></div>
+<figure><div class="figin">
+<svg viewBox="0 0 1100 560" role="img" aria-label="α에 따른 사건 무게">
+  <g font-size="13" fill="#14181f">
+    <!-- panel α=1: scale 400px = 300 -> 1.3333 -->
+    <text x="0" y="22" font-size="15" font-weight="700">α = 1 (클릭 그대로)</text>
+    <text x="0" y="56">E1 감세안</text><text x="0" y="90">E2 부동산세</text><text x="0" y="124">E3 외교</text><text x="0" y="158">E4 선거</text>
+    <g>
+      <rect x="120" y="40" width="131" height="24" rx="3" fill="#257de0"/><rect x="253" y="40" width="65" height="24" rx="3" fill="#6aa4ea"/><rect x="320" y="40" width="200" height="24" rx="3" fill="#1d5fb5"/>
+      <rect x="120" y="74" width="198" height="24" rx="3" fill="#f47230"/><rect x="320" y="74" width="133" height="24" rx="3" fill="#f7a072"/>
+      <rect x="120" y="108" width="13" height="24" rx="3" fill="#00a383"/><rect x="135" y="108" width="27" height="24" rx="3" fill="#5cc7ad"/>
+      <rect x="120" y="142" width="3" height="24" rx="1" fill="#d99500"/>
+    </g>
+    <g font-size="12" fill="#fff" font-weight="700" text-anchor="middle">
+      <text x="185" y="57">A1 100</text><text x="285" y="57">A2 50</text><text x="420" y="57">A3 150</text>
+      <text x="219" y="91">A4 150</text><text x="386" y="91">A5 100</text>
+    </g>
+    <g font-size="13"><text x="530" y="57"><tspan font-weight="700">W 300</tspan> · 51.6%</text><text x="463" y="91"><tspan font-weight="700">W 250</tspan> · 43.0%</text><text x="172" y="125"><tspan font-weight="700">W 30</tspan> · 5.2% (A6 10 + A7 20)</text><text x="133" y="159"><tspan font-weight="700">W 1</tspan> · 0.2%</text></g>
+
+    <!-- panel α=0.5: scale 400 = 29.32 -> 13.64 -->
+    <text x="0" y="212" font-size="15" font-weight="700">α = 0.5 (제곱근으로 누름)</text>
+    <text x="0" y="246">E1 감세안</text><text x="0" y="280">E2 부동산세</text><text x="0" y="314">E3 외교</text><text x="0" y="348">E4 선거</text>
+    <g>
+      <rect x="120" y="230" width="134" height="24" rx="3" fill="#257de0"/><rect x="256" y="230" width="94" height="24" rx="3" fill="#6aa4ea"/><rect x="352" y="230" width="167" height="24" rx="3" fill="#1d5fb5"/>
+      <rect x="120" y="264" width="165" height="24" rx="3" fill="#f47230"/><rect x="287" y="264" width="134" height="24" rx="3" fill="#f7a072"/>
+      <rect x="120" y="298" width="42" height="24" rx="3" fill="#00a383"/><rect x="164" y="298" width="59" height="24" rx="3" fill="#5cc7ad"/>
+      <rect x="120" y="332" width="14" height="24" rx="3" fill="#d99500"/>
+    </g>
+    <g font-size="12" fill="#fff" font-weight="700" text-anchor="middle">
+      <text x="187" y="247">A1 10</text><text x="303" y="247">A2 7.1</text><text x="435" y="247">A3 12.2</text>
+      <text x="202" y="281">A4 12.2</text><text x="354" y="281">A5 10</text>
+    </g>
+    <g font-size="13"><text x="530" y="247"><tspan font-weight="700">W 29.3</tspan> · 48.7%</text><text x="431" y="281"><tspan font-weight="700">W 22.2</tspan> · 37.0%</text><text x="233" y="315"><tspan font-weight="700">W 7.6</tspan> · 12.7%</text><text x="144" y="349"><tspan font-weight="700">W 1</tspan> · 1.7%</text></g>
+
+    <!-- panel α=0: scale 400 = 3 -> 133 -->
+    <text x="0" y="402" font-size="15" font-weight="700">α = 0 (클릭 무시 = 기사 수)</text>
+    <text x="0" y="436">E1 감세안</text><text x="0" y="470">E2 부동산세</text><text x="0" y="504">E3 외교</text><text x="0" y="538">E4 선거</text>
+    <g>
+      <rect x="120" y="420" width="131" height="24" rx="3" fill="#257de0"/><rect x="253" y="420" width="131" height="24" rx="3" fill="#6aa4ea"/><rect x="386" y="420" width="131" height="24" rx="3" fill="#1d5fb5"/>
+      <rect x="120" y="454" width="131" height="24" rx="3" fill="#f47230"/><rect x="253" y="454" width="131" height="24" rx="3" fill="#f7a072"/>
+      <rect x="120" y="488" width="131" height="24" rx="3" fill="#00a383"/><rect x="253" y="488" width="131" height="24" rx="3" fill="#5cc7ad"/>
+      <rect x="120" y="522" width="131" height="24" rx="3" fill="#d99500"/>
+    </g>
+    <g font-size="13"><text x="530" y="437"><tspan font-weight="700">W 3</tspan> · 37.5%</text><text x="394" y="471"><tspan font-weight="700">W 2</tspan> · 25%</text><text x="394" y="505"><tspan font-weight="700">W 2</tspan> · 25%</text><text x="261" y="539"><tspan font-weight="700">W 1</tspan> · 12.5%</text></g>
+
+    <!-- right side explanation -->
+    <g transform="translate(720,40)">
+      <rect x="0" y="0" width="380" height="250" rx="12" fill="#f4f6f9" stroke="#e3e6eb"/>
+      <text x="18" y="32" font-size="15" font-weight="700">막대 읽는 법</text>
+      <text x="18" y="62" font-size="14">조각 하나 = 기사 하나의 (1 + 클릭)^α</text>
+      <text x="18" y="88" font-size="14">막대 길이 = 사건 무게 W(E)</text>
+      <text x="18" y="114" font-size="14">퍼센트 = 정치 안에서 그 사건 몫</text>
+      <text x="18" y="152" font-size="14" font-weight="700">가장 무거운 E1 : 가장 가벼운 E4</text>
+      <text x="18" y="180" font-size="14">α = 1   →  300 : 1</text>
+      <text x="18" y="204" font-size="14">α = 0.5 →  29 : 1</text>
+      <text x="18" y="228" font-size="14">α = 0   →  3 : 1</text>
+      <rect x="0" y="276" width="380" height="120" rx="12" fill="#eef3fd" stroke="#9fb8e6"/>
+      <text x="18" y="306" font-size="14" font-weight="700">정치 수요 D_정치 = 사건 무게의 합</text>
+      <text x="18" y="334" font-size="14">α = 1: 581 · α = 0.5: 60.2 · α = 0: 8</text>
+      <text x="18" y="362" font-size="14" fill="#5b6577">이 수요가 ④에서 카테고리끼리</text>
+      <text x="18" y="384" font-size="14" fill="#5b6577">코드를 나눌 때 쓰인다.</text>
+    </g>
+  </g>
+</svg></div>
+<figcaption><b>α가 클수록 인기 사건이 KMeans를 더 세게 끌어당긴다.</b> 세 막대 묶음은 각각 자기 최댓값에 맞춰 그렸다. 길이는 묶음 안에서만 비교한다.</figcaption></figure>
+</div></section>
+
+<!-- ================= ④ ================= -->
+<section class="band" id="s4"><div class="wrap">
+<div class="head"><div class="num">④</div><div>
+<h2>④ 카테고리마다 C2 코드 개수 k_c 정하기 <span class="chip c-clk">클릭</span></h2>
+<p class="sum">먼저 카테고리마다 <b>수요 D_c</b>(= 그 카테고리 모든 기사의 (1 + 클릭)^α 합)를 구한다. 그다음 전체 C2 코드 k_total을 D_c 비율대로 나눠 준다. <b>γ(감마)는 큰 카테고리에 얼마나 몰아줄지</b>를 정한다. 각 카테고리는 받은 개수만큼 <b>전용 번호대</b>를 갖는다. 예시는 사건이 몇 개 안 되니 <b>k_total = 8, k_min = 1, α = 1</b>로 둔다(실제 문서 예시는 256).</p>
+<ul class="flow"><li>D_c = Σ (1 + 클릭)^α</li><li>k_c = max(k_min, round(k_total × D_c^γ / Σ D^γ))</li><li>k_c ≤ 그 카테고리 사건 수</li></ul>
+</div></div>
+
+<figure><div class="figin">
+<svg viewBox="0 0 1100 310" role="img" aria-label="기사 무게를 사건 무게로, 사건 무게를 카테고리 수요로 더하기">
+<g font-size="14" fill="#14181f">
+<text x="0" y="22" font-size="15" font-weight="700">D_c는 어떻게 구하나: 기사 → 사건 → 카테고리로 더하기 (α = 1)</text>
+<text x="1100" y="22" text-anchor="end" font-size="13" fill="#5b6577">위: 기사 무게 (1 + 클릭)^α · 가운데: 사건 무게 W(E) · 아래: 카테고리 수요 D_c</text>
+<rect x="10" y="40" width="110" height="58" rx="8" fill="#fff" stroke="#257de0" stroke-width="2"/><text x="65" y="62" text-anchor="middle" font-weight="700">A1 · 클릭 99</text><text x="65" y="86" text-anchor="middle" font-size="13.5">1 + 99 = <tspan font-weight="700">100</tspan></text>
+<rect x="146" y="40" width="110" height="58" rx="8" fill="#fff" stroke="#257de0" stroke-width="2"/><text x="201" y="62" text-anchor="middle" font-weight="700">A2 · 클릭 49</text><text x="201" y="86" text-anchor="middle" font-size="13.5">1 + 49 = <tspan font-weight="700">50</tspan></text>
+<rect x="282" y="40" width="110" height="58" rx="8" fill="#fff" stroke="#257de0" stroke-width="2"/><text x="337" y="62" text-anchor="middle" font-weight="700">A3 · 클릭 149</text><text x="337" y="86" text-anchor="middle" font-size="13.5">1 + 149 = <tspan font-weight="700">150</tspan></text>
+<rect x="418" y="40" width="110" height="58" rx="8" fill="#fff" stroke="#f47230" stroke-width="2"/><text x="473" y="62" text-anchor="middle" font-weight="700">A4 · 클릭 149</text><text x="473" y="86" text-anchor="middle" font-size="13.5">1 + 149 = <tspan font-weight="700">150</tspan></text>
+<rect x="554" y="40" width="110" height="58" rx="8" fill="#fff" stroke="#f47230" stroke-width="2"/><text x="609" y="62" text-anchor="middle" font-weight="700">A5 · 클릭 99</text><text x="609" y="86" text-anchor="middle" font-size="13.5">1 + 99 = <tspan font-weight="700">100</tspan></text>
+<rect x="690" y="40" width="110" height="58" rx="8" fill="#fff" stroke="#00a383" stroke-width="2"/><text x="745" y="62" text-anchor="middle" font-weight="700">A6 · 클릭 9</text><text x="745" y="86" text-anchor="middle" font-size="13.5">1 + 9 = <tspan font-weight="700">10</tspan></text>
+<rect x="826" y="40" width="110" height="58" rx="8" fill="#fff" stroke="#00a383" stroke-width="2"/><text x="881" y="62" text-anchor="middle" font-weight="700">A7 · 클릭 19</text><text x="881" y="86" text-anchor="middle" font-size="13.5">1 + 19 = <tspan font-weight="700">20</tspan></text>
+<rect x="962" y="40" width="110" height="58" rx="8" fill="#fff" stroke="#d99500" stroke-width="2"/><text x="1017" y="62" text-anchor="middle" font-weight="700">A8 · 클릭 0</text><text x="1017" y="86" text-anchor="middle" font-size="13.5">1 + 0 = <tspan font-weight="700">1</tspan></text>
+<line x1="65" y1="98" x2="201" y2="140" stroke="#257de0" stroke-width="1.6"/>
+<line x1="201" y1="98" x2="201" y2="140" stroke="#257de0" stroke-width="1.6"/>
+<line x1="337" y1="98" x2="201" y2="140" stroke="#257de0" stroke-width="1.6"/>
+<rect x="126" y="140" width="150" height="58" rx="8" fill="#257de0" fill-opacity=".12" stroke="#257de0" stroke-width="2"/><text x="201" y="163" text-anchor="middle" font-weight="700">E1 감세안 = 300</text><text x="201" y="187" text-anchor="middle" font-size="13" fill="#5b6577">100 + 50 + 150</text>
+<line x1="201" y1="198" x2="550" y2="240" stroke="#1f3f99" stroke-width="1.6"/>
+<line x1="473" y1="98" x2="541" y2="140" stroke="#f47230" stroke-width="1.6"/>
+<line x1="609" y1="98" x2="541" y2="140" stroke="#f47230" stroke-width="1.6"/>
+<rect x="466" y="140" width="150" height="58" rx="8" fill="#f47230" fill-opacity=".12" stroke="#f47230" stroke-width="2"/><text x="541" y="163" text-anchor="middle" font-weight="700">E2 부동산세 = 250</text><text x="541" y="187" text-anchor="middle" font-size="13" fill="#5b6577">150 + 100</text>
+<line x1="541" y1="198" x2="550" y2="240" stroke="#1f3f99" stroke-width="1.6"/>
+<line x1="745" y1="98" x2="813" y2="140" stroke="#00a383" stroke-width="1.6"/>
+<line x1="881" y1="98" x2="813" y2="140" stroke="#00a383" stroke-width="1.6"/>
+<rect x="738" y="140" width="150" height="58" rx="8" fill="#00a383" fill-opacity=".12" stroke="#00a383" stroke-width="2"/><text x="813" y="163" text-anchor="middle" font-weight="700">E3 외교 = 30</text><text x="813" y="187" text-anchor="middle" font-size="13" fill="#5b6577">10 + 20</text>
+<line x1="813" y1="198" x2="550" y2="240" stroke="#1f3f99" stroke-width="1.6"/>
+<line x1="1017" y1="98" x2="1017" y2="140" stroke="#d99500" stroke-width="1.6"/>
+<rect x="942" y="140" width="150" height="58" rx="8" fill="#d99500" fill-opacity=".12" stroke="#d99500" stroke-width="2"/><text x="1017" y="163" text-anchor="middle" font-weight="700">E4 선거 = 1</text><text x="1017" y="187" text-anchor="middle" font-size="13" fill="#5b6577">1</text>
+<line x1="1017" y1="198" x2="550" y2="240" stroke="#1f3f99" stroke-width="1.6"/>
+<rect x="380" y="240" width="340" height="58" rx="10" fill="#1f3f99"/><text x="550" y="264" text-anchor="middle" fill="#fff" font-weight="700" font-size="16">D_정치 = 581</text><text x="550" y="287" text-anchor="middle" fill="#dfe6f7" font-size="13">300 + 250 + 30 + 1</text>
+</g>
+</svg></div>
+<figcaption><b>세 번 더하면 끝.</b> ① 기사마다 (1 + 클릭)^α를 구한다(클릭 0인 A8도 1). ② 같은 사건 기사끼리 더하면 사건 무게 W(E)다(③단계에서 구한 값). ③ 같은 카테고리 사건끼리 더하면 D_c다. 사건은 카테고리 안에서만 묶이니, 결국 <b>D_c = 그 카테고리 모든 기사의 (1 + 클릭)^α 합</b>이다.</figcaption></figure>
+<div class="tbl"><table class="plain">
+<tr><th>α</th><th>기사 하나의 무게</th><th class="n">D_정치</th><th>뜻</th></tr>
+<tr><td>1</td><td>1 + 클릭</td><td class="n"><b>581</b></td><td>기사 수 + 클릭 합 (8 + 573). 클릭 많은 카테고리일수록 크게</td></tr>
+<tr><td>0.5</td><td>√(1 + 클릭)</td><td class="n"><b>60.2</b></td><td>클릭을 눌러서 셈. 기사 하나가 대박 나도 덜 커짐</td></tr>
+<tr><td>0</td><td>1</td><td class="n"><b>8</b></td><td>클릭 무시 = 기사 수</td></tr>
+</table></div>
+<figure><div class="figin">
+<svg viewBox="0 0 1100 300" role="img" aria-label="카테고리 수요 D_c 계산">
+  <!-- scale: 1 unit = 600/581 = 1.0327 px ; bars from x=110 -->
+  <g font-size="14" fill="#14181f">
+    <text x="0" y="22" font-size="15" font-weight="700">네 카테고리의 수요 D_c (α = 1)</text>
+    <text x="0" y="68" font-weight="700">정치</text>
+    <g>
+      <rect x="110" y="50" width="102" height="28" rx="3" fill="#257de0"/><rect x="214" y="50" width="50" height="28" rx="3" fill="#6aa4ea"/><rect x="266" y="50" width="154" height="28" rx="3" fill="#1d5fb5"/>
+      <rect x="422" y="50" width="154" height="28" rx="3" fill="#f47230"/><rect x="578" y="50" width="102" height="28" rx="3" fill="#f7a072"/>
+      <rect x="682" y="50" width="10" height="28" rx="2" fill="#00a383"/><rect x="694" y="50" width="20" height="28" rx="2" fill="#5cc7ad"/>
+      <rect x="716" y="50" width="2" height="28" fill="#d99500"/>
+    </g>
+    <g font-size="12" fill="#fff" font-weight="700" text-anchor="middle"><text x="161" y="69">A1 100</text><text x="239" y="69">A2 50</text><text x="343" y="69">A3 150</text><text x="499" y="69">A4 150</text><text x="629" y="69">A5 100</text></g>
+    <text x="728" y="69"><tspan font-weight="700">D = 581</tspan>  <tspan fill="#5b6577" font-size="13">기사 8 · 클릭 573 · 사건 4개</tspan></text>
+    <text x="682" y="96" font-size="12" fill="#5b6577">A6 10 · A7 20 · A8 1</text>
+
+    <text x="0" y="138" font-weight="700">스포츠</text>
+    <g fill="#7d55c7">
+      <rect x="110" y="120" width="153" height="28" rx="3"/><rect x="265" y="120" width="101" height="28" rx="3" fill-opacity=".8"/><rect x="368" y="120" width="60" height="28" rx="3" fill-opacity=".65"/><rect x="430" y="120" width="29" height="28" rx="3" fill-opacity=".5"/><rect x="461" y="120" width="5" height="28" rx="1" fill-opacity=".4"/><rect x="468" y="120" width="5" height="28" rx="1" fill-opacity=".4"/>
+    </g>
+    <text x="484" y="139"><tspan font-weight="700">D = 350</tspan>  <tspan fill="#5b6577" font-size="13">기사 6 · 클릭 344 · 사건 4개</tspan></text>
+
+    <text x="0" y="198" font-weight="700">연예</text>
+    <g fill="#d6578f">
+      <rect x="110" y="180" width="50" height="28" rx="3"/><rect x="162" y="180" width="30" height="28" rx="3" fill-opacity=".75"/><rect x="194" y="180" width="15" height="28" rx="2" fill-opacity=".6"/><rect x="211" y="180" width="4" height="28" rx="1" fill-opacity=".5"/><rect x="217" y="180" width="2" height="28" fill-opacity=".4"/>
+    </g>
+    <text x="232" y="199"><tspan font-weight="700">D = 100</tspan>  <tspan fill="#5b6577" font-size="13">기사 5 · 클릭 95 · 사건 3개</tspan></text>
+
+    <text x="0" y="258" font-weight="700">날씨</text>
+    <g fill="#2f8f3a">
+      <rect x="110" y="240" width="10" height="28" rx="2"/><rect x="122" y="240" width="5" height="28" rx="1" fill-opacity=".75"/><rect x="129" y="240" width="3" height="28" fill-opacity=".6"/><rect x="134" y="240" width="2" height="28" fill-opacity=".5"/>
+    </g>
+    <text x="150" y="259"><tspan font-weight="700">D = 20</tspan>  <tspan fill="#5b6577" font-size="13">기사 4 · 클릭 16 · 사건 3개</tspan></text>
+    <text x="1100" y="292" text-anchor="end" font-size="13" fill="#5b6577">조각 하나 = 기사 하나. 정치는 앞에서 쓴 기사 8개 그대로, 나머지 세 카테고리는 가짜 기사.</text>
+  </g>
+</svg></div>
+<figcaption><b>D_c는 카테고리의 인기 점수.</b> α = 1이면 D_c = 기사 수 + 클릭 합이다. 정치 581 = 8 + 573. 사건 단위로 더해도 같다(E1 300 + E2 250 + E3 30 + E4 1 = 581).</figcaption></figure>
+
+<figure><div class="figin" style="padding:0">
+<div style="padding:12px 12px 0;font-weight:700">2단계. γ = 0.5일 때 k_c 계산 (k_total = 8, k_min = 1)</div>
+<div class="tbl" style="margin:10px 12px 12px"><table class="plain">
+<tr><th>카테고리</th><th class="n">D_c</th><th class="n">① D_c^0.5 (= √D_c)</th><th class="n">② 비율</th><th class="n">③ × 8</th><th class="n">④ 반올림</th><th class="n">⑤ k_min 1 적용</th><th class="n">⑥ 사건 수 상한</th><th class="n">k_c</th></tr>
+<tr><td><b style="color:#1f3f99">정치</b></td><td class="n">581</td><td class="n">24.10</td><td class="n">42.1%</td><td class="n">3.37</td><td class="n">3</td><td class="n">3</td><td class="n">≤ 4 → 3</td><td class="n"><b>3</b></td></tr>
+<tr><td><b style="color:#7d55c7">스포츠</b></td><td class="n">350</td><td class="n">18.71</td><td class="n">32.7%</td><td class="n">2.61</td><td class="n">3</td><td class="n">3</td><td class="n">≤ 4 → 3</td><td class="n"><b>3</b></td></tr>
+<tr><td><b style="color:#d6578f">연예</b></td><td class="n">100</td><td class="n">10.00</td><td class="n">17.5%</td><td class="n">1.40</td><td class="n">1</td><td class="n">1</td><td class="n">≤ 3 → 1</td><td class="n"><b>1</b></td></tr>
+<tr><td><b style="color:#2f8f3a">날씨</b></td><td class="n">20</td><td class="n">4.47</td><td class="n">7.8%</td><td class="n">0.62</td><td class="n">1</td><td class="n">1</td><td class="n">≤ 3 → 1</td><td class="n"><b>1</b></td></tr>
+<tr><th>합</th><th class="n">1,051</th><th class="n">57.28</th><th class="n">100%</th><th class="n">8.00</th><th class="n">8</th><th class="n">8</th><th class="n"></th><th class="n">8 ✓</th></tr>
+</table></div></div>
+<figcaption><b>순서대로 읽기.</b> ① 수요를 γ제곱한다(γ = 0.5면 제곱근). ② 전체 합에서 차지하는 비율을 구한다(정치 24.10 / 57.28 = 42.1%). ③ 그 비율만큼 8개를 나눈다(8 × 42.1% = 3.37). ④ 반올림한다. ⑤ k_min보다 작으면 올린다. ⑥ 그 카테고리 사건 수보다 크면 내린다. 정치는 사건이 4개라 4개까지만 받을 수 있다.</figcaption></figure>
+
+<figure><div class="figin" style="padding:0">
+<div style="padding:12px 12px 0;font-weight:700">비교. γ = 1일 때 (수요에 정비례)</div>
+<div class="tbl" style="margin:10px 12px 12px"><table class="plain">
+<tr><th>카테고리</th><th class="n">D_c</th><th class="n">① D_c^1</th><th class="n">② 비율</th><th class="n">③ × 8</th><th class="n">④ 반올림</th><th class="n">⑤ k_min 1 적용</th><th class="n">⑥ 사건 수 상한</th><th class="n">k_c</th></tr>
+<tr><td><b style="color:#1f3f99">정치</b></td><td class="n">581</td><td class="n">581</td><td class="n">55.3%</td><td class="n">4.42</td><td class="n">4</td><td class="n">4</td><td class="n">≤ 4 → 4</td><td class="n"><b>4</b></td></tr>
+<tr><td><b style="color:#7d55c7">스포츠</b></td><td class="n">350</td><td class="n">350</td><td class="n">33.3%</td><td class="n">2.66</td><td class="n">3</td><td class="n">3</td><td class="n">≤ 4 → 3</td><td class="n"><b>3</b></td></tr>
+<tr><td><b style="color:#d6578f">연예</b></td><td class="n">100</td><td class="n">100</td><td class="n">9.5%</td><td class="n">0.76</td><td class="n">1</td><td class="n">1</td><td class="n">≤ 3 → 1</td><td class="n"><b>1</b></td></tr>
+<tr><td><b style="color:#2f8f3a">날씨</b></td><td class="n">20</td><td class="n">20</td><td class="n">1.9%</td><td class="n">0.15</td><td class="n">0</td><td class="n" style="background:#fff2d6"><b>0 → 1</b></td><td class="n">≤ 3 → 1</td><td class="n"><b>1</b></td></tr>
+<tr><th>합</th><th class="n">1,051</th><th class="n">1,051</th><th class="n">100%</th><th class="n">8.00</th><th class="n">8</th><th class="n" style="background:#fde3e3">9</th><th class="n"></th><th class="n" style="color:#c83232">9 ✗ (1개 초과)</th></tr>
+</table></div></div>
+<figcaption><b>γ = 1이면 정치가 더 가져간다(3 → 4).</b> 날씨는 0개가 나왔지만 k_min 때문에 1로 올라가서, 합이 8을 넘어 9가 된다. 반대로 정치 사건이 3개뿐이었다면 ⑥에서 4 → 3으로 깎여 코드 1개가 남는다. 이렇게 합이 k_total과 어긋날 때 어떻게 할지는 문서에 없다. 우리는 최대 나머지 방식으로 맞춘다(맨 끝 4번).</figcaption></figure>
+
+<figure><div class="figin">
+<svg viewBox="0 0 1100 300" role="img" aria-label="γ에 따른 8개 코드 번호대">
+  <!-- slot i: x = 130 + i*100, width 96 -->
+  <g font-size="14" fill="#14181f">
+    <text x="0" y="22" font-size="15" font-weight="700">3단계. 번호대 나누기: 8개 C2 코드를 카테고리 전용으로</text>
+    <g font-size="12" fill="#5b6577" text-anchor="middle"><text x="178" y="48">0</text><text x="278" y="48">1</text><text x="378" y="48">2</text><text x="478" y="48">3</text><text x="578" y="48">4</text><text x="678" y="48">5</text><text x="778" y="48">6</text><text x="878" y="48">7</text><text x="978" y="48" fill="#c83232">(8)</text></g>
+
+    <text x="114" y="86" text-anchor="end" font-weight="700">γ = 0</text>
+    <g><rect x="130" y="62" width="96" height="40" rx="5" fill="#1f3f99"/><rect x="230" y="62" width="96" height="40" rx="5" fill="#1f3f99"/>
+    <rect x="330" y="62" width="96" height="40" rx="5" fill="#7d55c7"/><rect x="430" y="62" width="96" height="40" rx="5" fill="#7d55c7"/>
+    <rect x="530" y="62" width="96" height="40" rx="5" fill="#d6578f"/><rect x="630" y="62" width="96" height="40" rx="5" fill="#d6578f"/>
+    <rect x="730" y="62" width="96" height="40" rx="5" fill="#2f8f3a"/><rect x="830" y="62" width="96" height="40" rx="5" fill="#2f8f3a"/></g>
+    <g fill="#fff" font-weight="700" text-anchor="middle"><text x="278" y="87">정치 2</text><text x="478" y="87">스포츠 2</text><text x="678" y="87">연예 2</text><text x="878" y="87">날씨 2</text></g>
+
+    <text x="114" y="156" text-anchor="end" font-weight="700">γ = 0.5</text>
+    <g><rect x="130" y="132" width="96" height="40" rx="5" fill="#1f3f99"/><rect x="230" y="132" width="96" height="40" rx="5" fill="#1f3f99"/><rect x="330" y="132" width="96" height="40" rx="5" fill="#1f3f99"/>
+    <rect x="430" y="132" width="96" height="40" rx="5" fill="#7d55c7"/><rect x="530" y="132" width="96" height="40" rx="5" fill="#7d55c7"/><rect x="630" y="132" width="96" height="40" rx="5" fill="#7d55c7"/>
+    <rect x="730" y="132" width="96" height="40" rx="5" fill="#d6578f"/><rect x="830" y="132" width="96" height="40" rx="5" fill="#2f8f3a"/></g>
+    <g fill="#fff" font-weight="700" text-anchor="middle"><text x="278" y="157">정치 3</text><text x="578" y="157">스포츠 3</text><text x="778" y="157">연예 1</text><text x="878" y="157">날씨 1</text></g>
+    <rect x="124" y="126" width="808" height="52" rx="8" fill="none" stroke="#14181f" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="944" y="158" font-size="13" font-weight="700">← ⑤ · ⑥ · ⑦에서 씀</text>
+
+    <text x="114" y="226" text-anchor="end" font-weight="700">γ = 1</text>
+    <g><rect x="130" y="202" width="96" height="40" rx="5" fill="#1f3f99"/><rect x="230" y="202" width="96" height="40" rx="5" fill="#1f3f99"/><rect x="330" y="202" width="96" height="40" rx="5" fill="#1f3f99"/><rect x="430" y="202" width="96" height="40" rx="5" fill="#1f3f99"/>
+    <rect x="530" y="202" width="96" height="40" rx="5" fill="#7d55c7"/><rect x="630" y="202" width="96" height="40" rx="5" fill="#7d55c7"/><rect x="730" y="202" width="96" height="40" rx="5" fill="#7d55c7"/>
+    <rect x="830" y="202" width="96" height="40" rx="5" fill="#d6578f"/>
+    <rect x="930" y="202" width="96" height="40" rx="5" fill="#eaf5ec" stroke="#c83232" stroke-width="2" stroke-dasharray="5 4"/></g>
+    <g fill="#fff" font-weight="700" text-anchor="middle"><text x="278" y="227">정치 4</text><text x="678" y="227">스포츠 3</text><text x="878" y="227">연예 1</text></g>
+    <text x="978" y="227" text-anchor="middle" font-weight="700" fill="#2f8f3a">날씨 1</text>
+    <text x="978" y="262" text-anchor="middle" font-size="12.5" fill="#c83232">자리 없음 (9번째)</text>
+    <text x="130" y="292" font-size="13" fill="#5b6577">칸 하나 = C2 코드 하나, 칸 위 숫자 = 전체 C2 번호. 정치 기사는 자기 색 칸의 번호만 받을 수 있다.</text>
+  </g>
+</svg></div>
+<figcaption><b>γ가 클수록 큰 카테고리가 더 많은 칸을 가져간다.</b> γ = 0이면 똑같이 2칸씩, γ = 0.5면 정치 3칸(0–2), γ = 1이면 정치 4칸. 아래 ⑤ · ⑥ · ⑦은 <b>γ = 0.5</b> 결과를 쓴다. 정치 = 0–2, 스포츠 = 3–5, 연예 = 6, 날씨 = 7.</figcaption></figure>
+
+<figure><div class="figin">
+<svg viewBox="0 0 1100 300" role="img" aria-label="같은 수요로 k_total 256일 때 γ에 따른 코드 수">
+  <!-- x: γ 0..1 -> 90..520 ; y: codes 0..150 -> 260..50 (1.4/code) -->
+  <g font-size="13" fill="#14181f">
+    <text x="0" y="22" font-size="15" font-weight="700">같은 수요로 코드를 256개로 늘리면: γ에 따라 이렇게 변한다</text>
+    <g stroke="#eceef2"><line x1="90" y1="260" x2="520" y2="260"/><line x1="90" y1="215.2" x2="520" y2="215.2"/><line x1="90" y1="170.4" x2="520" y2="170.4"/><line x1="90" y1="125.6" x2="520" y2="125.6"/><line x1="90" y1="80.8" x2="520" y2="80.8"/></g>
+    <g fill="#5b6577" font-size="12" text-anchor="end"><text x="82" y="264">0</text><text x="82" y="219">32</text><text x="82" y="174">64</text><text x="82" y="130">96</text><text x="82" y="85">128</text></g>
+    <g fill="#5b6577" font-size="12" text-anchor="middle"><text x="90" y="282">γ = 0</text><text x="197.5" y="282">0.25</text><text x="305" y="282">0.5</text><text x="412.5" y="282">0.75</text><text x="520" y="282">1</text></g>
+    <line x1="305" y1="50" x2="305" y2="260" stroke="#9aa3b2" stroke-dasharray="4 4"/>
+    <!-- 정치 64,86.6,107.7,126.1,141.5 -->
+    <polyline fill="none" stroke="#1f3f99" stroke-width="2.5" points="90,170.4 197.5,138.8 305,109.2 412.5,83.5 520,61.9"/>
+    <!-- 스포츠 64,76.3,83.6,86.2,85.2 -->
+    <polyline fill="none" stroke="#7d55c7" stroke-width="2.5" points="90,170.4 197.5,153.2 305,143 412.5,139.3 520,140.7"/>
+    <!-- 연예 64,55.8,44.7,33.7,24.4 -->
+    <polyline fill="none" stroke="#d6578f" stroke-width="2.5" points="90,170.4 197.5,181.9 305,197.4 412.5,212.8 520,225.8"/>
+    <!-- 날씨 64,37.3,20,10.1,4.9 -->
+    <polyline fill="none" stroke="#2f8f3a" stroke-width="2.5" points="90,170.4 197.5,207.8 305,232 412.5,245.9 520,253.1"/>
+    <g fill="#fff" stroke-width="2"><circle cx="520" cy="61.9" r="4" stroke="#1f3f99"/><circle cx="520" cy="140.7" r="4" stroke="#7d55c7"/><circle cx="520" cy="225.8" r="4" stroke="#d6578f"/><circle cx="520" cy="253.1" r="4" stroke="#2f8f3a"/>
+    <circle cx="305" cy="109.2" r="4" stroke="#1f3f99"/><circle cx="305" cy="143" r="4" stroke="#7d55c7"/><circle cx="305" cy="197.4" r="4" stroke="#d6578f"/><circle cx="305" cy="232" r="4" stroke="#2f8f3a"/></g>
+    <g font-size="13" font-weight="700"><text x="528" y="66">정치 142</text><text x="528" y="145">스포츠 85</text><text x="528" y="230">연예 24</text><text x="528" y="257">날씨 5</text></g>
+    <g font-size="12" fill="#5b6577"><text x="311" y="104">108</text><text x="311" y="138">84</text><text x="311" y="192">45</text><text x="311" y="227">20</text></g>
+
+    <g transform="translate(680,50)">
+      <rect width="420" height="210" rx="12" fill="#f4f6f9" stroke="#e3e6eb"/>
+      <text x="18" y="32" font-size="14" font-weight="700">읽는 법</text>
+      <text x="18" y="60" font-size="14">가로 = γ, 세로 = 그 카테고리가 받는 코드 수</text>
+      <text x="18" y="88" font-size="14">γ = 0: 모두 64 (수요 무시)</text>
+      <text x="18" y="114" font-size="14">γ = 0.5: 108 · 84 · 45 · 20</text>
+      <text x="18" y="140" font-size="14">γ = 1: 142 · 85 · 24 · 5 (정비례)</text>
+      <text x="18" y="174" font-size="13" fill="#5b6577">γ = 0.5는 반올림하면 합이 257이 된다.</text>
+      <text x="18" y="196" font-size="13" fill="#5b6577">여기서도 1개를 어디서 뺄지 정해야 한다.</text>
+    </g>
+  </g>
+</svg></div>
+<figcaption><b>γ는 쏠림 조절 손잡이.</b> 정치 수요(581)는 날씨(20)의 29배다. γ = 1이면 코드도 약 29배(142 : 5), γ = 0.5면 약 5배(108 : 20), γ = 0이면 1배다. 문서가 "γ &lt; 1로 두면 큰 카테고리 쏠림이 완화된다"고 한 것이 이것이다.</figcaption></figure>
+</div></section>
+
+<!-- ================= ⑤ ================= -->
+<section class="band" id="s5"><div class="wrap">
+<div class="head"><div class="num">⑤</div><div>
+<h2>⑤ 가중 KMeans: 사건 → 사건 영역 = C2 코드 <span class="chip c-e5">e5</span></h2>
+<p class="sum">카테고리마다 사건 벡터 z(E)를 k_c개 묶음으로 나눈다. <b>묶음 하나 = C2 코드 하나</b>이고, 묶음 중심 = 그 코드의 코드북 벡터(e5 공간)다. sample_weight = W(E)를 주면 KMeans가 무거운 사건을 더 신경 쓴다. ④(γ = 0.5)에서 정치가 받은 <b>코드 3개</b>로 정치 <b>사건 4개</b>를 묶는다.</p>
+<ul class="flow"><li>KMeans(n_clusters = k_c, n_init = 10)</li><li>.fit(Z, sample_weight = W)</li><li>중심 = C2 코드북</li><li>labels = 사건의 C2</li></ul>
+</div></div>
+<figure><div class="figin">
+<svg viewBox="0 0 1100 400" role="img" aria-label="무게 없는 KMeans와 가중 KMeans 비교">
+  <g font-size="14" fill="#14181f">
+    <text x="270" y="22" text-anchor="middle" font-size="15" font-weight="700">무게 없이: 가장 가까운 E1 + E2를 합침</text>
+    <rect x="20" y="38" width="500" height="300" rx="10" fill="#fafbfc" stroke="#e3e6eb"/>
+    <ellipse cx="385" cy="280" rx="88" ry="32" fill="#257de0" fill-opacity=".06" stroke="#4a5568" stroke-width="2" stroke-dasharray="7 5"/>
+    <circle cx="80" cy="80" r="24" fill="none" stroke="#4a5568" stroke-width="2" stroke-dasharray="7 5"/>
+    <circle cx="80" cy="180" r="24" fill="none" stroke="#4a5568" stroke-width="2" stroke-dasharray="7 5"/>
+    <g stroke="#fff" stroke-width="2"><circle cx="420" cy="280" r="10" fill="#257de0"/><circle cx="350" cy="280" r="10" fill="#f47230"/><circle cx="80" cy="80" r="10" fill="#00a383"/><circle cx="80" cy="180" r="10" fill="#d99500"/></g>
+    <text x="430" y="248" text-anchor="middle" font-size="13">E1 감세안</text><text x="340" y="248" text-anchor="middle" font-size="13">E2 부동산세</text>
+    <text x="112" y="85" font-size="13">E3 외교</text><text x="112" y="185" font-size="13">E4 선거</text>
+    <text x="385" y="330" text-anchor="middle" font-weight="700">코드 0 (같이 씀)</text>
+    <text x="80" y="122" text-anchor="middle" font-weight="700">코드 1</text>
+    <text x="80" y="222" text-anchor="middle" font-weight="700">코드 2</text>
+
+    <text x="830" y="22" text-anchor="middle" font-size="15" font-weight="700">무게 넣고(α = 1): 클릭 적은 E3 + E4를 합침</text>
+    <rect x="580" y="38" width="500" height="300" rx="10" fill="#fafbfc" stroke="#e3e6eb"/>
+    <circle cx="990" cy="280" r="30" fill="none" stroke="#1f3f99" stroke-width="2" stroke-dasharray="7 5"/>
+    <circle cx="905" cy="280" r="28" fill="none" stroke="#1f3f99" stroke-width="2" stroke-dasharray="7 5"/>
+    <ellipse cx="640" cy="130" rx="26" ry="76" fill="#1f3f99" fill-opacity=".05" stroke="#1f3f99" stroke-width="2" stroke-dasharray="7 5"/>
+    <g stroke="#fff" stroke-width="2"><circle cx="990" cy="280" r="21" fill="#257de0"/><circle cx="905" cy="280" r="19" fill="#f47230"/><circle cx="640" cy="80" r="7" fill="#00a383"/><circle cx="640" cy="180" r="4.5" fill="#d99500"/></g>
+    <path d="M633,76 l14,14 M647,76 l-14,14" stroke="#14181f" stroke-width="2"/>
+    <text x="990" y="240" text-anchor="middle" font-size="13">E1 · W 300</text><text x="895" y="240" text-anchor="middle" font-size="13">E2 · W 250</text>
+    <text x="676" y="85" font-size="13">E3 외교 · W 30</text><text x="676" y="185" font-size="13">E4 선거 · W 1</text>
+    <text x="676" y="112" font-size="12.5" fill="#5b6577">✕ 묶음 중심 (무게 평균이라 E3 쪽으로 끌림)</text>
+    <text x="990" y="330" text-anchor="middle" font-weight="700" fill="#1f3f99">코드 0</text>
+    <text x="905" y="330" text-anchor="middle" font-weight="700" fill="#1f3f99">코드 1</text>
+    <text x="640" y="230" text-anchor="middle" font-weight="700" fill="#1f3f99">코드 2 (같이 씀)</text>
+    <text x="550" y="372" text-anchor="middle" font-size="13" fill="#5b6577">점 = 사건 벡터 z(E). 오른쪽 점 크기 = 사건 무게. 점선 = 같은 C2 코드</text>
+  </g>
+</svg></div>
+<figcaption><b>"클릭이 몰린 사건 영역일수록 세분화."</b> 무게가 없으면 사람들이 많이 보는 세금 기사 5개(클릭 550)가 코드 하나에 몰린다. 무게를 넣으면 두 세금 사건이 다른 코드를 받고, 거의 안 보는 외교와 선거가 코드 하나를 나눠 쓴다.</figcaption></figure>
+
+<figure><div class="figin">
+<svg viewBox="0 0 1100 250" role="img" aria-label="쌍을 합칠 때의 손해 비교">
+  <g font-size="14" fill="#14181f">
+    <text x="0" y="20" font-size="15" font-weight="700">왜 그렇게 되나: 두 사건을 한 코드로 합칠 때 늘어나는 손해</text>
+    <text x="0" y="46" font-size="13.5" fill="#5b6577">손해 = W_i × W_j / (W_i + W_j) × (두 사건 거리)².  KMeans는 이 손해가 가장 작은 쌍을 합친다.</text>
+    <!-- left: unweighted, max 0.5 -> 300px -->
+    <text x="0" y="86" font-weight="700">무게 없이 (모두 1)</text>
+    <text x="0" y="120">E1 + E2</text><rect x="100" y="104" width="12" height="24" rx="3" fill="#4a5568"/><text x="120" y="121" font-weight="700">0.02 ← 최소, 합침</text>
+    <text x="0" y="156">E3 + E4</text><rect x="100" y="140" width="48" height="24" rx="3" fill="#b8bfcc"/><text x="156" y="157">0.08</text>
+    <text x="0" y="192">E2 + E4</text><rect x="100" y="176" width="300" height="24" rx="3" fill="#b8bfcc"/><text x="408" y="193">0.50</text>
+    <!-- right: weighted, max 5.455 -> 300px -->
+    <text x="580" y="86" font-weight="700" fill="#1f3f99">무게 α = 1</text>
+    <text x="580" y="120">E1 + E2</text><rect x="680" y="104" width="300" height="24" rx="3" fill="#b8c6e8"/><text x="988" y="121">5.46</text>
+    <text x="580" y="156">E3 + E4</text><rect x="680" y="140" width="9" height="24" rx="3" fill="#1f3f99"/><text x="697" y="157" font-weight="700" fill="#1f3f99">0.16 ← 최소, 합침</text>
+    <text x="580" y="192">E2 + E4</text><rect x="680" y="176" width="55" height="24" rx="3" fill="#b8c6e8"/><text x="743" y="193">1.00</text>
+    <text x="0" y="236" font-size="13" fill="#5b6577">계산 예(α = 1, E1 + E2): 300 × 250 / 550 × 0.04 = 5.46. 세금 사건 둘은 가깝지만 너무 무거워서 합치면 손해가 크다. α = 0.5여도 E3 + E4가 최소다(0.14 vs 0.51).</text>
+  </g>
+</svg></div>
+<figcaption><b>손해 막대.</b> 왼쪽과 오른쪽은 눈금이 다르다. 각 묶음 안에서 어느 쌍이 가장 짧은지만 보면 된다.</figcaption></figure>
+
+<figure><div class="figin">
+<svg viewBox="0 0 1100 262" role="img" aria-label="카테고리 안 번호를 전체 번호로 바꾸기">
+  <g font-size="14" fill="#14181f">
+    <text x="0" y="20" font-size="15" font-weight="700">번호 붙이기: 카테고리 안 번호 + 번호대 시작 = 전체 C2 번호 (γ = 0.5)</text>
+    <!-- slot i: x = 40 + i*100 -->
+    <rect x="40" y="44" width="96" height="40" rx="5" fill="#257de0"/><rect x="140" y="44" width="96" height="40" rx="5" fill="#f47230"/><rect x="240" y="44" width="96" height="40" rx="5" fill="#00a383"/>
+    <rect x="340" y="44" width="96" height="40" rx="5" fill="#7d55c7"/><rect x="440" y="44" width="96" height="40" rx="5" fill="#7d55c7" fill-opacity=".6"/><rect x="540" y="44" width="96" height="40" rx="5" fill="#7d55c7" fill-opacity=".6"/>
+    <rect x="640" y="44" width="96" height="40" rx="5" fill="#d6578f" fill-opacity=".6"/><rect x="740" y="44" width="96" height="40" rx="5" fill="#2f8f3a" fill-opacity=".6"/>
+    <g fill="#fff" font-weight="700" text-anchor="middle"><text x="88" y="69">0</text><text x="188" y="69">1</text><text x="288" y="69">2</text><text x="388" y="69">3</text><text x="488" y="69">4</text><text x="588" y="69">5</text><text x="688" y="69">6</text><text x="788" y="69">7</text></g>
+    <g font-size="13" font-weight="700" text-anchor="middle"><text x="188" y="102" fill="#1f3f99">정치 0–2</text><text x="488" y="102" fill="#5b3aa0">스포츠 3–5</text><text x="688" y="102" fill="#a8336a">연예 6</text><text x="788" y="102" fill="#22702c">날씨 7</text></g>
+    <path d="M188,108 L188,130" stroke="#9aa3b2" stroke-width="1.5"/>
+    <path d="M388,108 L560,130" stroke="#9aa3b2" stroke-width="1.5"/>
+    <rect x="20" y="132" width="460" height="122" rx="10" fill="#f4f6f9" stroke="#e3e6eb"/>
+    <text x="38" y="160" font-weight="700">정치 KMeans 결과 (시작 0)</text>
+    <text x="38" y="186"><tspan fill="#257de0" font-weight="700">■</tspan> E1 감세안 → 0 → <tspan font-weight="700">C2 = 0</tspan>   (A1, A2, A3)</text>
+    <text x="38" y="212"><tspan fill="#f47230" font-weight="700">■</tspan> E2 부동산세 → 1 → <tspan font-weight="700">C2 = 1</tspan>   (A4, A5)</text>
+    <text x="38" y="238"><tspan fill="#00a383" font-weight="700">■</tspan> E3 · E4 → 2 → <tspan font-weight="700">C2 = 2</tspan>   (A6, A7, A8)</text>
+    <rect x="530" y="132" width="420" height="78" rx="10" fill="#f4f6f9" stroke="#e3e6eb"/>
+    <text x="548" y="160" font-weight="700">스포츠 KMeans 결과 (시작 3)</text>
+    <text x="548" y="188">묶음 0 → 0 + 3 → <tspan font-weight="700">C2 = 3</tspan></text>
+  </g>
+</svg></div>
+<figcaption><b>같은 사건 기사는 모두 같은 C2.</b> A1 · A2 · A3는 모두 C2 = 0이다. 지금은 Train 기사마다 r1에 가장 가까운 코드를 따로 줘서, 같은 사건이어도 C2가 갈릴 수 있다.</figcaption></figure>
+</div></section>
+
+<!-- ================= ⑥ ================= -->
+<section class="band" id="s6"><div class="wrap">
+<div class="head"><div class="num">⑥</div><div>
+<h2>⑥ C3: 잔차 = e5 − C2 중심, 잔차끼리 KMeans <span class="chip c-e5">e5</span></h2>
+<p class="sum">C2가 "어느 사건 영역"인지 정했으니, C3는 <b>"그 영역 안에서 기사마다 다른 부분"</b>을 맡는다. 기사 e5에서 자기 C2 코드 중심을 빼면 그 부분(잔차)만 남는다. 이 잔차를 <b>모든 카테고리가 같이 쓰는</b> C3 코드북에서 가장 가까운 코드에 붙인다. 문서에는 C3 코드북을 만드는 법이 없다. 아래는 가장 자연스러운 읽기인 <b>"Train 잔차를 모아 KMeans"(RQ-KMeans)</b>로 따라간 것이다.</p>
+<ul class="flow"><li>A. 무엇을 빼나</li><li>B. 잔차 구하기</li><li>C. 잔차끼리 KMeans → C3 코드북</li><li>D. C3 · C4 붙이기</li><li>E. 새 기사</li><li>F. 이건 RQ-VAE인가</li></ul>
+</div></div>
+
+<h3 style="margin:8px 0 6px">A. 무엇을 빼나: 벡터 하나</h3>
+<figure><div class="figin">
+<svg viewBox="0 0 1100 300" role="img" aria-label="RQ-VAE와 제안 방식의 빼기 비교">
+  <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6577"/></marker></defs>
+  <g font-size="14" fill="#14181f" text-anchor="middle">
+    <text x="0" y="22" text-anchor="start" font-weight="700" font-size="15">지금 RQ-VAE: 두 번 뺀다</text>
+    <rect x="0" y="38" width="90" height="56" rx="8" fill="#e3effc"/><text x="45" y="71" font-weight="700">e5</text>
+    <rect x="120" y="38" width="130" height="56" rx="8" fill="#fff" stroke="#9aa3b2"/><text x="185" y="62" font-weight="700">인코더</text><text x="185" y="82" font-size="12.5" fill="#5b6577">학습 → h</text>
+    <rect x="280" y="38" width="170" height="56" rx="8" fill="#fff" stroke="#9aa3b2"/><text x="365" y="62" font-weight="700">r1 = h − Q1[c1]</text><text x="365" y="82" font-size="12.5" fill="#5b6577">① 카테고리 벡터 빼기</text>
+    <rect x="480" y="38" width="190" height="56" rx="8" fill="#fff" stroke="#9aa3b2"/><text x="575" y="62" font-weight="700">r2 = r1 − Q2[c2]</text><text x="575" y="82" font-size="12.5" fill="#5b6577">② C2 코드 벡터 빼기</text>
+    <rect x="700" y="38" width="180" height="56" rx="8" fill="#fff" stroke="#9aa3b2"/><text x="790" y="62" font-weight="700">c3 = Q3에서 r2 최근접</text><text x="790" y="82" font-size="12.5" fill="#5b6577">Q3 학습</text>
+    <rect x="910" y="38" width="190" height="56" rx="8" fill="#f4f6f9" stroke="#9aa3b2"/><text x="1005" y="62" font-weight="700">디코더 · 복원 loss</text><text x="1005" y="82" font-size="12.5" fill="#5b6577">전부 같이 학습</text>
+    <g stroke="#5b6577" stroke-width="1.8"><line x1="90" y1="66" x2="116" y2="66" marker-end="url(#a6)"/><line x1="250" y1="66" x2="276" y2="66" marker-end="url(#a6)"/><line x1="450" y1="66" x2="476" y2="66" marker-end="url(#a6)"/><line x1="670" y1="66" x2="696" y2="66" marker-end="url(#a6)"/><line x1="880" y1="66" x2="906" y2="66" marker-end="url(#a6)"/></g>
+
+    <text x="0" y="150" text-anchor="start" font-weight="700" font-size="15" fill="#1f3f99">교수님 방식: 한 번 뺀다</text>
+    <rect x="0" y="166" width="90" height="56" rx="8" fill="#e3effc"/><text x="45" y="199" font-weight="700">e5</text>
+    <rect x="120" y="166" width="330" height="56" rx="8" fill="#fff" stroke="#1f3f99" stroke-width="2"/><text x="285" y="190" font-weight="700">잔차 = e5 − e<tspan baseline-shift="sub" font-size="11">C1,C2</tspan></text><text x="285" y="210" font-size="12.5" fill="#5b6577">"정치의 C2 0번 중심" 하나를 뺌</text>
+    <rect x="480" y="166" width="190" height="56" rx="8" fill="#fff" stroke="#1f3f99"/><text x="575" y="190" font-weight="700">잔차끼리 KMeans</text><text x="575" y="210" font-size="12.5" fill="#5b6577">→ C3 코드북 (공유)</text>
+    <rect x="700" y="166" width="180" height="56" rx="8" fill="#eef3fd" stroke="#1f3f99" stroke-width="2"/><text x="790" y="190" font-weight="700">c3 = 잔차 최근접</text><text x="790" y="210" font-size="12.5" fill="#5b6577">학습 없음</text>
+    <rect x="910" y="166" width="190" height="56" rx="8" fill="#fbfbfc" stroke="#d0d4db" stroke-dasharray="5 4"/><text x="1005" y="190" font-weight="700" fill="#9aa3b2">인코더 · 디코더 없음</text><text x="1005" y="210" font-size="12.5" fill="#9aa3b2">e5 그대로</text>
+    <g stroke="#5b6577" stroke-width="1.8"><line x1="90" y1="194" x2="116" y2="194" marker-end="url(#a6)"/><line x1="450" y1="194" x2="476" y2="194" marker-end="url(#a6)"/><line x1="670" y1="194" x2="696" y2="194" marker-end="url(#a6)"/></g>
+    <text x="285" y="252" font-size="13" fill="#1f3f99">C2 중심은 처음부터 e5 공간에서 카테고리별로 만들었으니</text>
+    <text x="285" y="272" font-size="13" fill="#1f3f99">카테고리 정보가 이미 들어 있다 → 따로 뺄 카테고리 벡터가 없다</text>
+  </g>
+</svg></div>
+<figcaption><b>e<sub>C1,C2</sub>는 "C1 벡터 + C2 벡터"가 아니라 "카테고리 C1의 C2번 코드 중심" 하나다.</b> ⑤의 codebook[c][C2]가 이것이다. 그래서 빼기가 한 번뿐이다.</figcaption></figure>
+
+<h3 style="margin:22px 0 6px">B. 잔차 구하기: Train 기사 전부</h3>
+<p class="sum" style="margin-bottom:10px">④(γ = 0.5)에서 정치는 코드 3개(0–2), ⑤에서 E1 → 0, E2 → 1, E3 · E4 → 2가 됐다. 각 코드의 중심(사건 무게 평균)을 빼서 잔차를 구한다. 다른 카테고리도 똑같이 한다. 예로 스포츠 기사 B1, B2를 넣었다(가짜, 스포츠 C2 = 3).</p>
+<div class="tbl"><table class="plain">
+<tr><th>기사</th><th>사건 → C2</th><th>e5</th><th>뺄 C2 중심</th><th>잔차 = e5 − 중심</th></tr>
+<tr><td>A1</td><td>E1 → 0</td><td>(1.00, 0.05)</td><td>(1.00, 0.00)</td><td><b>(0.00, 0.05)</b></td></tr>
+<tr><td>A2</td><td>E1 → 0</td><td>(0.95, −0.10)</td><td>(1.00, 0.00)</td><td><b>(−0.05, −0.10)</b></td></tr>
+<tr><td>A3</td><td>E1 → 0</td><td>(1.05, 0.05)</td><td>(1.00, 0.00)</td><td><b>(0.05, 0.05)</b></td></tr>
+<tr><td>A4</td><td>E2 → 1</td><td>(0.80, 0.05)</td><td>(0.80, 0.00)</td><td><b>(0.00, 0.05)</b></td></tr>
+<tr><td>A5</td><td>E2 → 1</td><td>(0.80, −0.05)</td><td>(0.80, 0.00)</td><td><b>(0.00, −0.05)</b></td></tr>
+<tr><td>A6</td><td>E3 → 2</td><td>(0.05, 1.00)</td><td>(0.00, 0.99)</td><td><b>(0.05, 0.01)</b></td></tr>
+<tr><td>A7</td><td>E3 → 2</td><td>(−0.05, 1.00)</td><td>(0.00, 0.99)</td><td><b>(−0.05, 0.01)</b></td></tr>
+<tr style="background:#fff8ea"><td>A8</td><td>E4 → 2</td><td>(0.00, 0.60)</td><td>(0.00, 0.99)</td><td><b>(0.00, −0.39)</b> ← 크다</td></tr>
+<tr><td style="color:#5b3aa0">B1 (스포츠)</td><td>→ 3</td><td>—</td><td>스포츠 3번 중심</td><td><b>(0.04, 0.06)</b></td></tr>
+<tr><td style="color:#5b3aa0">B2 (스포츠)</td><td>→ 3</td><td>—</td><td>스포츠 3번 중심</td><td><b>(−0.06, −0.08)</b></td></tr>
+</table></div>
+<div class="warn"><b>A8의 잔차가 큰 이유.</b> 코드 2번 중심은 E3(무게 30)과 E4(무게 1)의 무게 평균이라 거의 E3 위치(0.00, 0.99)에 있다. 그래서 E4의 A8은 중심에서 멀리 떨어진다. <b>가중 KMeans로 클릭 적은 사건을 합치면, 그 사건 기사들은 잔차가 커진다.</b> 그 차이를 C3가 떠맡게 된다.</div>
+
+<h3 style="margin:22px 0 6px">C. 잔차끼리 KMeans → C3 코드북</h3>
+<figure><div class="figin">
+<svg viewBox="0 0 1100 400" role="img" aria-label="잔차 공간에서 KMeans로 C3 코드북 만들기">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="#257de0"/></marker>
+  <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="#5b6577"/></marker></defs>
+  <g font-size="13" fill="#14181f">
+    <!-- left: zoom near code 0 center -->
+    <text x="180" y="22" text-anchor="middle" font-size="15" font-weight="700">C2 = 0 묶음 확대: 잔차 = 화살표</text>
+    <rect x="10" y="36" width="340" height="340" rx="10" fill="#fafbfc" stroke="#e3e6eb"/>
+    <path d="M180,190 l10,10 l-10,10 l-10,-10z" fill="#257de0" stroke="#14181f" stroke-width="1.5"/>
+    <text x="196" y="226" font-weight="700">C2 = 0 중심 (1.00, 0.00)</text>
+    <line x1="180" y1="200" x2="180" y2="156" stroke="#257de0" stroke-width="2" marker-end="url(#ah)"/>
+    <line x1="180" y1="200" x2="133" y2="296" stroke="#257de0" stroke-width="2" marker-end="url(#ah)"/>
+    <line x1="180" y1="200" x2="226" y2="156" stroke="#257de0" stroke-width="2" marker-end="url(#ah)"/>
+    <g stroke="#fff" stroke-width="1.5"><circle cx="180" cy="150" r="7" fill="#257de0"/><circle cx="130" cy="300" r="7" fill="#257de0"/><circle cx="230" cy="150" r="7" fill="#257de0"/></g>
+    <text x="172" y="136" text-anchor="end">A1 (1.00, 0.05)</text><text x="240" y="136">A3 (1.05, 0.05)</text><text x="142" y="324">A2 (0.95, −0.10)</text>
+    <text x="30" y="62" fill="#5b6577">C2 묶음마다 이렇게 중심을 뺀다</text>
+
+    <line x1="362" y1="200" x2="420" y2="200" stroke="#5b6577" stroke-width="2" marker-end="url(#ag)"/>
+    <text x="391" y="186" text-anchor="middle" font-size="12" fill="#5b6577">모든 잔차를</text><text x="391" y="220" text-anchor="middle" font-size="12" fill="#5b6577">한곳에</text>
+
+    <!-- right: residual space. origin (650,90). px=650+x*1500, py=90-y*550 -->
+    <text x="680" y="22" text-anchor="middle" font-size="15" font-weight="700">잔차 공간: 모든 카테고리 잔차를 모아 KMeans (k = 3)</text>
+    <rect x="432" y="36" width="496" height="340" rx="10" fill="#fafbfc" stroke="#e3e6eb"/>
+    <line x1="450" y1="90" x2="910" y2="90" stroke="#e3e6eb"/><line x1="650" y1="44" x2="650" y2="368" stroke="#e3e6eb"/>
+    <text x="910" y="106" text-anchor="end" font-size="11.5" fill="#9aa3b2">가로선 · 세로선 교점 = 원점 (중심과 같은 위치)</text>
+    <!-- cluster outlines -->
+    <ellipse cx="652" cy="70" rx="104" ry="30" fill="#00a383" fill-opacity=".06" stroke="#00a383" stroke-width="2" stroke-dasharray="7 5"/>
+    <ellipse cx="588" cy="133" rx="52" ry="26" fill="#00a383" fill-opacity=".06" stroke="#00a383" stroke-width="2" stroke-dasharray="7 5"/>
+    <circle cx="650" cy="303" r="22" fill="#00a383" fill-opacity=".06" stroke="#00a383" stroke-width="2" stroke-dasharray="7 5"/>
+    <!-- points -->
+    <g stroke="#fff" stroke-width="1.5">
+      <circle cx="650" cy="62.5" r="6" fill="#257de0"/><circle cx="725" cy="62.5" r="6" fill="#257de0"/><circle cx="725" cy="83" r="6" fill="#00a383"/><circle cx="575" cy="83" r="6" fill="#00a383"/>
+      <circle cx="575" cy="145" r="6" fill="#257de0"/><circle cx="650" cy="117.5" r="6" fill="#f47230"/>
+      <circle cx="710" cy="57" r="6" fill="#7d55c7"/><circle cx="560" cy="134" r="6" fill="#7d55c7"/>
+      <circle cx="650" cy="303" r="6" fill="#d99500"/>
+    </g>
+    <!-- C3 centers -->
+    <g fill="none" stroke="#14181f" stroke-width="2"><rect x="664" y="60" width="17" height="17" rx="3"/><rect x="586" y="124" width="17" height="17" rx="3"/><rect x="641" y="294" width="18" height="18" rx="3"/></g>
+    <g font-size="12" font-weight="700">
+      <text x="640" y="54" text-anchor="end" fill="#1d5fb5">A1 · A4</text><text x="733" y="58" fill="#1d5fb5">A3</text><text x="733" y="88" fill="#00775f">A6</text><text x="567" y="80" text-anchor="end" fill="#00775f">A7</text>
+      <text x="567" y="160" text-anchor="end" fill="#1d5fb5">A2</text><text x="660" y="122" fill="#b8551f">A5</text>
+      <text x="706" y="46" fill="#5b3aa0">B1</text><text x="552" y="128" text-anchor="end" fill="#5b3aa0">B2</text>
+      <text x="682" y="308" fill="#9a6a00">A8</text>
+    </g>
+    <g font-size="13" font-weight="700" fill="#00775f"><text x="768" y="64">C3 = 0</text><text x="520" y="190">C3 = 1</text><text x="690" y="342">C3 = 2</text></g>
+    <text x="444" y="366" font-size="11.5" fill="#9aa3b2">세로를 가로보다 줄여 그렸다</text>
+
+    <!-- right legend -->
+    <g transform="translate(948,46)" font-size="12.5">
+      <text font-size="14" font-weight="700" y="8">C3 코드북 (중심)</text>
+      <rect y="20" width="150" height="48" rx="8" fill="#e9f7f3"/><text x="10" y="40" font-weight="700">C3 0 (0.02, 0.04)</text><text x="10" y="58" fill="#5b6577">위쪽 잔차</text>
+      <rect y="76" width="150" height="48" rx="8" fill="#e9f7f3"/><text x="10" y="96" font-weight="700">C3 1 (−0.04, −0.08)</text><text x="10" y="114" fill="#5b6577">아래쪽 잔차</text>
+      <rect y="132" width="150" height="48" rx="8" fill="#e9f7f3"/><text x="10" y="152" font-weight="700">C3 2 (0.00, −0.39)</text><text x="10" y="170" fill="#5b6577">A8 혼자</text>
+      <text y="210" fill="#5b6577">색 = 사건 · 카테고리</text>
+      <text y="230" fill="#5b6577">파랑 E1, 주황 E2,</text>
+      <text y="250" fill="#5b6577">초록 E3, 노랑 E4,</text>
+      <text y="270" fill="#5b6577">보라 스포츠</text>
+    </g>
+  </g>
+</svg></div>
+<figcaption><b>C3 코드북 = 잔차들의 KMeans 중심.</b> 정치와 스포츠의 잔차가 섞여서 묶인다. 잔차에는 "어느 사건인지"가 이미 빠져 있고 "중심에서 어느 쪽으로 떨어졌는지"만 남아 있어서, 카테고리가 달라도 같은 코드를 쓸 수 있다. 이것이 문서의 "C3 코드북은 모든 카테고리가 공유"다. 실제로는 Train 기사 전체의 잔차(768차원)에 k = 512쯤으로 돌린다.</figcaption></figure>
+
+<h3 style="margin:22px 0 6px">D. C3 · C4 붙이기 = 최종 SID</h3>
+<p class="sum" style="margin-bottom:10px">기사마다 잔차에 가장 가까운 C3 코드를 고른다. (c1, c2, c3)가 똑같은 기사가 있으면 C4 = 0, 1, 2 … 순번으로 구분한다. C4 규칙은 문서에 없어서 지금 방식(겹침 순번)을 그대로 썼다.</p>
+<div class="tbl"><table class="plain">
+<tr><th>기사</th><th>c1</th><th>c2</th><th>c3</th><th>c4</th><th>SID</th><th>메모</th></tr>
+<tr style="background:#fdf2ec"><td>A1</td><td>정치</td><td>0</td><td>0</td><td>0</td><td>(정치, 0, 0, 0)</td><td rowspan="2">A1 · A3 겹침 → C4로 구분</td></tr>
+<tr style="background:#fdf2ec"><td>A3</td><td>정치</td><td>0</td><td>0</td><td><b>1</b></td><td>(정치, 0, 0, 1)</td></tr>
+<tr><td>A2</td><td>정치</td><td>0</td><td>1</td><td>0</td><td>(정치, 0, 1, 0)</td><td></td></tr>
+<tr><td>A4</td><td>정치</td><td>1</td><td>0</td><td>0</td><td>(정치, 1, 0, 0)</td><td>잔차는 A1과 같지만 C2가 달라 겹치지 않음</td></tr>
+<tr><td>A5</td><td>정치</td><td>1</td><td>1</td><td>0</td><td>(정치, 1, 1, 0)</td><td></td></tr>
+<tr style="background:#fdf2ec"><td>A6</td><td>정치</td><td>2</td><td>0</td><td>0</td><td>(정치, 2, 0, 0)</td><td rowspan="2">A6 · A7 겹침 → C4로 구분</td></tr>
+<tr style="background:#fdf2ec"><td>A7</td><td>정치</td><td>2</td><td>0</td><td><b>1</b></td><td>(정치, 2, 0, 1)</td></tr>
+<tr><td>A8</td><td>정치</td><td>2</td><td>2</td><td>0</td><td>(정치, 2, 2, 0)</td><td>같은 C2지만 C3로 A6 · A7과 갈림</td></tr>
+<tr><td style="color:#5b3aa0">B1</td><td>스포츠</td><td>3</td><td>0</td><td>0</td><td>(스포츠, 3, 0, 0)</td><td>C3는 A1과 같지만 C2가 달라 SID는 다름</td></tr>
+<tr><td style="color:#5b3aa0">B2</td><td>스포츠</td><td>3</td><td>1</td><td>0</td><td>(스포츠, 3, 1, 0)</td><td></td></tr>
+</table></div>
+
+<h3 style="margin:22px 0 6px">E. 새 기사 (Validation · Test)의 C3</h3>
+<p class="sum" style="margin-bottom:10px">순서는 같다. ⑦에서 C2를 먼저 정하고, 그 C2 중심을 빼서 잔차를 구하고, <b>Train으로 만든 C3 코드북</b>에서 가장 가까운 코드를 고른다. C3 코드북은 다시 만들지 않는다.</p>
+<div class="tbl"><table class="plain">
+<tr><th>새 기사</th><th>C2 (⑦)</th><th>e5</th><th>잔차</th><th>C3 0 거리²</th><th>C3 1 거리²</th><th>C3 2 거리²</th><th>C3</th></tr>
+<tr><td>D1 감세안 시행령</td><td>0 (E1에 붙음)</td><td>(1.02, 0.04)</td><td>(0.02, 0.04)</td><td class="n"><b>0.000</b></td><td class="n">0.017</td><td class="n">0.183</td><td><b>0</b></td></tr>
+<tr><td>D2 국방장관 미국</td><td>2 (새 사건)</td><td>(0.10, 0.90)</td><td>(0.10, −0.09)</td><td class="n">0.023</td><td class="n"><b>0.019</b></td><td class="n">0.100</td><td><b>1</b></td></tr>
+</table></div>
+<p class="note" style="margin:-8px 0 20px">D1은 (정치, 0, 0)이 A1 · A3와 겹치므로 C4 = 2가 된다.</p>
+
+<h3 style="margin:22px 0 6px">F. 이건 RQ-VAE인가?</h3>
+<div class="tbl"><table class="plain">
+<tr><th></th><th>RQ-VAE (지금)</th><th>교수님 방식 (RQ-KMeans로 읽으면)</th></tr>
+<tr><td>잔차를 빼고 다음 자리 코드 고르기 (RQ)</td><td>함</td><td><b>함 (같은 아이디어)</b></td></tr>
+<tr><td>인코더 (e5 → h)</td><td>신경망, 학습</td><td>없음. e5 그대로</td></tr>
+<tr><td>디코더 · 복원 loss (VAE 부분)</td><td>있음</td><td>없음</td></tr>
+<tr><td>C2 코드북</td><td>KMeans로 시작 → 학습하며 바뀜</td><td>가중 KMeans로 한 번에</td></tr>
+<tr><td>C3 코드북</td><td>학습</td><td>Train 잔차에 KMeans 한 번 (문서에 명시 없음)</td></tr>
+<tr><td>사건 · 클릭 정보</td><td>C2 시작점에만</td><td>C2 자체를 정함</td></tr>
+</table></div>
+<div class="key">
+<b>"C3를 RQ-VAE처럼 학습하면?"</b> 인코더와 디코더가 없으면, 잔차는 고정된 값이고 학습할 것은 C3 코드북 벡터뿐이다. 그때 줄일 수 있는 손해는 "잔차와 가장 가까운 코드 사이 거리²의 합"인데, 이것이 바로 KMeans가 줄이는 값이다. 그래서 <b>인코더를 두지 않는 한, 학습해도 KMeans와 같은 답으로 간다.</b> RQ-VAE식 학습이 의미가 있으려면 e5 대신 학습하는 인코더를 다시 넣어야 하고, 그러면 C2를 e5 공간에서 정한 것과 어긋난다. 이 부분이 교수님께 여쭐 1번 질문이다(맨 끝).
+</div>
+</div></section>
+
+<!-- ================= ⑦ ================= -->
+<section class="band" id="s7"><div class="wrap">
+<div class="head"><div class="num">⑦</div><div>
+<h2>⑦ 새 기사: Validation · Test 기간</h2>
+<p class="sum">같은 카테고리 사건 중 θ · Δ 조건을 만족하는 사건이 있으면 그 사건에 붙고 <b>그 사건의 C2를 그대로</b> 받는다. 없으면 새 사건을 만들고, <b>그 카테고리 번호대 안에서만</b> e5가 가장 가까운 C2 코드를 받는다.</p>
+<ul class="flow"><li>있음 → 사건 C2 <span class="chip c-none">벡터 안 씀</span></li><li>없음 → 가장 가까운 코드 <span class="chip c-e5">e5</span></li><li>다른 카테고리 코드는 못 고름</li></ul>
+</div></div>
+<figure><div class="figin">
+<svg viewBox="0 0 1100 230" role="img" aria-label="새 기사 C2 결정 흐름">
+  <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6577"/></marker></defs>
+  <g font-size="14" fill="#14181f" text-anchor="middle">
+    <rect x="10" y="80" width="180" height="72" rx="10" fill="#f4f6f9" stroke="#9aa3b2"/>
+    <text x="100" y="110" font-weight="700">새 기사</text><text x="100" y="134" font-size="13" fill="#5b6577">D1, D2</text>
+    <polygon points="400,30 570,116 400,202 230,116" fill="#fff" stroke="#1f3f99" stroke-width="1.8"/>
+    <text x="400" y="100" font-size="13.5">같은 카테고리 사건 중</text>
+    <text x="400" y="120" font-size="13.5">개체 유사도 ≥ θ, Δ 이내인</text>
+    <text x="400" y="140" font-size="13.5">사건이 있나?</text>
+    <line x1="190" y1="116" x2="226" y2="116" stroke="#5b6577" stroke-width="1.8" marker-end="url(#ar2)"/>
+    <path d="M500,66 L600,40 L636,40" fill="none" stroke="#5b6577" stroke-width="1.8" marker-end="url(#ar2)"/>
+    <path d="M500,166 L600,190 L636,190" fill="none" stroke="#5b6577" stroke-width="1.8" marker-end="url(#ar2)"/>
+    <text x="566" y="40" font-size="14" font-weight="700" fill="#1f3f99">있음 (D1)</text>
+    <text x="566" y="214" font-size="14" font-weight="700" fill="#c4561c">없음 (D2)</text>
+    <rect x="640" y="6" width="450" height="70" rx="10" fill="#eef3fd" stroke="#1f3f99"/>
+    <text x="865" y="34" font-weight="700">그 사건에 붙고, 사건의 C2를 그대로</text>
+    <text x="865" y="58" font-size="13" fill="#5b6577">D1 감세안 시행령 공포 → E1에 붙음 → C2 = 0</text>
+    <rect x="640" y="150" width="450" height="76" rx="10" fill="#fdf2ec" stroke="#c4561c"/>
+    <text x="865" y="178" font-weight="700">새 사건을 만들고, 자기 카테고리 코드 중 e5가 가장 가까운 것</text>
+    <text x="865" y="204" font-size="13" fill="#5b6577">D2 국방장관 미국 방문 → 아래 그림 → C2 = 2</text>
+  </g>
+</svg></div>
+<figcaption><b>D1</b>은 개체 "감세안"이 E1과 겹쳐 θ를 넘고, E1의 마지막 기사(12/2) 이후 72시간 이내라고 가정했다.</figcaption></figure>
+
+<figure><div class="figin">
+<svg viewBox="0 0 1100 380" role="img" aria-label="D2가 정치 코드 중 가장 가까운 코드를 고름">
+  <!-- map: px = 40+(x+0.15)*400 ; py = 360-(y+0.15)*260 -->
+  <g font-size="13" fill="#14181f">
+    <rect x="20" y="10" width="580" height="360" rx="10" fill="#fafbfc" stroke="#e3e6eb"/>
+    <text x="36" y="32" fill="#5b6577">e5 공간 · 코드 중심과 새 기사 D2</text>
+    <!-- codes: code0 (1,0)->(500,321) code1 (0.8,0)->(420,321) code2 (0,0.987)->(100,64.4) ; sport128 (0.15,0.80)->(160,113) ; D2 (0.1,0.9)->(140,87) -->
+    <line x1="140" y1="87" x2="500" y2="321" stroke="#9aa3b2" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <line x1="140" y1="87" x2="420" y2="321" stroke="#9aa3b2" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <line x1="140" y1="87" x2="100" y2="64" stroke="#1f3f99" stroke-width="3"/>
+    <text x="345" y="218" fill="#5b6577">거리² 1.62</text>
+    <text x="300" y="250" fill="#5b6577">1.30</text>
+    <text x="44" y="96" font-weight="700" fill="#1f3f99">0.02</text>
+    <g stroke="#14181f" stroke-width="1.5">
+      <path d="M500,309 l12,12 l-12,12 l-12,-12z" fill="#257de0"/>
+      <path d="M420,309 l12,12 l-12,12 l-12,-12z" fill="#f47230"/>
+      <path d="M100,52 l12,12 l-12,12 l-12,-12z" fill="#00a383"/>
+    </g>
+    <path d="M160,101 l12,12 l-12,12 l-12,-12z" fill="#e6e1f3" stroke="#b9acd9" stroke-width="1.5"/>
+    <path d="M152,105 l16,16 M168,105 l-16,16" stroke="#d64545" stroke-width="2"/>
+    <circle cx="140" cy="87" r="8" fill="#c4561c" stroke="#fff" stroke-width="2"/>
+    <text x="152" y="80" font-weight="700" fill="#b14d18">D2 (0.10, 0.90)</text>
+    <text x="520" y="326" font-weight="700">C2 0</text><text x="380" y="352" font-weight="700">C2 1</text>
+    <text x="60" y="58" font-weight="700" fill="#00775f" text-anchor="end">C2 2</text>
+    <text x="180" y="132" fill="#7d6aa8">스포츠 코드 3: 더 가깝지만 번호대가 달라 못 고름</text>
+    <g transform="translate(640,40)">
+      <text font-size="15" font-weight="700" y="10">D2가 고를 수 있는 코드 = 정치 번호대뿐</text>
+      <rect y="30" width="420" height="34" rx="6" fill="#f4f6f9"/><text x="14" y="52" font-size="14">C2 0 (1.00, 0.00)</text><text x="406" y="52" text-anchor="end" font-size="14">거리² 1.62</text>
+      <rect y="72" width="420" height="34" rx="6" fill="#f4f6f9"/><text x="14" y="94" font-size="14">C2 1 (0.80, 0.00)</text><text x="406" y="94" text-anchor="end" font-size="14">거리² 1.30</text>
+      <rect y="114" width="420" height="34" rx="6" fill="#eef3fd" stroke="#1f3f99"/><text x="14" y="136" font-size="14" font-weight="700">C2 2 (0.00, 0.99)</text><text x="406" y="136" text-anchor="end" font-size="14" font-weight="700">거리² 0.02 ← 선택</text>
+      <rect y="156" width="420" height="34" rx="6" fill="#fbfbfc" stroke="#e3e6eb" stroke-dasharray="4 3"/><text x="14" y="178" font-size="14" fill="#9aa3b2">스포츠 3 (0.15, 0.80)</text><text x="406" y="178" text-anchor="end" font-size="14" fill="#9aa3b2">0.01 · 후보 아님</text>
+      <text y="226" font-size="14">D2는 <tspan font-weight="700">새 사건</tspan>이 된다. 뒤에 오는 "국방장관 미국"</text>
+      <text y="250" font-size="14">기사는 이 사건에 붙어 C2 = 2를 받는다.</text>
+      <text y="286" font-size="13.5" fill="#5b6577">지금 방식은 붙을 사건이 없을 때 전체 코드 중에서</text>
+      <text y="308" font-size="13.5" fill="#5b6577">고른다. 제안은 자기 카테고리 번호대 안에서만.</text>
+    </g>
+  </g>
+</svg></div>
+<figcaption><b>가장 가까운 코드 찾기는 e5 공간에서 한다.</b> C2 코드북 자체가 e5 사건 벡터의 무게 평균이라 새 기사의 e5와 바로 비교할 수 있다.</figcaption></figure>
+</div></section>
+
+<!-- ================= 비교 ================= -->
+<section class="band"><div class="wrap">
+<div class="head"><div class="num g">=</div><div>
+<h2>지금 방식과 한 장으로 비교</h2>
+<p class="sum">가장 큰 차이는 <b>C2를 정할 때 RQ-VAE 학습이 빠진다</b>는 것이다. 전처리에서 e5와 클릭만으로 C2를 정한다.</p>
+</div></div>
+<figure><div class="figin">
+<svg viewBox="0 0 1100 260" role="img" aria-label="지금 방식과 제안 방식의 C2 생성 경로">
+  <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6577"/></marker></defs>
+  <g font-size="14" fill="#14181f" text-anchor="middle">
+    <text x="0" y="24" text-anchor="start" font-weight="700" font-size="15">지금 (RQ-VAE)</text>
+    <rect x="0" y="40" width="120" height="56" rx="8" fill="#e3effc"/><text x="60" y="74" font-weight="700">e5</text>
+    <rect x="160" y="40" width="160" height="56" rx="8" fill="#fff" stroke="#9aa3b2"/><text x="240" y="64" font-weight="700">RQ-VAE 인코더</text><text x="240" y="84" font-size="12.5" fill="#5b6577">학습</text>
+    <rect x="360" y="40" width="150" height="56" rx="8" fill="#fff" stroke="#9aa3b2"/><text x="435" y="64" font-weight="700">r1 = h − Q1[c1]</text><text x="435" y="84" font-size="12.5" fill="#5b6577">카테고리 빼기</text>
+    <rect x="550" y="40" width="200" height="56" rx="8" fill="#fff" stroke="#9aa3b2"/><text x="650" y="64" font-weight="700">Q2 코드북 128</text><text x="650" y="84" font-size="12.5" fill="#5b6577">사건 평균 초기화 → 학습</text>
+    <rect x="790" y="40" width="300" height="56" rx="8" fill="#f4f6f9" stroke="#9aa3b2"/><text x="940" y="64" font-weight="700">C2 = 기사마다 r1 최근접</text><text x="940" y="84" font-size="12.5" fill="#5b6577">모든 카테고리가 128개 공유</text>
+    <g stroke="#5b6577" stroke-width="1.8"><line x1="120" y1="68" x2="156" y2="68" marker-end="url(#a3)"/><line x1="320" y1="68" x2="356" y2="68" marker-end="url(#a3)"/><line x1="510" y1="68" x2="546" y2="68" marker-end="url(#a3)"/><line x1="750" y1="68" x2="786" y2="68" marker-end="url(#a3)"/></g>
+
+    <text x="0" y="154" text-anchor="start" font-weight="700" font-size="15" fill="#1f3f99">제안 (학습 없음)</text>
+    <rect x="0" y="170" width="120" height="56" rx="8" fill="#e3effc"/><text x="60" y="204" font-weight="700">e5</text>
+    <rect x="160" y="170" width="160" height="56" rx="8" fill="#fff" stroke="#1f3f99"/><text x="240" y="194" font-weight="700">카테고리 안 사건</text><text x="240" y="214" font-size="12.5" fill="#5b6577">평균 z(E)</text>
+    <rect x="360" y="170" width="150" height="56" rx="8" fill="#fdebe1"/><text x="435" y="194" font-weight="700">클릭 → W(E)</text><text x="435" y="214" font-size="12.5" fill="#5b6577">수요 → k_c</text>
+    <rect x="550" y="170" width="200" height="56" rx="8" fill="#fff" stroke="#1f3f99"/><text x="650" y="194" font-weight="700">가중 KMeans</text><text x="650" y="214" font-size="12.5" fill="#5b6577">카테고리마다 따로</text>
+    <rect x="790" y="170" width="300" height="56" rx="8" fill="#eef3fd" stroke="#1f3f99" stroke-width="2"/><text x="940" y="194" font-weight="700">C2 = 사건마다 하나</text><text x="940" y="214" font-size="12.5" fill="#5b6577">카테고리 전용 번호대</text>
+    <g stroke="#5b6577" stroke-width="1.8"><line x1="120" y1="198" x2="156" y2="198" marker-end="url(#a3)"/><line x1="320" y1="198" x2="356" y2="198" marker-end="url(#a3)"/><line x1="510" y1="198" x2="546" y2="198" marker-end="url(#a3)"/><line x1="750" y1="198" x2="786" y2="198" marker-end="url(#a3)"/></g>
+  </g>
+</svg></div>
+<figcaption><b>C2가 만들어지는 길.</b> 위는 지금, 아래는 제안이다. 사건을 묶는 규칙(개체 유사도 ≥ 0.3, 72시간)은 둘 다 같다.</figcaption></figure>
+
+<div class="tbl"><table class="plain">
+<tr><th></th><th>지금 (RQ-VAE, 실험 H · R)</th><th>교수님 제안</th></tr>
+<tr><td>사건 묶는 범위</td><td>카테고리 상관없이 전체</td><td><b>카테고리 안에서만</b></td></tr>
+<tr><td>C2 코드북 공간</td><td>RQ-VAE 잠재 공간 (h, r1)</td><td><b>e5 공간</b></td></tr>
+<tr><td>C2 정하는 방식</td><td>KMeans 초기화 → <b>학습</b>하며 바뀜</td><td>가중 KMeans로 <b>바로 정함</b></td></tr>
+<tr><td>C2 번호</td><td>128개를 모든 카테고리가 공유</td><td>카테고리마다 <b>전용 번호대</b></td></tr>
+<tr><td>카테고리별 코드 수</td><td>학습 결과에 따름</td><td><b>클릭 수요로 정함</b> (γ로 쏠림 조절)</td></tr>
+<tr><td>클릭 정보</td><td>SID에 안 씀</td><td><b>무게로 씀</b> (Train 기간만)</td></tr>
+<tr><td>Train 기사의 C2</td><td>기사마다 r1 최근접</td><td><b>같은 사건 = 같은 C2</b></td></tr>
+<tr><td>C3</td><td>RQ-VAE가 학습 (r2 최근접)</td><td>e5 − C2 중심의 잔차를 모아 KMeans → 최근접 (RQ-KMeans로 읽은 것, 문서에 명시 없음)</td></tr>
+<tr><td>새 기사</td><td>사건에 붙으면 그 사건 C2</td><td>같음. 붙을 곳이 없으면 <b>자기 카테고리 번호대 안에서</b> 최근접</td></tr>
+</table></div>
+
+<div class="tbl"><table class="plain">
+<tr><th>단계</th><th>쓰는 것</th><th>벡터</th></tr>
+<tr><td>① 사건 묶기</td><td>개체 유사도 + 발행 시각</td><td><span class="chip c-none">벡터 안 씀</span></td></tr>
+<tr><td>② 사건 벡터 z(E)</td><td>소속 기사 평균</td><td><span class="chip c-e5">e5</span></td></tr>
+<tr><td>③ 사건 무게 · ④ 코드 수</td><td>Train 클릭</td><td><span class="chip c-clk">클릭</span></td></tr>
+<tr><td>⑤ 가중 KMeans → C2</td><td>z(E) 묶기, 중심 = e5 무게 평균</td><td><span class="chip c-e5">e5</span></td></tr>
+<tr><td>⑥ C3</td><td>e5 − C2 중심 → 잔차끼리 KMeans</td><td><span class="chip c-e5">e5</span></td></tr>
+<tr><td>⑦ 새 기사</td><td>사건 있으면 개체 · 시각 / 없으면 최근접 코드</td><td><span class="chip c-none">벡터 안 씀</span> / <span class="chip c-e5">e5</span></td></tr>
+</table></div>
+</div></section>
+
+<!-- ================= 미정 ================= -->
+<section class="band end" id="open"><div class="wrap">
+<div class="head"><div class="num g">!</div><div>
+<h2>문서에 적히지 않은 것: 여쭐 것 2개, 우리가 정할 것 6개</h2>
+<p class="sum">교수님 자료만으로는 구현할 수 없는 부분을 모았다. 실험 설계의 방향이 걸린 두 가지만 여쭙고, 나머지는 우리가 정해서 보고드린다.</p>
+<ul class="flow"><li>여쭐 것: C3 · RQ-VAE, 히스토리 5</li><li>정할 것: 설정값, 합 맞추기, c1 마스킹, 클릭, 새 기사 규칙, H / R</li></ul>
+</div></div>
+
+<h3 style="margin:8px 0 8px">교수님께 여쭐 것</h3>
+<div class="tbl"><table class="plain">
+<tr><th style="width:4%">#</th><th style="width:22%">질문</th><th>왜 여쭤야 하나</th></tr>
+<tr><td>1</td><td><b>RQ-VAE(인코더 · 디코더)를 완전히 빼는 게 맞나요?</b><br>C3도 잔차에 KMeans 한 번으로 정하면 되나요?</td><td>
+<ul style="margin:0;padding-left:18px">
+<li>지금 RQ-VAE는 KMeans가 <b>초기화만</b> 하고, 학습하면서 코드북이 계속 바뀐다. 인코더가 바뀌니 입력 h도 계속 바뀐다.</li>
+<li>교수님 방식은 KMeans 결과가 <b>최종</b>이다. KMeans 안에서 "가까운 중심에 붙이기 → 중심을 붙은 점 평균으로 옮기기"를 수렴할 때까지 반복하고, 끝나면 고정된다.</li>
+<li>잔차가 고정이면, 학습으로 바꿔도 코드가 멈추는 곳은 "붙은 잔차의 평균" = KMeans 중심이다. <b>학습하든 KMeans든 같다.</b></li>
+<li>그래서 실제 질문은 "RQ-VAE를 아예 안 쓰는가"이다. 쓴다면 인코더 공간과 e5 공간 중 어디서 C2를 정할지가 다시 문제가 된다.</li>
+</ul></td></tr>
+<tr><td>2</td><td><b>히스토리 5 실험의 세부</b></td><td>
+<ul style="margin:0;padding-left:18px">
+<li>최근 5개만 남기는가(지금은 최근 50개).</li>
+<li>Train · Validation · Test 모두 자르는가, 평가 때만 자르는가.</li>
+<li>Ours · NRMS · NAML 설정(lr · dropout)은 지금 고른 것을 그대로 쓰는가, 다시 고르는가.</li>
+</ul></td></tr>
+</table></div>
+
+<h3 style="margin:22px 0 8px">우리가 정해서 보고드릴 것</h3>
+<div class="tbl"><table class="plain">
+<tr><th style="width:4%">#</th><th style="width:22%">항목</th><th>정하는 방법 (추천)</th></tr>
+<tr><td>3</td><td><b>설정값</b><br>α, γ, k_min, k_total</td><td>
+<ul style="margin:0;padding-left:18px">
+<li>Validation으로 고르는 설정값이라 우리가 정한다.</li>
+<li><b>k_total = 128</b>: 지금 방식과 C2 크기가 같아 공정하게 비교된다. 256도 같이 돌려 볼 수 있다.</li>
+<li>α · γ는 {0.5, 1} 작은 그리드, k_min은 1~2.</li>
+</ul></td></tr>
+<tr><td>4</td><td><b>코드 수 합 맞추기</b></td><td>
+<ul style="margin:0;padding-left:18px">
+<li><b>거의 무조건 어긋난다.</b> 카테고리가 25개라 반올림 오차(카테고리마다 ±0.5)만으로도 합이 몇 개씩 틀어진다. 작은 카테고리는 k_min에, 사건이 적은 카테고리는 사건 수 상한에 걸린다.</li>
+<li>표준 방법(<b>최대 나머지 방식</b>)으로 맞춘다: ① 내림으로 먼저 나눈다 ② 남은 코드를 소수점 아래가 큰 카테고리부터 1개씩 준다 ③ k_min · 상한을 적용하고 넘치거나 남는 만큼 같은 규칙으로 다시 나눈다.</li>
+<li>예: ④의 γ = 0.5 / 256 예시는 반올림하면 257 → 이 방식이면 정확히 256.</li>
+</ul></td></tr>
+<tr><td>5</td><td><b>c1과 c2가 겹치는 정보</b></td><td>
+<ul style="margin:0;padding-left:18px">
+<li>C2 번호대가 카테고리 <b>전용</b>이라 c2만 봐도 카테고리를 안다(예: 3–5는 스포츠만 씀 → c2 = 4면 스포츠). 지금 RQ-VAE는 128개를 같이 써서 c2만으로는 모른다.</li>
+<li>그대로 두면 Transformer가 "c1 = 정치, c2 = 4" 같은 <b>있을 수 없는 SID</b>를 낼 수 있다.</li>
+<li><b>c2를 예측할 때 c1 번호대 밖을 가린다(마스킹).</b> 점수 계산은 지금과 같다(c1 · c2 · c3 log 확률 합).</li>
+</ul></td></tr>
+<tr><td>6</td><td><b>클릭을 어디서 세나</b></td><td>
+<ul style="margin:0;padding-left:18px">
+<li>하던 대로 <b>Train 기간 클릭</b>으로 센다. 인기도 결합 때 쓴 기준과 맞춘다.</li>
+</ul></td></tr>
+<tr><td>7</td><td><b>새 기사를 사건에 붙이는 규칙</b></td><td>
+<ul style="margin:0;padding-left:18px">
+<li>자료에는 "같은 카테고리 사건 중 θ · Δ 조건을 만족하는 사건을 찾는다" 한 줄뿐이다. 기사를 사건의 무엇과 비교하는지, 시간을 어디서부터 재는지, 여러 사건이 맞으면 무엇을 고르는지는 없다.</li>
+<li><b>이미 만든 Validation 규칙</b>(발행 순서대로 처리, 동점이면 번호 작은 사건, 갱신 정책 B)에 <b>"같은 카테고리만"</b>을 더한다.</li>
+<li>지금 규칙의 <b>코사인 2단계</b>(Jaccard로 못 붙으면 h 코사인으로 한 번 더)는 뺀다. 자료는 그 자리에 "새 사건 + 그 카테고리에서 가장 가까운 코드"를 두기 때문이다.</li>
+</ul></td></tr>
+<tr><td>8</td><td><b>H / R 비교</b></td><td>
+<ul style="margin:0;padding-left:18px">
+<li>새 방식에는 RQ-VAE가 없어 Q2 초기화 공간을 고를 일이 없다. <b>새 방식에는 필요 없다.</b></li>
+<li>지금 돌린 H · R 결과는 "기존 방식(RQ-VAE)" 비교 줄로만 쓴다.</li>
+</ul></td></tr>
+</table></div>
+</div></section>
+
+</body></html>
