@@ -657,6 +657,26 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
   </g>
 </svg></div>
 <figcaption><b>손해 막대.</b> 왼쪽과 오른쪽은 눈금이 다르다. 각 묶음 안에서 어느 쌍이 가장 짧은지만 보면 된다.</figcaption></figure>
+<h3 style="margin:22px 0 6px">사건마다 어떻게 계산하나: 묶는 방법 후보마다 "무게 × 거리²"를 더해 비교</h3>
+<p class="sum" style="margin-bottom:10px">가중 KMeans가 하는 일은 결국 이것이다. 묶는 방법 하나를 정하면 ① 묶음마다 중심 = 사건 벡터의 <b>무게 평균</b>을 구하고 ② 사건마다 <b>W(E) × (중심까지 거리)²</b>를 구해 ③ 전부 더한다. 이 합이 가장 작은 묶는 방법을 고른다. 4개를 3묶음으로 나누는 방법은 "어느 두 사건을 합칠까" 6가지뿐이라 다 계산해 볼 수 있다.</p>
+<div class="tbl"><table class="plain">
+<tr><th>묶는 방법</th><th>합친 묶음의 중심 (무게 평균)</th><th>사건마다 W × 거리²</th><th class="n">합 (무게 α = 1)</th><th class="n">합 (무게 없이)</th></tr>
+<tr><td>{E1, E2} {E3} {E4}</td><td>(300·1.0 + 250·0.8) / 550 = <b>(0.91, 0)</b></td><td>E1: 300 × 0.091² = 2.48<br>E2: 250 × 0.109² = 2.98<br>E3 · E4: 혼자라 0</td><td class="n">5.46</td><td class="n"><b>0.02 ← 최소</b></td></tr>
+<tr style="background:#eef3fd"><td><b>{E1} {E2} {E3, E4}</b></td><td>(30·(0,1) + 1·(0,0.6)) / 31 = <b>(0, 0.99)</b></td><td>E3: 30 × 0.013² = 0.005<br>E4: 1 × 0.387² = 0.150<br>E1 · E2: 혼자라 0</td><td class="n"><b>0.16 ← 최소</b></td><td class="n">0.08</td></tr>
+<tr><td>{E2, E4} {E1} {E3}</td><td>(250·(0.8,0) + 1·(0,0.6)) / 251 = (0.80, 0.002)</td><td>E2: 250 × 0.003² ≈ 0.00<br>E4: 1 × 0.996² = 0.99</td><td class="n">1.00</td><td class="n">0.50</td></tr>
+<tr><td>{E1, E4} {E2} {E3}</td><td>(0.997, 0.002)</td><td>E1: 300 × 0.004² ≈ 0.00 · E4: 1 × 1.162² = 1.35</td><td class="n">1.36</td><td class="n">0.68</td></tr>
+<tr><td>{E2, E3} {E1} {E4}</td><td>(0.71, 0.11)</td><td>E2: 250 × 0.137² = 4.71 · E3: 30 × 1.143² = 39.2</td><td class="n">43.9</td><td class="n">0.82</td></tr>
+<tr><td>{E1, E3} {E2} {E4}</td><td>(0.91, 0.09)</td><td>E1: 300 × 0.129² = 4.96 · E3: 30 × 1.286² = 49.6</td><td class="n">54.5</td><td class="n">1.00</td></tr>
+</table></div>
+<div class="key">
+<b>무게가 바꾸는 것은 두 가지다.</b>
+<ul style="margin:6px 0 0">
+<li><b>중심 위치:</b> 합친 묶음의 중심이 무거운 사건 쪽으로 끌린다. {E3, E4}의 중심은 E3(무게 30) 바로 옆 (0, 0.99)에 있다.</li>
+<li><b>거리의 값어치:</b> 같은 거리라도 무거운 사건이 멀면 손해가 크다. E1 · E2를 합치면 둘 다 중심에서 0.1쯤만 떨어지지만 무게가 300 · 250이라 손해가 5.46이 된다. E4는 0.39나 떨어져도 무게가 1이라 0.15다.</li>
+</ul>
+<p style="margin:8px 0 0"><b>무게가 바꾸지 않는 것:</b> 사건을 어느 중심에 붙일지는 그냥 가장 가까운 중심이다. 실제 KMeans는 6가지를 다 계산하지 않는다. "가까운 중심에 붙이기 → 중심을 무게 평균으로 옮기기"를 반복해서 이 합을 줄인다. 시작점에 따라 덜 좋은 답에 멈출 수 있어서 n_init = 10번 다시 시작해 합이 가장 작은 결과를 고른다. 위 표의 "합"이 KMeans가 줄이는 값(inertia)이다.</p>
+</div>
+
 
 <figure><div class="figin">
 <svg viewBox="0 0 1100 262" role="img" aria-label="카테고리 안 번호를 전체 번호로 바꾸기">
@@ -717,6 +737,13 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
   </g>
 </svg></div>
 <figcaption><b>e<sub>C1,C2</sub>는 "C1 벡터 + C2 벡터"가 아니라 "카테고리 C1의 C2번 코드 중심" 하나다.</b> ⑤의 codebook[c][C2]가 이것이다. 그래서 빼기가 한 번뿐이다.</figcaption></figure>
+<div class="warn"><b>e<sub>C1,C2</sub>가 C2 중심이라는 건 어떻게 아나?</b> 자료에 e<sub>C1,C2</sub>의 정의가 따로 적혀 있지는 않다. 아래 세 가지로 그렇게 읽었고, 교수님께 1번 질문과 함께 확인한다.
+<ul style="margin:6px 0 0">
+<li><b>코드북이 카테고리 → 코드 순서로 저장된다.</b> 자료의 코드는 <code>codebook[c] = km.cluster_centers_</code>로 카테고리 c마다 "k_c개 클러스터의 각 중심 벡터를 C2 코드북으로 저장"한다. 그러니 C2 코드 벡터 하나를 꺼내려면 카테고리와 코드 번호 둘이 필요하다: codebook[C1][C2]. 아래 첨자가 C1, C2 두 개인 것과 맞는다.</li>
+<li><b>h(a)에서 뺄 수 있으려면 같은 공간의 벡터여야 한다.</b> C2 중심은 z(E) = h(a) 평균을 KMeans한 것이라 h(a)와 같은 공간에 있다.</li>
+<li><b>카테고리 벡터는 자료 어디에도 정의되지 않는다.</b> RQ-VAE의 Q1[c1] 같은 C1 전용 벡터가 없으니, "C1 벡터 + C2 벡터"로 읽을 수 없다.</li>
+</ul></div>
+
 
 <h3 style="margin:22px 0 6px">B. 잔차 구하기: Train 기사 전부</h3>
 <p class="sum" style="margin-bottom:10px">④(γ = 0.5)에서 정치는 코드 3개(0–2), ⑤에서 E1 → 0, E2 → 1, E3 · E4 → 2가 됐다. 각 코드의 중심(사건 무게 평균)을 빼서 잔차를 구한다. 다른 카테고리도 똑같이 한다. 예로 스포츠 기사 B1, B2를 넣었다(가짜, 스포츠 C2 = 3).</p>
@@ -967,28 +994,43 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <!-- ================= 미정 ================= -->
 <section class="band end" id="open"><div class="wrap">
 <div class="head"><div class="num g">!</div><div>
-<h2>문서에 적히지 않은 것: 여쭐 것 2개, 우리가 정할 것 6개</h2>
-<p class="sum">교수님 자료만으로는 구현할 수 없는 부분을 모았다. 실험 설계의 방향이 걸린 두 가지만 여쭙고, 나머지는 우리가 정해서 보고드린다.</p>
-<ul class="flow"><li>여쭐 것: C3 · RQ-VAE, 히스토리 5</li><li>정할 것: 설정값, 합 맞추기, c1 마스킹, 클릭, 새 기사 규칙, H / R</li></ul>
+<h2>문서에 적히지 않은 것: 여쭐 것 2개, 우리가 정할 것 15개</h2>
+<p class="sum">교수님 자료만으로는 구현할 수 없는 부분을 모았다. 실험 방향이 걸린 두 가지만 여쭙고, 진행 순서는 계획으로 보고드리고, 나머지는 우리가 정해서 보고드린다.</p>
+<ul class="flow"><li>여쭐 것: RQ-VAE 여부, 히스토리 5 세부</li><li>계획: 지금 방식으로 먼저 → 새 방식으로 한 번 더</li><li>정할 것: 설정값 · 합 맞추기 · c1 마스킹 · 클릭 · 새 기사 규칙 · H / R · 사건 기준 · 정규화 · C3 · C4 · UNK · 코드북 고정 · seed · Transformer · 지표</li></ul>
 </div></div>
 
 <h3 style="margin:8px 0 8px">교수님께 여쭐 것</h3>
 <div class="tbl"><table class="plain">
-<tr><th style="width:4%">#</th><th style="width:22%">질문</th><th>왜 여쭤야 하나</th></tr>
-<tr><td>1</td><td><b>RQ-VAE(인코더 · 디코더)를 완전히 빼는 게 맞나요?</b><br>C3도 잔차에 KMeans 한 번으로 정하면 되나요?</td><td>
+<tr><th style="width:4%">#</th><th style="width:24%">질문</th><th>설명</th></tr>
+<tr><td>1</td><td><b>C2 · C3를 만들 때 RQ-VAE를 완전히 빼는 것이 맞나요?</b></td><td>
 <ul style="margin:0;padding-left:18px">
-<li>지금 RQ-VAE는 KMeans가 <b>초기화만</b> 하고, 학습하면서 코드북이 계속 바뀐다. 인코더가 바뀌니 입력 h도 계속 바뀐다.</li>
-<li>교수님 방식은 KMeans 결과가 <b>최종</b>이다. KMeans 안에서 "가까운 중심에 붙이기 → 중심을 붙은 점 평균으로 옮기기"를 수렴할 때까지 반복하고, 끝나면 고정된다.</li>
-<li>잔차가 고정이면, 학습으로 바꿔도 코드가 멈추는 곳은 "붙은 잔차의 평균" = KMeans 중심이다. <b>학습하든 KMeans든 같다.</b></li>
-<li>그래서 실제 질문은 "RQ-VAE를 아예 안 쓰는가"이다. 쓴다면 인코더 공간과 e5 공간 중 어디서 C2를 정할지가 다시 문제가 된다.</li>
+<li>이해한 방식: C2 = 카테고리별 사건 벡터(e5 평균)에 가중 KMeans, C3 = 잔차(e5 − C2 중심)를 모든 카테고리에서 모아 KMeans 한 번. 인코더 · 디코더 학습은 없음.</li>
+<li>잔차의 e<sub>C1,C2</sub>는 "카테고리 C1 코드북의 C2번 중심"(codebook[C1][C2])으로 이해했다.</li>
+<li>이유: 인코더 없이 잔차가 고정되면, C3 코드북을 학습으로 업데이트해도 코드가 멈추는 곳은 "붙은 잔차들의 평균" = KMeans 중심이다. 지금 RQ-VAE는 KMeans가 초기화만 하고 학습으로 코드북 · 인코더가 계속 바뀌는 것과 다르다.</li>
 </ul></td></tr>
-<tr><td>2</td><td><b>히스토리 5 실험의 세부</b></td><td>
-<ul style="margin:0;padding-left:18px">
-<li>최근 5개만 남기는가(지금은 최근 50개).</li>
-<li>Train · Validation · Test 모두 자르는가, 평가 때만 자르는가.</li>
-<li>Ours · NRMS · NAML 설정(lr · dropout)은 지금 고른 것을 그대로 쓰는가, 다시 고르는가.</li>
-</ul></td></tr>
+<tr><td>2</td><td><b>히스토리 5 실험 세부</b></td><td>
+<p style="margin:0 0 6px">(1) 각 유저의 <b>최근 5개</b> 클릭만 남기면 되나요? (지금은 최근 50개)</p>
+<p style="margin:0 0 4px">(2) 어디까지 자르나요? 자료의 "5로 고정한 상태에서 각각 트레이닝"을 보면 (A)로 이해했다.</p>
+<table class="plain" style="margin:0 0 8px;border:1px solid var(--line)">
+<tr><th></th><th>학습 (Train)</th><th>설정 고르기 (Validation)</th><th>최종 점수 (Test)</th><th>보는 것</th></tr>
+<tr><td><b>(A) 모두 자르기</b></td><td>5개</td><td>5개</td><td>5개</td><td>처음부터 클릭 이력이 짧은 환경</td></tr>
+<tr><td>(B) 평가 때만</td><td>50개</td><td>50개</td><td>5개</td><td>긴 이력으로 배운 모델이 짧은 이력을 만났을 때</td></tr>
+</table>
+<p style="margin:0 0 4px">(3) lr · dropout을 다시 고르나요?</p>
+<table class="plain" style="margin:0;border:1px solid var(--line)">
+<tr><th></th><th>하는 일</th><th>장단점</th></tr>
+<tr><td><b>그대로 쓰기</b></td><td>히스토리 50 기준으로 고른 값(예: NRMS lr 2e-4 · dropout 0.2)으로 seed 3개만</td><td>빠름. 5개 기준 최적이 아닐 수 있음</td></tr>
+<tr><td>다시 고르기</td><td>모델마다 설정 9개 그리드 + seed 3개</td><td>공정함. NAML만 하루 이상, 전체 며칠</td></tr>
+</table></td></tr>
 </table></div>
+
+<div class="key" style="max-width:none">
+<b>진행 계획 (보고)</b>
+<ul style="margin:6px 0 0">
+<li>히스토리 5 실험은 <b>지금 방식(RQ-VAE v2)으로 먼저</b> 돌린다. 메일의 "현재 실험들 끝나면 한번 더"에 맞춰, 이번 실험이 끝나는 대로(12/6 밤 예상) 시작한다. 이 실험은 자료의 목적 1(SID 방식 일반)에 대한 것이다.</li>
+<li>새 C2 방식을 구현한 뒤 <b>같은 히스토리 5 설정으로 한 번 더</b> 돌린다.</li>
+<li>구현 세부(아래 3~17번)는 우리가 정해서 같이 보고드린다.</li>
+</ul></div>
 
 <h3 style="margin:22px 0 8px">우리가 정해서 보고드릴 것</h3>
 <div class="tbl"><table class="plain">
@@ -1026,6 +1068,24 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <li>새 방식에는 RQ-VAE가 없어 Q2 초기화 공간을 고를 일이 없다. <b>새 방식에는 필요 없다.</b></li>
 <li>지금 돌린 H · R 결과는 "기존 방식(RQ-VAE)" 비교 줄로만 쓴다.</li>
 </ul></td></tr>
+<tr><td>9</td><td><b>사건 묶기 기준</b><br>θ · Δ, 개체 정리</td><td>
+<ul style="margin:0;padding-left:18px"><li>지금 그대로: θ = 0.3, Δ = 72시간. 개체 정규화 · 흔한 개체 제외 · IDF는 모두 Train 기사로 계산.</li><li>달라지는 것은 "같은 카테고리 기사끼리만 잇는다" 하나.</li></ul></td></tr>
+<tr><td>10</td><td><b>e5 길이 맞추기</b></td><td>
+<ul style="margin:0;padding-left:18px"><li>e5 벡터를 길이 1로 맞춘 뒤 평균 · KMeans · 거리 계산을 한다. e5는 원래 코사인으로 비교하는 벡터라서.</li></ul></td></tr>
+<tr><td>11</td><td><b>C3 코드 개수</b></td><td>
+<ul style="margin:0;padding-left:18px"><li>지금과 같은 512. 비교를 공정하게 하려고.</li></ul></td></tr>
+<tr><td>12</td><td><b>C4 규칙</b></td><td>
+<ul style="margin:0;padding-left:18px"><li>지금처럼 (c1, c2, c3)가 겹칠 때 붙이는 순번.</li></ul></td></tr>
+<tr><td>13</td><td><b>카테고리 없는 기사 · 새 카테고리</b></td><td>
+<ul style="margin:0;padding-left:18px"><li>&lt;UNK&gt;(카테고리 없음)도 카테고리 하나로 보고 번호대를 준다.</li><li>Train에 없던 카테고리의 기사는 &lt;UNK&gt;로 처리한다(지금 카테고리 매핑과 같음).</li></ul></td></tr>
+<tr><td>14</td><td><b>Validation 중 코드북 갱신</b></td><td>
+<ul style="margin:0;padding-left:18px"><li>안 한다. C2 · C3 코드북은 Train으로 정하고 고정한다(Train 기준 고정 원칙).</li><li>사건 정보(개체 · 시각)만 정책 B로 갱신한다.</li></ul></td></tr>
+<tr><td>15</td><td><b>KMeans 무작위성</b></td><td>
+<ul style="margin:0;padding-left:18px"><li>seed 고정, n_init = 10. 같은 입력이면 같은 SID가 나오게.</li></ul></td></tr>
+<tr><td>16</td><td><b>Transformer 쪽</b></td><td>
+<ul style="margin:0;padding-left:18px"><li>k_total = 128이면 구조는 그대로, c1 마스킹만 추가.</li><li>학습 설정은 v2 그리드와 같게 해서 SID만 바뀐 효과를 본다.</li></ul></td></tr>
+<tr><td>17</td><td><b>비교 지표</b></td><td>
+<ul style="margin:0;padding-left:18px"><li>추천 성능: Top-1 · AUC · MRR · nDCG@5 (test).</li><li>SID 자체: <b>충돌률</b>과 <b>사건 C2 일관성</b>(같은 사건 기사의 C2가 같은 비율)을 기존 방식과 나란히.</li><li>새 방식은 Train 사건마다 C2를 하나씩 주므로 Train 일관성은 거의 100%다. 그래서 일관성은 <b>Validation 사건 라벨</b>로 잰다.</li></ul></td></tr>
 </table></div>
 </div></section>
 
