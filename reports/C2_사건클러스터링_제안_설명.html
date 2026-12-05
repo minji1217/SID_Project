@@ -168,6 +168,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <tr><th style="width:16%">용어</th><th>뜻</th><th style="width:16%">처음 나오는 곳</th></tr>
 <tr><td><b>KMeans</b></td><td>점들을 k개 묶음으로 나누는 방법. 각 점을 가장 가까운 중심에 붙이고, 중심을 묶음 평균으로 옮기기를 반복한다.</td><td>⑤</td></tr>
 <tr><td><b>중심</b> (centroid)</td><td>묶음 하나의 대표 위치 = 묶음에 든 점들의 평균. 이것이 C2 코드북 벡터가 된다.</td><td>⑤</td></tr>
+<tr><td><b>무게평균</b></td><td>무게만큼 여러 번 세는 평균. (값 × 무게)의 합 ÷ 무게의 합. 예: E3(1, 무게 30)과 E4(0.6, 무게 1) → (30 + 0.6) / 31 = 0.99. 보통 평균 0.80보다 무거운 E3 쪽으로 끌린다. ⑤ 참고.</td></tr>
 <tr><td><b>가중 KMeans</b></td><td>점마다 무게를 주는 KMeans(sample_weight). 무거운 점이 중심에서 멀면 손해가 크므로, 무거운 점 근처를 더 잘게 나눈다. 중심도 무게 평균이 된다.</td><td>⑤</td></tr>
 <tr><td><b>n_init</b></td><td>시작점을 바꿔 KMeans를 몇 번 돌릴지. 10이면 10번 돌려 가장 잘 묶인 결과를 고른다.</td><td>⑤</td></tr>
 <tr><td><b>labels</b></td><td>KMeans가 점마다 붙인 묶음 번호(0, 1, 2 …). 여기에 번호대 시작을 더하면 전체 C2 번호.</td><td>⑤</td></tr>
@@ -524,7 +525,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <tr><td><b style="color:#2f8f3a">날씨</b></td><td class="n">20</td><td class="n">20</td><td class="n">1.9%</td><td class="n">0.15</td><td class="n">0</td><td class="n" style="background:#fff2d6"><b>0 → 1</b></td><td class="n">≤ 3 → 1</td><td class="n"><b>1</b></td></tr>
 <tr><th>합</th><th class="n">1,051</th><th class="n">1,051</th><th class="n">100%</th><th class="n">8.00</th><th class="n">8</th><th class="n" style="background:#fde3e3">9</th><th class="n"></th><th class="n" style="color:#c83232">9 ✗ (1개 초과)</th></tr>
 </table></div></div>
-<figcaption><b>γ = 1이면 정치가 더 가져간다(3 → 4).</b> 날씨는 0개가 나왔지만 k_min 때문에 1로 올라가서, 합이 8을 넘어 9가 된다. 반대로 정치 사건이 3개뿐이었다면 ⑥에서 4 → 3으로 깎여 코드 1개가 남는다. 이렇게 합이 k_total과 어긋날 때 어떻게 할지는 문서에 없다. 우리는 최대 나머지 방식으로 맞춘다(맨 끝 4번).</figcaption></figure>
+<figcaption><b>γ = 1이면 정치가 더 가져간다(3 → 4).</b> 날씨는 0개가 나왔지만 k_min 때문에 1로 올라가서, 합이 8을 넘어 9가 된다. 반대로 정치 사건이 3개뿐이었다면 ⑥에서 4 → 3으로 깎여 코드 1개가 남는다. 이렇게 합이 k_total과 어긋날 때 어떻게 할지는 문서에 없다. 우리는 최대 나머지 방식으로 맞춘다(맨 끝 5번).</figcaption></figure>
 
 <figure><div class="figin">
 <svg viewBox="0 0 1100 300" role="img" aria-label="γ에 따른 8개 코드 번호대">
@@ -657,6 +658,40 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
   </g>
 </svg></div>
 <figcaption><b>손해 막대.</b> 왼쪽과 오른쪽은 눈금이 다르다. 각 묶음 안에서 어느 쌍이 가장 짧은지만 보면 된다.</figcaption></figure>
+<h3 style="margin:22px 0 6px">먼저, 무게평균이란: 무거운 쪽으로 끌려가는 평균</h3>
+<p class="sum" style="margin-bottom:10px">보통 평균은 모두를 똑같이 한 번씩 센다. 무게평균은 <b>무게만큼 여러 번 센다</b>. 계산은 세 단계다: ① 값마다 무게를 곱한다 ② 다 더한다 ③ <b>무게의 합</b>으로 나눈다. 여기서 무게는 사건의 W(E) = Σ(1 + 클릭)(α = 1)이다. 시소로 보면 무게평균은 <b>시소가 수평이 되는 받침점</b> 자리다.</p>
+<figure><div class="figin">
+<svg viewBox="0 0 1100 310" style="min-width:760px" role="img" aria-label="보통 평균과 무게평균 비교">
+<defs><marker id="wmArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f3f99"/></marker></defs>
+<g font-size="14" fill="#14181f">
+<text x="20" y="45" font-weight="700">코드 2번 = E3 + E4 (세로 칸 값): 무게 차이가 크면 확 끌려간다</text>
+<line x1="100" y1="100" x2="1000" y2="100" stroke="#9aa3b2" stroke-width="2"/>
+<circle cx="263.6" cy="100" r="4.9" fill="#b8c6e8" stroke="#1f3f99"/><text x="263.6" y="87.1" text-anchor="middle">E4 · 무게 1 · 위치 0.6</text>
+<circle cx="918.2" cy="100" r="8.9" fill="#b8c6e8" stroke="#1f3f99"/><text x="918.2" y="83.1" text-anchor="middle">E3 · 무게 30 · 위치 1.0</text>
+<path d="M590.9,106 l-7,12 h14 z" fill="#5b6577"/><text x="590.9" y="140" text-anchor="middle" fill="#5b6577">보통 평균 0.80</text>
+<path d="M890.1,107 l14,14 M904.1,107 l-14,14" stroke="#1f3f99" stroke-width="3"/><text x="897.1" y="140" text-anchor="middle" font-weight="700" fill="#1f3f99">무게평균 0.99</text>
+<path d="M650.9,124 H847.1" stroke="#1f3f99" stroke-dasharray="5 4" stroke-width="1.5" marker-end="url(#wmArr)"/>
+<text x="20" y="195" font-weight="700">E1 + E2를 합친다면 (가로 칸 값): 무게가 비슷하면 거의 가운데</text>
+<line x1="100" y1="250" x2="1000" y2="250" stroke="#9aa3b2" stroke-width="2"/>
+<circle cx="590.9" cy="250" r="18.2" fill="#b8c6e8" stroke="#1f3f99"/><text x="590.9" y="223.8" text-anchor="middle">E2 · 무게 250 · 위치 0.8</text>
+<circle cx="918.2" cy="250" r="19.6" fill="#b8c6e8" stroke="#1f3f99"/><text x="918.2" y="222.4" text-anchor="middle">E1 · 무게 300 · 위치 1.0</text>
+<path d="M754.5,256 l-7,12 h14 z" fill="#5b6577"/><text x="746.5" y="290" text-anchor="end" fill="#5b6577">보통 평균 0.90</text>
+<path d="M762.4,257 l14,14 M776.4,257 l-14,14" stroke="#1f3f99" stroke-width="3"/><text x="777.4" y="290" text-anchor="start" font-weight="700" fill="#1f3f99">무게평균 0.91</text>
+</g></svg></div>
+<figcaption><b>원 크기 = 무게.</b> 위: E3(무게 30)이 E4(무게 1)보다 30배 무거워서, 무게평균(0.99)이 보통 평균(0.80)을 떠나 E3 바로 옆으로 간다. 아래: E1(300)과 E2(250)는 무게가 비슷해서 무게평균(0.91)이 보통 평균(0.90)과 거의 같다.</figcaption></figure>
+
+<div class="tbl"><table class="plain" style="min-width:680px">
+<tr><th>무엇의 중심</th><th>① 값 × 무게</th><th>② 더하기</th><th>③ 무게 합으로 나누기</th><th>보통 평균이었다면</th></tr>
+<tr><td><b>코드 2번 = E3 + E4</b><br>E3 (0, 1) 무게 30<br>E4 (0, 0.6) 무게 1</td><td>가로: 30 × 0 = 0, 1 × 0 = 0<br>세로: 30 × 1 = 30, 1 × 0.6 = 0.6</td><td>가로 0<br>세로 30.6</td><td>÷ 31 → <b>(0, 0.987)</b></td><td>(0, 0.80)</td></tr>
+<tr><td><b>E1 + E2</b> (합친다면)<br>E1 (1, 0) 무게 300<br>E2 (0.8, 0) 무게 250</td><td>가로: 300 × 1 = 300, 250 × 0.8 = 200<br>세로: 0, 0</td><td>가로 500<br>세로 0</td><td>÷ 550 → <b>(0.909, 0)</b></td><td>(0.90, 0)</td></tr>
+<tr><td><b>정치 사건 4개 전부</b> (코드가 1개뿐이라면)<br>위 넷, 무게 합 581</td><td>가로: 300 + 200 + 0 + 0<br>세로: 0 + 0 + 30 + 0.6</td><td>가로 500<br>세로 30.6</td><td>÷ 581 → <b>(0.861, 0.053)</b></td><td>(0.45, 0.40)</td></tr>
+</table></div>
+<div class="warn"><b>평균이 두 번 나오는데 종류가 다르다.</b>
+<ul style="margin:6px 0 0">
+<li><b>사건 벡터 z(E) = 기사 e5의 보통 평균</b>(자료의 정의). 예: z(E1) = A1 · A2 · A3의 평균 = ((1.00 + 0.95 + 1.05) / 3, (0.05 − 0.10 + 0.05) / 3) = (1.00, 0.00). 기사 클릭은 여기서 안 쓴다.</li>
+<li><b>코드 중심 = 사건 z(E)의 무게평균</b>(KMeans의 sample_weight = W). 위 표의 계산이 이것이다. 그래서 코드 중심은 클릭이 많은 사건 쪽에 놓인다.</li>
+</ul></div>
+
 <h3 style="margin:22px 0 6px">사건마다 어떻게 계산하나: 묶는 방법 후보마다 "무게 × 거리²"를 더해 비교</h3>
 <p class="sum" style="margin-bottom:10px">가중 KMeans가 하는 일은 결국 이것이다. 묶는 방법 하나를 정하면 ① 묶음마다 중심 = 사건 벡터의 <b>무게 평균</b>을 구하고 ② 사건마다 <b>W(E) × (중심까지 거리)²</b>를 구해 ③ 전부 더한다. 이 합이 가장 작은 묶는 방법을 고른다. 4개를 3묶음으로 나누는 방법은 "어느 두 사건을 합칠까" 6가지뿐이라 다 계산해 볼 수 있다.</p>
 <div class="tbl"><table class="plain">
@@ -994,9 +1029,9 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <!-- ================= 미정 ================= -->
 <section class="band end" id="open"><div class="wrap">
 <div class="head"><div class="num g">!</div><div>
-<h2>문서에 적히지 않은 것: 여쭐 것 2개, 우리가 정할 것 15개</h2>
-<p class="sum">교수님 자료만으로는 구현할 수 없는 부분을 모았다. 실험 방향이 걸린 두 가지만 여쭙고, 진행 순서는 계획으로 보고드리고, 나머지는 우리가 정해서 보고드린다.</p>
-<ul class="flow"><li>여쭐 것: RQ-VAE 여부, 히스토리 5 세부</li><li>계획: 지금 방식으로 먼저 → 새 방식으로 한 번 더</li><li>정할 것: 설정값 · 합 맞추기 · c1 마스킹 · 클릭 · 새 기사 규칙 · H / R · 사건 기준 · 정규화 · C3 · C4 · UNK · 코드북 고정 · seed · Transformer · 지표</li></ul>
+<h2>문서에 적히지 않은 것: 여쭐 것 3개, 우리가 정할 것 15개</h2>
+<p class="sum">교수님 자료만으로는 구현할 수 없는 부분을 모았다. 실험 방향이 걸린 세 가지만 여쭙고, 진행 순서는 계획으로 보고드리고, 나머지는 우리가 정해서 보고드린다.</p>
+<ul class="flow"><li>여쭐 것: RQ-VAE 여부, 히스토리 5 설정값 재사용, 새 방식의 히스토리</li><li>계획: 지금 방식으로 먼저 → 새 방식으로 한 번 더</li><li>정할 것: 설정값 · 합 맞추기 · c1 마스킹 · 클릭 · 새 기사 규칙 · H / R · 사건 기준 · 정규화 · C3 · C4 · UNK · 코드북 고정 · seed · Transformer · 지표</li></ul>
 </div></div>
 
 <h3 style="margin:8px 0 8px">교수님께 여쭐 것</h3>
@@ -1008,83 +1043,83 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <li>잔차의 e<sub>C1,C2</sub>는 "카테고리 C1 코드북의 C2번 중심"(codebook[C1][C2])으로 이해했다.</li>
 <li>이유: 인코더 없이 잔차가 고정되면, C3 코드북을 학습으로 업데이트해도 코드가 멈추는 곳은 "붙은 잔차들의 평균" = KMeans 중심이다. 지금 RQ-VAE는 KMeans가 초기화만 하고 학습으로 코드북 · 인코더가 계속 바뀌는 것과 다르다.</li>
 </ul></td></tr>
-<tr><td>2</td><td><b>히스토리 5 실험 세부</b></td><td>
-<p style="margin:0 0 6px">(1) 각 유저의 <b>최근 5개</b> 클릭만 남기면 되나요? (지금은 최근 50개)</p>
-<p style="margin:0 0 4px">(2) 어디까지 자르나요? 자료의 "5로 고정한 상태에서 각각 트레이닝"을 보면 (A)로 이해했다.</p>
-<table class="plain" style="margin:0 0 8px;border:1px solid var(--line)">
-<tr><th></th><th>학습 (Train)</th><th>설정 고르기 (Validation)</th><th>최종 점수 (Test)</th><th>보는 것</th></tr>
-<tr><td><b>(A) 모두 자르기</b></td><td>5개</td><td>5개</td><td>5개</td><td>처음부터 클릭 이력이 짧은 환경</td></tr>
-<tr><td>(B) 평가 때만</td><td>50개</td><td>50개</td><td>5개</td><td>긴 이력으로 배운 모델이 짧은 이력을 만났을 때</td></tr>
-</table>
-<p style="margin:0 0 4px">(3) lr · dropout을 다시 고르나요?</p>
+<tr><td>2</td><td><b>히스토리 5 실험에서 lr · dropout을 히스토리 50 때 고른 값 그대로 써도 되나요?</b></td><td>
 <table class="plain" style="margin:0;border:1px solid var(--line)">
 <tr><th></th><th>하는 일</th><th>장단점</th></tr>
-<tr><td><b>그대로 쓰기</b></td><td>히스토리 50 기준으로 고른 값(예: NRMS lr 2e-4 · dropout 0.2)으로 seed 3개만</td><td>빠름. 5개 기준 최적이 아닐 수 있음</td></tr>
+<tr><td><b>그대로 쓰기 (원하는 쪽)</b></td><td>히스토리 50 기준으로 고른 값(예: NRMS lr 2e-4 · dropout 0.2)으로 seed 3개만</td><td>빠름. 5개 기준 최적이 아닐 수 있음</td></tr>
 <tr><td>다시 고르기</td><td>모델마다 설정 9개 그리드 + seed 3개</td><td>공정함. NAML만 하루 이상, 전체 며칠</td></tr>
 </table></td></tr>
+<tr><td>3</td><td><b>새 C2 방식 실험은 히스토리 50으로 하나요, 5로 하나요?</b></td><td>
+<ul style="margin:0;padding-left:18px">
+<li>자료의 [실험]에는 히스토리 5 실험만 적혀 있고, 새 C2 방식을 어느 히스토리에서 볼지는 적혀 있지 않다.</li>
+<li><b>50</b>: 지금까지의 본 결과(RQ-VAE v2, 히스토리 50)와 바로 비교된다.</li>
+<li><b>5</b>: 히스토리 5 실험(Ours / NRMS / NAML) 안에서 "기존 방식 vs 새 방식"으로 비교된다.</li>
+<li><b>둘 다</b>: 가장 확실하지만 시간이 두 배.</li>
+</ul></td></tr>
 </table></div>
 
 <div class="key" style="max-width:none">
 <b>진행 계획 (보고)</b>
 <ul style="margin:6px 0 0">
-<li>히스토리 5 실험은 <b>지금 방식(RQ-VAE v2)으로 먼저</b> 돌린다. 메일의 "현재 실험들 끝나면 한번 더"에 맞춰, 이번 실험이 끝나는 대로(12/6 밤 예상) 시작한다. 이 실험은 자료의 목적 1(SID 방식 일반)에 대한 것이다.</li>
-<li>새 C2 방식을 구현한 뒤 <b>같은 히스토리 5 설정으로 한 번 더</b> 돌린다.</li>
-<li>구현 세부(아래 3~17번)는 우리가 정해서 같이 보고드린다.</li>
+<li>히스토리 5 실험은 <b>지금 방식(RQ-VAE v2)으로 먼저</b> 돌린다. 메일의 "현재 실험들 끝나면 한번 더"에 맞춰, 이번 실험이 끝나는 대로(12/6 밤 예상) 시작한다.</li>
+<li>히스토리 5는 각 유저의 <b>최근 5개</b> 클릭만 남기고, <b>학습 · 설정 고르기 · 최종 점수 모두 5개</b>로 자른다. 자료의 "5로 고정한 상태에서 각각 트레이닝"을 따른 것이다.</li>
+<li>새 C2 방식은 구현한 뒤 질문 3의 답에 맞는 히스토리로 돌린다.</li>
+<li>구현 세부(아래 4~18번)는 우리가 정해서 같이 보고드린다.</li>
 </ul></div>
 
 <h3 style="margin:22px 0 8px">우리가 정해서 보고드릴 것</h3>
 <div class="tbl"><table class="plain">
 <tr><th style="width:4%">#</th><th style="width:22%">항목</th><th>정하는 방법 (추천)</th></tr>
-<tr><td>3</td><td><b>설정값</b><br>α, γ, k_min, k_total</td><td>
+<tr><td>4</td><td><b>설정값</b><br>α, γ, k_min, k_total</td><td>
 <ul style="margin:0;padding-left:18px">
 <li>Validation으로 고르는 설정값이라 우리가 정한다.</li>
 <li><b>k_total = 128</b>: 지금 방식과 C2 크기가 같아 공정하게 비교된다. 256도 같이 돌려 볼 수 있다.</li>
 <li>α · γ는 {0.5, 1} 작은 그리드, k_min은 1~2.</li>
 </ul></td></tr>
-<tr><td>4</td><td><b>코드 수 합 맞추기</b></td><td>
+<tr><td>5</td><td><b>코드 수 합 맞추기</b></td><td>
 <ul style="margin:0;padding-left:18px">
 <li><b>거의 무조건 어긋난다.</b> 카테고리가 25개라 반올림 오차(카테고리마다 ±0.5)만으로도 합이 몇 개씩 틀어진다. 작은 카테고리는 k_min에, 사건이 적은 카테고리는 사건 수 상한에 걸린다.</li>
 <li>표준 방법(<b>최대 나머지 방식</b>)으로 맞춘다: ① 내림으로 먼저 나눈다 ② 남은 코드를 소수점 아래가 큰 카테고리부터 1개씩 준다 ③ k_min · 상한을 적용하고 넘치거나 남는 만큼 같은 규칙으로 다시 나눈다.</li>
 <li>예: ④의 γ = 0.5 / 256 예시는 반올림하면 257 → 이 방식이면 정확히 256.</li>
 </ul></td></tr>
-<tr><td>5</td><td><b>c1과 c2가 겹치는 정보</b></td><td>
+<tr><td>6</td><td><b>c1과 c2가 겹치는 정보</b></td><td>
 <ul style="margin:0;padding-left:18px">
 <li>C2 번호대가 카테고리 <b>전용</b>이라 c2만 봐도 카테고리를 안다(예: 3–5는 스포츠만 씀 → c2 = 4면 스포츠). 지금 RQ-VAE는 128개를 같이 써서 c2만으로는 모른다.</li>
 <li>그대로 두면 Transformer가 "c1 = 정치, c2 = 4" 같은 <b>있을 수 없는 SID</b>를 낼 수 있다.</li>
 <li><b>c2를 예측할 때 c1 번호대 밖을 가린다(마스킹).</b> 점수 계산은 지금과 같다(c1 · c2 · c3 log 확률 합).</li>
 </ul></td></tr>
-<tr><td>6</td><td><b>클릭을 어디서 세나</b></td><td>
+<tr><td>7</td><td><b>클릭을 어디서 세나</b></td><td>
 <ul style="margin:0;padding-left:18px">
 <li>하던 대로 <b>Train 기간 클릭</b>으로 센다. 인기도 결합 때 쓴 기준과 맞춘다.</li>
 </ul></td></tr>
-<tr><td>7</td><td><b>새 기사를 사건에 붙이는 규칙</b></td><td>
+<tr><td>8</td><td><b>새 기사를 사건에 붙이는 규칙</b></td><td>
 <ul style="margin:0;padding-left:18px">
 <li>자료에는 "같은 카테고리 사건 중 θ · Δ 조건을 만족하는 사건을 찾는다" 한 줄뿐이다. 기사를 사건의 무엇과 비교하는지, 시간을 어디서부터 재는지, 여러 사건이 맞으면 무엇을 고르는지는 없다.</li>
 <li><b>이미 만든 Validation 규칙</b>(발행 순서대로 처리, 동점이면 번호 작은 사건, 갱신 정책 B)에 <b>"같은 카테고리만"</b>을 더한다.</li>
 <li>지금 규칙의 <b>코사인 2단계</b>(Jaccard로 못 붙으면 h 코사인으로 한 번 더)는 뺀다. 자료는 그 자리에 "새 사건 + 그 카테고리에서 가장 가까운 코드"를 두기 때문이다.</li>
 </ul></td></tr>
-<tr><td>8</td><td><b>H / R 비교</b></td><td>
+<tr><td>9</td><td><b>H / R 비교</b></td><td>
 <ul style="margin:0;padding-left:18px">
 <li>새 방식에는 RQ-VAE가 없어 Q2 초기화 공간을 고를 일이 없다. <b>새 방식에는 필요 없다.</b></li>
 <li>지금 돌린 H · R 결과는 "기존 방식(RQ-VAE)" 비교 줄로만 쓴다.</li>
 </ul></td></tr>
-<tr><td>9</td><td><b>사건 묶기 기준</b><br>θ · Δ, 개체 정리</td><td>
+<tr><td>10</td><td><b>사건 묶기 기준</b><br>θ · Δ, 개체 정리</td><td>
 <ul style="margin:0;padding-left:18px"><li>지금 그대로: θ = 0.3, Δ = 72시간. 개체 정규화 · 흔한 개체 제외 · IDF는 모두 Train 기사로 계산.</li><li>달라지는 것은 "같은 카테고리 기사끼리만 잇는다" 하나.</li></ul></td></tr>
-<tr><td>10</td><td><b>e5 길이 맞추기</b></td><td>
+<tr><td>11</td><td><b>e5 길이 맞추기</b></td><td>
 <ul style="margin:0;padding-left:18px"><li>e5 벡터를 길이 1로 맞춘 뒤 평균 · KMeans · 거리 계산을 한다. e5는 원래 코사인으로 비교하는 벡터라서.</li></ul></td></tr>
-<tr><td>11</td><td><b>C3 코드 개수</b></td><td>
+<tr><td>12</td><td><b>C3 코드 개수</b></td><td>
 <ul style="margin:0;padding-left:18px"><li>지금과 같은 512. 비교를 공정하게 하려고.</li></ul></td></tr>
-<tr><td>12</td><td><b>C4 규칙</b></td><td>
+<tr><td>13</td><td><b>C4 규칙</b></td><td>
 <ul style="margin:0;padding-left:18px"><li>지금처럼 (c1, c2, c3)가 겹칠 때 붙이는 순번.</li></ul></td></tr>
-<tr><td>13</td><td><b>카테고리 없는 기사 · 새 카테고리</b></td><td>
+<tr><td>14</td><td><b>카테고리 없는 기사 · 새 카테고리</b></td><td>
 <ul style="margin:0;padding-left:18px"><li>&lt;UNK&gt;(카테고리 없음)도 카테고리 하나로 보고 번호대를 준다.</li><li>Train에 없던 카테고리의 기사는 &lt;UNK&gt;로 처리한다(지금 카테고리 매핑과 같음).</li></ul></td></tr>
-<tr><td>14</td><td><b>Validation 중 코드북 갱신</b></td><td>
+<tr><td>15</td><td><b>Validation 중 코드북 갱신</b></td><td>
 <ul style="margin:0;padding-left:18px"><li>안 한다. C2 · C3 코드북은 Train으로 정하고 고정한다(Train 기준 고정 원칙).</li><li>사건 정보(개체 · 시각)만 정책 B로 갱신한다.</li></ul></td></tr>
-<tr><td>15</td><td><b>KMeans 무작위성</b></td><td>
+<tr><td>16</td><td><b>KMeans 무작위성</b></td><td>
 <ul style="margin:0;padding-left:18px"><li>seed 고정, n_init = 10. 같은 입력이면 같은 SID가 나오게.</li></ul></td></tr>
-<tr><td>16</td><td><b>Transformer 쪽</b></td><td>
+<tr><td>17</td><td><b>Transformer 쪽</b></td><td>
 <ul style="margin:0;padding-left:18px"><li>k_total = 128이면 구조는 그대로, c1 마스킹만 추가.</li><li>학습 설정은 v2 그리드와 같게 해서 SID만 바뀐 효과를 본다.</li></ul></td></tr>
-<tr><td>17</td><td><b>비교 지표</b></td><td>
+<tr><td>18</td><td><b>비교 지표</b></td><td>
 <ul style="margin:0;padding-left:18px"><li>추천 성능: Top-1 · AUC · MRR · nDCG@5 (test).</li><li>SID 자체: <b>충돌률</b>과 <b>사건 C2 일관성</b>(같은 사건 기사의 C2가 같은 비율)을 기존 방식과 나란히.</li><li>새 방식은 Train 사건마다 C2를 하나씩 주므로 Train 일관성은 거의 100%다. 그래서 일관성은 <b>Validation 사건 라벨</b>로 잰다.</li></ul></td></tr>
 </table></div>
 </div></section>
