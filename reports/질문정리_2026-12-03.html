@@ -43,7 +43,7 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 </defs></svg>
 <main>
 <h1>12월 3일 질문 정리</h1>
-<p class="sub">교수님 질문 대비용 · 카테고리 비율, TIGER 입력, 모델별 입력 텍스트, 개체(ner_clusters) 출처 · 숫자는 seed 42 · 123 · 2026 평균 Top-1(%), 실험 H · R 순서</p>
+<p class="sub">교수님 질문 대비용 · 카테고리 비율, TIGER 입력, 모델별 입력 텍스트, 개체(ner_clusters) 출처, 데이터 규모(Q9, 12/7 추가) · 숫자는 seed 42 · 123 · 2026 평균 Top-1(%), 실험 H · R 순서</p>
 
 <div class="ans">
 <b>한눈에 보기</b>
@@ -58,6 +58,7 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 <tr><td>Q6 EB-NeRD와 MIND는?</td><td>EB-NeRD 공식 NRMS 예시는 <b>부제목 + 제목</b>을 쓴다. MIND 원 논문 NRMS는 <b>제목만</b> 쓴다. MIND는 본문을 배포하지 않는다.</td></tr>
 <tr><td>Q7 개체 정규화는 제목·부제목 기반인가?</td><td><span class="no">아니요.</span> 텍스트를 읽지 않고, EB-NeRD가 준 <b>개체 컬럼을 정리만</b> 했다.</td></tr>
 <tr><td>Q8 ner_clusters는 제목 + 부제목에서 뽑았나?</td><td><span class="no">아니요(데이터로 추정).</span> <b>본문까지 포함한 글 전체</b>에서 뽑은 것으로 보인다. 개체의 82%가 본문에만 보인다.</td></tr>
+<tr><td>Q9 카테고리 · 서브카테고리 · 개체는 몇 개?</td><td>카테고리는 <b>26종</b>, Train 기사에는 <b>24개</b>가 나와서 c1은 24 + &lt;UNK&gt; = <b>25</b>. Train 기사의 고유 개체는 <b>30,943개</b>(그중 흔한 개체 48개는 사건 계산에서 뺌). 서브카테고리 수는 집계 중.</td></tr>
 </table></div>
 </div>
 
@@ -66,6 +67,7 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 <a href="#q2">Q2 · Q3 · TIGER<span>입력, 우리 Transformer와 차이</span></a>
 <a href="#q4">Q4 ~ Q6 · 입력 텍스트<span>SID · NRMS · EB-NeRD · MIND</span></a>
 <a href="#q7">Q7 · Q8 · 개체<span>정규화, ner_clusters 출처</span></a>
+<a href="#q9">Q9 · 데이터 규모<span>Train · Validation의 카테고리 · 개체 · 사건 수</span></a>
 <a href="#unk">확인 못 한 것<span>추정과 확인을 구분</span></a>
 </div>
 
@@ -437,6 +439,42 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 </table></div>
 <div class="interp"><span class="tag t-int">해석 · 가설</span>사건은 본문 개체로 묶고 SID는 제목 + 부제목 뜻으로 만들어서, 두 정보원이 다르다. 이것이 "사건 신호가 약하다"(Q1 배경)와 관련 있을 수 있다. <b>검증하지는 않았다.</b></div>
 
+<!-- ============================ Q9 ============================ -->
+<h2 id="q9">Q9. EB-NeRD에는 카테고리 · 서브카테고리 · 개체가 몇 개 있나? (Train · Validation)</h2>
+<p class="ask">"같은 카테고리랑 서브카테고리 수가 몇 개야? 개체 수랑 등등. Train 기준이랑 Validation?"</p>
+<div class="ans"><b class="big">카테고리는 26종이다. 그중 Train 기사에 나온 24개에 &lt;UNK&gt;를 더한 25개가 c1이다.</b> Train 기사 10,419개에 나온 고유 개체는 30,943개다. Validation 폴더에서 쓰는 기사는 10,624개이고, 그중 2,741개는 Train에 없던 새 기사다. 서브카테고리 수와 Validation 쪽 개체 수는 아직 세지 않아서 AWS에서 집계하고 있다.</div>
+
+<h3>Train과 Validation 나란히</h3>
+<div class="tbl"><table>
+<tr><th style="width:34%"></th><th class="n">Train</th><th class="n">Validation</th><th>메모</th></tr>
+<tr><td>기간 (history + behaviors)</td><td class="n">4/27 ~ 5/25</td><td class="n">5/04 ~ 6/01</td><td>history 21일 + behaviors 7일. history 기간이 2주 겹친다</td></tr>
+<tr><td>사용자</td><td class="n">15,143</td><td class="n">15,342</td><td></td></tr>
+<tr><td>노출 (behaviors 행)</td><td class="n">232,887</td><td class="n">244,647</td><td>Validation은 시간 순으로 반 나눠 validation 122,549행 · test 122,668행</td></tr>
+<tr><td>history 클릭</td><td class="n">2,426,247</td><td class="n">2,204,173</td><td></td></tr>
+<tr class="hl"><td><b>기사</b> (그 폴더에 나온 기사)</td><td class="n"><b>10,419</b></td><td class="n"><b>10,624</b></td><td>history + 읽던 기사 + 클릭 + 노출(inview). Validation 중 <b>2,741개가 Train에 없던 새 기사</b>(나머지 7,883개는 Train과 겹침)</td></tr>
+<tr class="hl"><td><b>카테고리</b></td><td class="n"><b>24</b> (+ &lt;UNK&gt; = c1 25)</td><td class="n"><span class="tag t-unk">집계 중</span></td><td>기사 사전 전체에는 26종. Train에 없던 카테고리는 &lt;UNK&gt;로 간다</td></tr>
+<tr class="hl"><td><b>서브카테고리</b></td><td class="n"><span class="tag t-unk">집계 중</span></td><td class="n"><span class="tag t-unk">집계 중</span></td><td>기사 하나에 여러 개 붙을 수 있다. NAML은 마지막 것(SUBCAT=last)을 쓴다</td></tr>
+<tr class="hl"><td><b>고유 개체</b> (정규화 후)</td><td class="n"><b>30,943</b></td><td class="n"><span class="tag t-unk">집계 중</span></td><td>키 형식 <code>TYPE::이름</code>. Train 기준 IDF를 만드는 집합</td></tr>
+<tr><td>흔한 개체 (기사의 1% 이상에 나옴)</td><td class="n">48</td><td class="n">—</td><td>ekstra bladet, danmark, københavn, usa, twitter … 사건 비교에서 뺀다. Train으로만 정한다</td></tr>
+<tr><td>개체가 0개인 기사</td><td class="n">2,184</td><td class="n">784 (새 기사 중)</td><td>Train은 원본 NER이 없는 기사(흔한 개체만 있는 82개는 따로). Validation 새 기사는 원본 NER 없음 753 + 흔한 개체만 31. 개체가 없으면 항상 기사 1개짜리 사건이 된다</td></tr>
+<tr><td>사건</td><td class="n">9,794</td><td class="n">—</td><td>Train 사건만 만든다(지금 방식: 카테고리 상관없이). Validation 사건은 평가 라벨로만 쓴다</td></tr>
+</table></div>
+
+<div class="tbl"><table>
+<tr><th style="width:34%">기사 사전 전체 (articles.parquet, Train · Validation 공통)</th><th class="n">수</th><th>메모</th></tr>
+<tr><td>기사</td><td class="n">20,738</td><td>제목 · 부제목이 모두 빈 19개를 빼면 유효 기사 20,719</td></tr>
+<tr><td>카테고리</td><td class="n">26</td><td><code>category_str</code> 기준</td></tr>
+<tr><td>개체 언급 (중복 포함)</td><td class="n">146,813</td><td>유효 기사 전체의 <code>ner_clusters</code> 원소 수. 개체가 있는 기사 15,295개</td></tr>
+</table></div>
+
+<div class="note"><b>숫자 기준.</b> 기사 · 개체 · 사건 수는 Train에서 "노출만 된 기사(inview)"까지 Train 기사로 넣은 지금 전처리 기준이다. 예전 기준(inview 미포함)은 Train 기사 9,738 · 고유 개체 28,808 · 사건 9,145 · Validation 새 기사 3,122였다. 문서마다 숫자가 다르면 이 차이 때문이다.</div>
+
+<div class="interp"><span class="tag t-int">새 C2와의 관계</span>
+<ul>
+<li><b>c1 25개</b>가 새 C2의 "카테고리 전용 번호대" 개수다. C2 128칸을 이 25개가 클릭 수요(D_c)에 따라 나눠 가진다. 카테고리마다 Train 기사 · 클릭 · 사건 수를 세면 실제 배분(k_c)을 미리 계산할 수 있다(집계 중).</li>
+<li>서브카테고리는 c1 아래의 편집 분류라, C2를 만들 때 쓰지는 않는다. 다만 "C2 칸 수가 서브카테고리 수와 비슷한가"를 보면 128이 적당한지 감을 잡을 수 있다.</li>
+</ul></div>
+
 <!-- ============================ 확인 못 한 것 ============================ -->
 <h2 id="unk">확인한 것과 추정한 것</h2>
 <div class="tbl"><table>
@@ -449,6 +487,8 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 <tr><td>ner_clusters는 본문까지 포함한 글 전체에서 뽑음</td><td><span class="tag t-ex">데이터로 추정</span></td><td>EB-NeRD 공식 문서(데이터 페이지, 논문)는 이 환경에서 열리지 않았다.</td></tr>
 <tr><td>"본문에만 있음" 82.2%</td><td><span class="tag t-ex">조금 높을 수 있음</span></td><td>같은 글자인지만 봤다. 제목엔 "Frederiksen", 본문엔 "Mette Frederiksen"이면 "본문에만"으로 센다.</td></tr>
 <tr><td>공식 NRMS에서 부제목이 길면 제목이 잘림</td><td><span class="tag t-ex">코드 구조로 추정</span></td><td>부제목을 먼저 이어 붙이고 30토큰에서 자르는 구조다. 실제로 얼마나 잘리는지는 재지 않았다.</td></tr>
+<tr><td>카테고리 26종, Train 24개 + &lt;UNK&gt; = c1 25 · Train 기사 10,419 · 고유 개체 30,943 · 사건 9,794</td><td><span class="tag" style="background:#e3f5ea;color:#1d7a4c">확인</span></td><td>전처리 산출물 정리(category_mapping, entity_idf, event_master 행 수)</td></tr>
+<tr><td>서브카테고리 수, Validation 카테고리 · 개체 수, 카테고리별 수</td><td><span class="tag t-unk">집계 중</span></td><td>AWS에서 원본 파일로 센다(읽기만 하고 새 폴더에 저장)</td></tr>
 <tr><td>SID에 본문을 안 쓴 이유</td><td><span class="tag t-unk">모름</span></td><td>코드 · 문서에 이유가 적혀 있지 않다.</td></tr>
 <tr><td>ner_clusters를 만든 NER 도구</td><td><span class="tag t-unk">모름</span></td><td>공식 문서를 못 열었다.</td></tr>
 <tr><td>사건 신호가 약한 이유 = 정보원 차이</td><td><span class="tag t-unk">가설</span></td><td>검증하지 않았다.</td></tr>
