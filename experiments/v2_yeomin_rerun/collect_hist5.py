@@ -2,7 +2,7 @@
 
     python experiments/v2_yeomin_rerun/collect_hist5.py ~/minji/SID_Project/data/output/fixedcluster_v1/v2 [--hist 5]
 
-Ours   transformer/<run>_seed<seed>/test_metrics.json (50) · transformer/<run>_hist<N>_seed<seed>/ (N)
+Ours   transformer/<run>_seed<seed>/test_metrics.json (50) · transformer/<run>_seed<seed>_hist<N>/ (N)
 NRMS · NAML  <폴더>/summary.json 의 final (seed 3개). R 은 H 설정 고정(_fix).
 저장: <V2>/results_hist<N>.csv
 """
@@ -23,7 +23,7 @@ SEEDS = ["42", "123", "2026"]
 def ours(run, tag):
     rows = []
     for s in SEEDS:
-        f = v2 / "transformer" / f"{run}{tag}_seed{s}" / "test_metrics.json"
+        f = v2 / "transformer" / f"{run}_seed{s}{tag}" / "test_metrics.json"
         if f.exists():
             m = json.loads(f.read_text())
             rows.append({"seed": s, "top1": m.get("top1_accuracy"), "auc": m.get("auc"), "mrr": m.get("mrr"),

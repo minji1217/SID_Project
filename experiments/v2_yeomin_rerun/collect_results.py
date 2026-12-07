@@ -29,7 +29,7 @@ if rows:
 rows = []
 for d in sorted((v2 / "transformer").glob("*_seed*")):
     f = d / "test_metrics.json"
-    if f.exists() and "_ep" not in d.name:
+    if f.exists() and "_ep" not in d.name and "_hist" not in d.name:
         m = json.loads(f.read_text())
         run, seed = d.name.split("_seed", 1)
         rows.append({"run": run.upper(), "seed": seed, "test 행": m.get("num_impressions"), "Top-1": m.get("top1_accuracy"),

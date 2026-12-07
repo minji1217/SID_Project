@@ -7,7 +7,7 @@
 # 1pos4neg · SID 는 히스토리 50 과 같은 파일을 쓴다. 바뀌는 것은 "최근 몇 개를 보느냐" 하나뿐이다.
 #
 # 순서 (GPU 1개라 하나씩)
-#   1) Ours (Transformer)  V1 · H · R × seed 42 · 123 · 2026          설정 = V1 gin 그대로, max_history 만 5  → transformer/<run>_hist5_seed<seed>
+#   1) Ours (Transformer)  V1 · H · R × seed 42 · 123 · 2026          설정 = V1 gin 그대로, max_history 만 5  → transformer/<run>_seed<seed>_hist5
 #   2) NRMS 제목            H · R   설정 = nrms/h/summary.json 의 chosen    → nrms/h_hist5_fix, nrms/r_hist5_fix
 #   3) NRMS 제목+부제목     H · R   설정 = nrms/h_ts/summary.json 의 chosen → nrms/h_ts_hist5_fix, nrms/r_ts_hist5_fix
 #   4) NAML (A, 하위 마지막) H · R  설정 = naml/h_a_sublast/summary.json 의 chosen → naml/h_a_sublast_hist5_fix, naml/r_a_sublast_hist5_fix
@@ -57,7 +57,7 @@ done
 # --- 1) Ours (Transformer) ---
 for r in v1 h r; do
     for s in 42 123 2026; do
-        out="$V2/transformer/${r}_hist${HIST}_seed${s}"
+        out="$V2/transformer/${r}_seed${s}_hist${HIST}"
         if [[ -f "$out/test_metrics.json" ]]; then
             say "건너뜀 (이미 끝남): Ours $r seed $s"; RESULT+=("건너뜀 Ours $r seed $s"); continue
         fi
