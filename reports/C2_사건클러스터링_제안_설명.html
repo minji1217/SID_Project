@@ -606,6 +606,19 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <p class="sum">카테고리마다 사건 벡터 z(E)를 k_c개 묶음으로 나눈다. <b>묶음 하나 = C2 코드 하나</b>이고, 묶음 중심 = 그 코드의 코드북 벡터(e5 공간)다. sample_weight = W(E)를 주면 KMeans가 무거운 사건을 더 신경 쓴다. ④(γ = 0.5)에서 정치가 받은 <b>코드 3개</b>로 정치 <b>사건 4개</b>를 묶는다.</p>
 <ul class="flow"><li>KMeans(n_clusters = k_c, n_init = 10)</li><li>.fit(Z, sample_weight = W)</li><li>중심 = C2 코드북</li><li>labels = 사건의 C2</li></ul>
 </div></div>
+<h3 style="margin:8px 0 6px">C2 만드는 순서 한 번에 (정치 예시, ①~④ 요약 포함)</h3>
+<div class="tbl"><table class="plain" style="min-width:680px">
+<tr><th style="width:5%">순서</th><th style="width:20%">하는 일</th><th>정치 예시 계산</th><th style="width:18%">결과</th></tr>
+<tr><td>1</td><td><b>기사 → e5</b></td><td>기사마다 e5 벡터. A1 (1.00, 0.05), A2 (0.95, −0.10), A3 (1.05, 0.05), A4 (0.80, 0.05), A5 (0.80, −0.05), A6 (0.05, 1.00), A7 (−0.05, 1.00), A8 (0.00, 0.60)</td><td>기사 벡터 8개</td></tr>
+<tr><td>2</td><td><b>기사 → 사건 묶기</b> ①</td><td>같은 카테고리 안에서 개체가 겹치고(Jaccard ≥ 0.3) 72시간 안이면 잇는다. 벡터는 안 쓴다.</td><td>E1 {A1, A2, A3}<br>E2 {A4, A5}<br>E3 {A6, A7}<br>E4 {A8}</td></tr>
+<tr><td>3</td><td><b>사건 벡터 z(E)</b> ②<br>= 기사 e5의 <b>보통 평균</b></td><td>z(E1) = ((1.00 + 0.95 + 1.05) / 3, (0.05 − 0.10 + 0.05) / 3) = (1.00, 0.00)<br>z(E2) = ((0.80 + 0.80) / 2, (0.05 − 0.05) / 2) = (0.80, 0.00)<br>z(E3) = (0.00, 1.00) · z(E4) = A8 그대로 (0.00, 0.60)</td><td>사건 점 4개</td></tr>
+<tr><td>4</td><td><b>사건 무게 W(E)</b> ③<br>= Σ(1 + 클릭)</td><td>E1 = 100 + 50 + 150 = 300 · E2 = 150 + 100 = 250 · E3 = 10 + 20 = 30 · E4 = 1</td><td>사건마다 숫자 하나</td></tr>
+<tr><td>5</td><td><b>코드 개수 k_c</b> ④</td><td>D_정치 = 300 + 250 + 30 + 1 = 581. γ = 0.5, k_total = 8로 나누면 정치 3, 스포츠 3, 연예 1, 날씨 1</td><td>정치는 코드 3개 (0, 1, 2번)</td></tr>
+<tr><td>6</td><td><b>사건 점 4개를 3묶음으로</b><br>(가중 KMeans)</td><td>두 사건을 합쳐야 한다. 합칠 때 손해(무게 × 거리²의 합): E1 + E2 = 5.46, <b>E3 + E4 = 0.16</b> → 손해가 가장 작은 E3 + E4를 합친다</td><td>{E1} {E2} {E3, E4}</td></tr>
+<tr><td>7</td><td><b>코드 중심 = C2 코드북</b><br>= 사건 벡터의 <b>무게평균</b></td><td>0번 = E1 혼자 → (1.00, 0.00)<br>1번 = E2 혼자 → (0.80, 0.00)<br>2번 = (30 × (0, 1) + 1 × (0, 0.6)) / 31 = (0.00, 0.987)</td><td>C2 코드 벡터 3개</td></tr>
+<tr><td>8</td><td><b>기사의 C2</b><br>= 자기 사건의 C2</td><td>A1 · A2 · A3 (E1) → 0번, A4 · A5 (E2) → 1번, A6 · A7 (E3) · A8 (E4) → 2번</td><td>기사마다 C2 번호</td></tr>
+</table></div>
+<div class="key"><b>평균은 두 번, 종류가 다르다.</b> 3번은 <b>기사 e5 → 사건</b>의 보통 평균(클릭 안 씀), 7번은 <b>사건 → C2 코드</b>의 무게평균(클릭 W 씀). 한 사건이 혼자 코드 하나를 차지하면 코드 중심 = 그 사건 벡터 그대로다.</div>
 <figure><div class="figin">
 <svg viewBox="0 0 1100 400" role="img" aria-label="무게 없는 KMeans와 가중 KMeans 비교">
   <g font-size="14" fill="#14181f">
@@ -660,6 +673,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <figcaption><b>손해 막대.</b> 왼쪽과 오른쪽은 눈금이 다르다. 각 묶음 안에서 어느 쌍이 가장 짧은지만 보면 된다.</figcaption></figure>
 <h3 style="margin:22px 0 6px">먼저, 무게평균이란: 무거운 쪽으로 끌려가는 평균</h3>
 <p class="sum" style="margin-bottom:10px">보통 평균은 모두를 똑같이 한 번씩 센다. 무게평균은 <b>무게만큼 여러 번 센다</b>. 계산은 세 단계다: ① 값마다 무게를 곱한다 ② 다 더한다 ③ <b>무게의 합</b>으로 나눈다. 여기서 무게는 사건의 W(E) = Σ(1 + 클릭)(α = 1)이다. 시소로 보면 무게평균은 <b>시소가 수평이 되는 받침점</b> 자리다.</p>
+<div class="warn"><b>자료에 "무게평균"이라는 말은 없다.</b> 자료에는 <code>KMeans(...).fit(Z, sample_weight=W)</code>와 주석 "사건마다 W만큼의 중요도 부여"만 있다. scikit-learn KMeans에 sample_weight를 넣으면 중심을 이렇게 무게평균으로 계산하는 것이 정해진 동작이라, 결과적으로 무게평균이 된다. 자료가 z(E)를 "무게 중심"이라고 부르는 것은 기사 e5의 보통 평균(한가운데 점)이라는 뜻이고, 클릭 무게와는 상관없다.</div>
 <figure><div class="figin">
 <svg viewBox="0 0 1100 310" style="min-width:760px" role="img" aria-label="보통 평균과 무게평균 비교">
 <defs><marker id="wmArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f3f99"/></marker></defs>
@@ -703,6 +717,46 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <tr><td>{E2, E3} {E1} {E4}</td><td>(0.71, 0.11)</td><td>E2: 250 × 0.137² = 4.71 · E3: 30 × 1.143² = 39.2</td><td class="n">43.9</td><td class="n">0.82</td></tr>
 <tr><td>{E1, E3} {E2} {E4}</td><td>(0.91, 0.09)</td><td>E1: 300 × 0.129² = 4.96 · E3: 30 × 1.286² = 49.6</td><td class="n">54.5</td><td class="n">1.00</td></tr>
 </table></div>
+<h3 style="margin:22px 0 6px">예: 왜 5.46이고 왜 0.16인가</h3>
+<p class="sum" style="margin-bottom:10px">두 사건을 합치면 코드 벡터 하나(합친 중심)를 같이 쓴다. 그러면 각 사건이 자기 코드 벡터에서 조금씩 어긋난다. 그 어긋남을 클릭 무게로 쳐서 더한 것이 손해다.</p>
+<figure><div class="figin">
+<svg viewBox="0 0 1100 320" style="min-width:760px" role="img" aria-label="E1 + E2와 E3 + E4를 합칠 때의 손해 계산">
+<g font-size="14" fill="#14181f">
+<text x="20" y="35" font-weight="700">E1 + E2를 합치면: 손해 = 300 × 0.091² + 250 × 0.109² = 2.48 + 2.98 = 5.46</text>
+<line x1="100" y1="85" x2="1000" y2="85" stroke="#9aa3b2" stroke-width="2"/>
+<circle cx="550.0" cy="85" r="18.2" fill="#b8c6e8" stroke="#1f3f99"/>
+<text x="550.0" y="58.8" text-anchor="middle">E2 · 무게 250 · 위치 0.8</text>
+<circle cx="910.0" cy="85" r="19.6" fill="#b8c6e8" stroke="#1f3f99"/>
+<text x="910.0" y="57.4" text-anchor="middle">E1 · 무게 300 · 위치 1.0</text>
+<path d="M739.4,78 l14,14 M753.4,78 l-14,14" stroke="#1f3f99" stroke-width="3"/>
+<text x="746.4" y="111" text-anchor="middle" font-weight="700" fill="#1f3f99">중심 0.909</text>
+<path d="M550.0,120 V125 H746.4 V120" fill="none" stroke="#5b6577" stroke-width="1.5"/>
+<text x="648.2" y="143" text-anchor="middle" font-size="13" fill="#5b6577">거리 0.109</text>
+<path d="M746.4,120 V125 H910.0 V120" fill="none" stroke="#5b6577" stroke-width="1.5"/>
+<text x="828.2" y="143" text-anchor="middle" font-size="13" fill="#5b6577">거리 0.091</text>
+<text x="20" y="195" font-weight="700">E3 + E4를 합치면: 손해 = 30 × 0.013² + 1 × 0.387² = 0.005 + 0.150 = 0.16</text>
+<line x1="100" y1="245" x2="1000" y2="245" stroke="#9aa3b2" stroke-width="2"/>
+<circle cx="190.0" cy="245" r="4.9" fill="#b8c6e8" stroke="#1f3f99"/>
+<text x="190.0" y="232.1" text-anchor="middle">E4 · 무게 1 · 위치 0.6</text>
+<circle cx="910.0" cy="245" r="8.9" fill="#b8c6e8" stroke="#1f3f99"/>
+<text x="910.0" y="228.1" text-anchor="middle">E3 · 무게 30 · 위치 1.0</text>
+<path d="M879.8,238 l14,14 M893.8,238 l-14,14" stroke="#1f3f99" stroke-width="3"/>
+<text x="886.8" y="271" text-anchor="middle" font-weight="700" fill="#1f3f99">중심 0.987</text>
+<path d="M190.0,280 V285 H886.8 V280" fill="none" stroke="#5b6577" stroke-width="1.5"/>
+<text x="538.4" y="303" text-anchor="middle" font-size="13" fill="#5b6577">거리 0.387</text>
+<path d="M886.8,280 V285 H910.0 V280" fill="none" stroke="#5b6577" stroke-width="1.5"/>
+<text x="898.4" y="303" text-anchor="middle" font-size="13" fill="#5b6577">거리 0.013</text>
+</g></svg></div>
+<figcaption><b>거리만 보면 E1 · E2가 더 가깝다(0.2 vs 0.4).</b> 그런데 E1 · E2는 무게가 300 · 250이라 조금만 어긋나도 손해가 5.46으로 커진다. E3 · E4는 중심이 무거운 E3 바로 옆에 오고, 멀리 떨어진 E4는 무게가 1이라 손해가 0.16뿐이다. 그래서 가중 KMeans는 E3 + E4를 합친다.</figcaption></figure>
+<div class="tbl"><table class="plain" style="min-width:640px">
+<tr><th style="width:22%">단계</th><th>E1 + E2</th><th>E3 + E4</th></tr>
+<tr><td><b>① 합친 중심</b><br>(무게평균)</td><td>(300 × 1.0 + 250 × 0.8) / 550 = 500 / 550 = <b>0.909</b></td><td>(30 × 1.0 + 1 × 0.6) / 31 = 30.6 / 31 = <b>0.987</b></td></tr>
+<tr><td><b>② 사건마다 중심까지 거리</b></td><td>E1: 1.0 − 0.909 = 0.091<br>E2: 0.909 − 0.8 = 0.109</td><td>E3: 1.0 − 0.987 = 0.013<br>E4: 0.987 − 0.6 = 0.387</td></tr>
+<tr><td><b>③ 무게 × 거리²</b></td><td>E1: 300 × 0.091² = 300 × 0.00826 = 2.48<br>E2: 250 × 0.109² = 250 × 0.0119 = 2.98</td><td>E3: 30 × 0.013² = 30 × 0.00017 = 0.005<br>E4: 1 × 0.387² = 1 × 0.150 = 0.150</td></tr>
+<tr><td><b>④ 더하기 = 손해</b></td><td><b>5.46</b></td><td><b>0.16 ← 더 작음 → 합친다</b></td></tr>
+<tr><td>한 줄 공식</td><td>W1 × W2 / (W1 + W2) × (두 사건 거리)² = 300 × 250 / 550 × 0.2² = 5.45</td><td>30 × 1 / 31 × 0.4² = 0.155</td></tr>
+</table></div>
+<p style="margin:6px 0 16px;font-size:14px;color:var(--muted,#5b6577)">세로 칸 값은 두 쌍 모두 같은 방향이라(E1 · E2는 둘 다 세로 0, E3 · E4는 둘 다 가로 0) 한 칸만 계산하면 된다. 5.46과 5.45의 차이는 중간 반올림 때문이다.</p>
 <div class="key">
 <b>무게가 바꾸는 것은 두 가지다.</b>
 <ul style="margin:6px 0 0">
@@ -764,7 +818,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
     <rect x="0" y="166" width="90" height="56" rx="8" fill="#e3effc"/><text x="45" y="199" font-weight="700">e5</text>
     <rect x="120" y="166" width="330" height="56" rx="8" fill="#fff" stroke="#1f3f99" stroke-width="2"/><text x="285" y="190" font-weight="700">잔차 = e5 − e<tspan baseline-shift="sub" font-size="11">C1,C2</tspan></text><text x="285" y="210" font-size="12.5" fill="#5b6577">"정치의 C2 0번 중심" 하나를 뺌</text>
     <rect x="480" y="166" width="190" height="56" rx="8" fill="#fff" stroke="#1f3f99"/><text x="575" y="190" font-weight="700">잔차끼리 KMeans</text><text x="575" y="210" font-size="12.5" fill="#5b6577">→ C3 코드북 (공유)</text>
-    <rect x="700" y="166" width="180" height="56" rx="8" fill="#eef3fd" stroke="#1f3f99" stroke-width="2"/><text x="790" y="190" font-weight="700">c3 = 잔차 최근접</text><text x="790" y="210" font-size="12.5" fill="#5b6577">학습 없음</text>
+    <rect x="700" y="166" width="180" height="56" rx="8" fill="#eef3fd" stroke="#1f3f99" stroke-width="2"/><text x="790" y="190" font-weight="700">c3 = 잔차 최근접</text><text x="790" y="210" font-size="12.5" fill="#5b6577">신경망 학습 없음</text>
     <rect x="910" y="166" width="190" height="56" rx="8" fill="#fbfbfc" stroke="#d0d4db" stroke-dasharray="5 4"/><text x="1005" y="190" font-weight="700" fill="#9aa3b2">인코더 · 디코더 없음</text><text x="1005" y="210" font-size="12.5" fill="#9aa3b2">e5 그대로</text>
     <g stroke="#5b6577" stroke-width="1.8"><line x1="90" y1="194" x2="116" y2="194" marker-end="url(#a6)"/><line x1="450" y1="194" x2="476" y2="194" marker-end="url(#a6)"/><line x1="670" y1="194" x2="696" y2="194" marker-end="url(#a6)"/></g>
     <text x="285" y="252" font-size="13" fill="#1f3f99">C2 중심은 처음부터 e5 공간에서 카테고리별로 만들었으니</text>
@@ -772,8 +826,9 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
   </g>
 </svg></div>
 <figcaption><b>e<sub>C1,C2</sub>는 "C1 벡터 + C2 벡터"가 아니라 "카테고리 C1의 C2번 코드 중심" 하나다.</b> ⑤의 codebook[c][C2]가 이것이다. 그래서 빼기가 한 번뿐이다.</figcaption></figure>
-<div class="warn"><b>e<sub>C1,C2</sub>가 C2 중심이라는 건 어떻게 아나?</b> 자료에 e<sub>C1,C2</sub>의 정의가 따로 적혀 있지는 않다. 아래 세 가지로 그렇게 읽었고, 교수님께 1번 질문과 함께 확인한다.
+<div class="warn"><b>e<sub>C1,C2</sub>가 C2 중심이라는 건 어떻게 아나?</b> 자료에 e<sub>C1,C2</sub>의 정의가 따로 적혀 있지는 않다. 아래 네 가지로 그렇게 읽었고, 교수님께 1번 질문과 함께 확인한다.
 <ul style="margin:6px 0 0">
+<li><b>C2 코드에 이미 C1 정보가 들어 있다.</b> C2 번호대가 카테고리 전용이라(예: 3–5번은 스포츠만) C2 번호만 봐도 카테고리를 안다. 그래서 C1 벡터를 따로 뺄 필요 없이 C2 코드 중심 하나만 빼면 된다.</li>
 <li><b>코드북이 카테고리 → 코드 순서로 저장된다.</b> 자료의 코드는 <code>codebook[c] = km.cluster_centers_</code>로 카테고리 c마다 "k_c개 클러스터의 각 중심 벡터를 C2 코드북으로 저장"한다. 그러니 C2 코드 벡터 하나를 꺼내려면 카테고리와 코드 번호 둘이 필요하다: codebook[C1][C2]. 아래 첨자가 C1, C2 두 개인 것과 맞는다.</li>
 <li><b>h(a)에서 뺄 수 있으려면 같은 공간의 벡터여야 한다.</b> C2 중심은 z(E) = h(a) 평균을 KMeans한 것이라 h(a)와 같은 공간에 있다.</li>
 <li><b>카테고리 벡터는 자료 어디에도 정의되지 않는다.</b> RQ-VAE의 Q1[c1] 같은 C1 전용 벡터가 없으니, "C1 벡터 + C2 벡터"로 읽을 수 없다.</li>
@@ -860,6 +915,92 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 </svg></div>
 <figcaption><b>C3 코드북 = 잔차들의 KMeans 중심.</b> 정치와 스포츠의 잔차가 섞여서 묶인다. 잔차에는 "어느 사건인지"가 이미 빠져 있고 "중심에서 어느 쪽으로 떨어졌는지"만 남아 있어서, 카테고리가 달라도 같은 코드를 쓸 수 있다. 이것이 문서의 "C3 코드북은 모든 카테고리가 공유"다. 실제로는 Train 기사 전체의 잔차(768차원)에 k = 512쯤으로 돌린다.</figcaption></figure>
 
+<h3 style="margin:22px 0 6px">C-2. KMeans가 실제로 하는 일: 세 단계 반복</h3>
+<figure><div class="figin">
+<svg viewBox="0 0 1100 316" style="min-width:760px" role="img" aria-label="KMeans가 C3 코드북을 찾는 3단계">
+<defs><marker id="kmA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="#14181f"/></marker></defs>
+<g font-size="13" fill="#14181f">
+<rect x="10" y="36" width="350" height="270" rx="10" fill="#fafbfc" stroke="#e3e6eb"/>
+<text x="185" y="24" text-anchor="middle" font-size="15" font-weight="700">① 시작점 3개 고르기</text>
+<line x1="22" y1="107.8" x2="348" y2="107.8" stroke="#e3e6eb"/><line x1="185.0" y1="44" x2="185.0" y2="298" stroke="#e3e6eb"/>
+<circle cx="185.0" cy="86.8" r="5.5" fill="#9aa3b2" stroke="#fff" stroke-width="1.5"/>
+<text x="176.0" y="78.8" text-anchor="end" font-size="12" font-weight="700" fill="#5b6577">A1 · A4</text>
+<circle cx="95.0" cy="149.8" r="5.5" fill="#9aa3b2" stroke="#fff" stroke-width="1.5"/>
+<text x="95.0" y="168.8" text-anchor="middle" font-size="12" font-weight="700" fill="#5b6577">A2</text>
+<circle cx="275.0" cy="86.8" r="5.5" fill="#9aa3b2" stroke="#fff" stroke-width="1.5"/>
+<text x="285.0" y="88.8" text-anchor="start" font-size="12" font-weight="700" fill="#5b6577">A3</text>
+<circle cx="185.0" cy="128.8" r="5.5" fill="#9aa3b2" stroke="#fff" stroke-width="1.5"/>
+<text x="194.0" y="133.8" text-anchor="start" font-size="12" font-weight="700" fill="#5b6577">A5</text>
+<circle cx="275.0" cy="102.3" r="5.5" fill="#9aa3b2" stroke="#fff" stroke-width="1.5"/>
+<text x="285.0" y="107.3" text-anchor="start" font-size="12" font-weight="700" fill="#5b6577">A6</text>
+<circle cx="95.0" cy="102.3" r="5.5" fill="#9aa3b2" stroke="#fff" stroke-width="1.5"/>
+<text x="85.0" y="107.3" text-anchor="end" font-size="12" font-weight="700" fill="#5b6577">A7</text>
+<circle cx="185.0" cy="270.3" r="5.5" fill="#9aa3b2" stroke="#fff" stroke-width="1.5"/>
+<text x="195.0" y="275.3" text-anchor="start" font-size="12" font-weight="700" fill="#5b6577">A8</text>
+<circle cx="257.0" cy="82.6" r="5.5" fill="#9aa3b2" stroke="#fff" stroke-width="1.5"/>
+<text x="257.0" y="71.6" text-anchor="middle" font-size="12" font-weight="700" fill="#5b6577">B1</text>
+<circle cx="77.0" cy="141.4" r="5.5" fill="#9aa3b2" stroke="#fff" stroke-width="1.5"/>
+<text x="67.0" y="141.4" text-anchor="end" font-size="12" font-weight="700" fill="#5b6577">B2</text>
+<rect x="177.0" y="78.8" width="16" height="16" rx="3" fill="none" stroke="#14181f" stroke-width="2"/>
+<rect x="87.0" y="141.8" width="16" height="16" rx="3" fill="none" stroke="#14181f" stroke-width="2"/>
+<rect x="177.0" y="262.3" width="16" height="16" rx="3" fill="none" stroke="#14181f" stroke-width="2"/>
+<text x="26" y="296" font-size="12.5" fill="#5b6577">□ = 시작점. 서로 멀리 떨어진 점을 고른다</text>
+<rect x="375" y="36" width="350" height="270" rx="10" fill="#fafbfc" stroke="#e3e6eb"/>
+<text x="550" y="24" text-anchor="middle" font-size="15" font-weight="700">② 가장 가까운 시작점에 붙이기</text>
+<line x1="387" y1="107.8" x2="713" y2="107.8" stroke="#e3e6eb"/><line x1="550.0" y1="44" x2="550.0" y2="298" stroke="#e3e6eb"/>
+<circle cx="550.0" cy="86.8" r="5.5" fill="#00a383" stroke="#fff" stroke-width="1.5"/>
+<circle cx="460.0" cy="149.8" r="5.5" fill="#f47230" stroke="#fff" stroke-width="1.5"/>
+<circle cx="640.0" cy="86.8" r="5.5" fill="#00a383" stroke="#fff" stroke-width="1.5"/>
+<circle cx="550.0" cy="128.8" r="5.5" fill="#f47230" stroke="#fff" stroke-width="1.5"/>
+<circle cx="640.0" cy="102.3" r="5.5" fill="#00a383" stroke="#fff" stroke-width="1.5"/>
+<circle cx="460.0" cy="102.3" r="5.5" fill="#00a383" stroke="#fff" stroke-width="1.5"/>
+<circle cx="550.0" cy="270.3" r="5.5" fill="#d99500" stroke="#fff" stroke-width="1.5"/>
+<circle cx="622.0" cy="82.6" r="5.5" fill="#00a383" stroke="#fff" stroke-width="1.5"/>
+<circle cx="442.0" cy="141.4" r="5.5" fill="#f47230" stroke="#fff" stroke-width="1.5"/>
+<rect x="542.0" y="78.8" width="16" height="16" rx="3" fill="none" stroke="#14181f" stroke-width="2"/>
+<rect x="452.0" y="141.8" width="16" height="16" rx="3" fill="none" stroke="#14181f" stroke-width="2"/>
+<rect x="542.0" y="262.3" width="16" height="16" rx="3" fill="none" stroke="#14181f" stroke-width="2"/>
+<text x="391" y="296" font-size="12.5" fill="#5b6577">색 = 가장 가까운 □ (거리² 비교)</text>
+<rect x="740" y="36" width="350" height="270" rx="10" fill="#fafbfc" stroke="#e3e6eb"/>
+<text x="915" y="24" text-anchor="middle" font-size="15" font-weight="700">③ 중심을 묶음 평균으로 옮기기</text>
+<line x1="752" y1="107.8" x2="1078" y2="107.8" stroke="#e3e6eb"/><line x1="915.0" y1="44" x2="915.0" y2="298" stroke="#e3e6eb"/>
+<circle cx="915.0" cy="86.8" r="5.5" fill="#00a383" stroke="#fff" stroke-width="1.5"/>
+<circle cx="825.0" cy="149.8" r="5.5" fill="#f47230" stroke="#fff" stroke-width="1.5"/>
+<circle cx="1005.0" cy="86.8" r="5.5" fill="#00a383" stroke="#fff" stroke-width="1.5"/>
+<circle cx="915.0" cy="128.8" r="5.5" fill="#f47230" stroke="#fff" stroke-width="1.5"/>
+<circle cx="1005.0" cy="102.3" r="5.5" fill="#00a383" stroke="#fff" stroke-width="1.5"/>
+<circle cx="825.0" cy="102.3" r="5.5" fill="#00a383" stroke="#fff" stroke-width="1.5"/>
+<circle cx="915.0" cy="270.3" r="5.5" fill="#d99500" stroke="#fff" stroke-width="1.5"/>
+<circle cx="987.0" cy="82.6" r="5.5" fill="#00a383" stroke="#fff" stroke-width="1.5"/>
+<circle cx="807.0" cy="141.4" r="5.5" fill="#f47230" stroke="#fff" stroke-width="1.5"/>
+<rect x="907.0" y="78.8" width="16" height="16" rx="3" fill="none" stroke="#9aa3b2" stroke-width="2" stroke-dasharray="4 3"/>
+<line x1="915.0" y1="86.8" x2="942.0" y2="91.4" stroke="#14181f" stroke-width="1.5" marker-end="url(#kmA)"/>
+<rect x="934.0" y="83.4" width="16" height="16" rx="3" fill="none" stroke="#14181f" stroke-width="2"/>
+<rect x="817.0" y="141.8" width="16" height="16" rx="3" fill="none" stroke="#9aa3b2" stroke-width="2" stroke-dasharray="4 3"/>
+<line x1="825.0" y1="149.8" x2="848.4" y2="140.1" stroke="#14181f" stroke-width="1.5" marker-end="url(#kmA)"/>
+<rect x="840.4" y="132.1" width="16" height="16" rx="3" fill="none" stroke="#14181f" stroke-width="2"/>
+<rect x="907.0" y="262.3" width="16" height="16" rx="3" fill="none" stroke="#14181f" stroke-width="2"/>
+<text x="756" y="58" font-size="12.5" fill="#5b6577">다시 ②를 해도 색이 안 바뀐다 → 끝</text>
+<text x="756" y="296" font-size="12.5" font-weight="700" fill="#00775f">□ 3개 = C3 코드북 (C3 = 0, 1, 2)</text>
+</g></svg></div>
+<figcaption><b>KMeans = "가까운 데 붙이기"와 "평균으로 옮기기"를 반복.</b> 위 그림의 잔차 10개(정치 8 + 스포츠 2)로 k = 3을 돌린 실제 과정이다. 이 예시는 두 바퀴 만에 끝난다. 색: 초록 C3 = 0, 주황 C3 = 1, 노랑 C3 = 2.</figcaption></figure>
+<div class="tbl"><table class="plain" style="min-width:680px">
+<tr><th>단계</th><th>실제 계산 (헷갈리는 점만)</th><th>결과</th></tr>
+<tr><td><b>① 시작점</b></td><td>서로 멀리 떨어진 잔차를 고른다(k-means++). 여기서는 A1 (0, 0.05), A2 (−0.05, −0.10), A8 (0, −0.387).</td><td>□ 3개</td></tr>
+<tr><td><b>② 붙이기</b></td><td>A5 (0, −0.05)까지 거리²: A1 □ 0.0100 · <b>A2 □ 0.0050</b> · A8 □ 0.1136<br>A6 (0.05, 0.013)까지 거리²: <b>A1 □ 0.0039</b> · A2 □ 0.0228 · A8 □ 0.1625</td><td>A5 → 주황, A6 → 초록</td></tr>
+<tr><td><b>③ 옮기기</b><br>(묶음 평균)</td><td>초록 6개 (A1 · A3 · A4 · A6 · A7 · B1): 가로 (0 + 0.05 + 0 + 0.05 − 0.05 + 0.04) / 6 = 0.015, 세로 (0.05 + 0.05 + 0.05 + 0.013 + 0.013 + 0.06) / 6 = 0.039<br>주황 3개 (A2 · A5 · B2): 가로 (−0.05 + 0 − 0.06) / 3 = −0.037, 세로 (−0.10 − 0.05 − 0.08) / 3 = −0.077<br>노랑 1개 (A8): 그대로 (0, −0.387)</td><td>새 □ 3개</td></tr>
+<tr><td><b>② 다시</b></td><td>A5까지 거리²: 초록 □ 0.0081 · <b>주황 □ 0.0021</b> → 그대로 주황<br>A6까지 거리²: <b>초록 □ 0.0019</b> · 주황 □ 0.0157 → 그대로 초록. 나머지도 안 바뀐다.</td><td>끝. □ = C3 코드북</td></tr>
+</table></div>
+<div class="key">
+<b>⑤의 C2 KMeans와 똑같은 계산이다. 다른 점은 세 가지뿐이다.</b>
+<ul style="margin:6px 0 0">
+<li><b>넣는 것:</b> C2는 한 카테고리의 사건 벡터, C3는 <b>모든 카테고리 Train 기사의 잔차</b>.</li>
+<li><b>무게:</b> C2는 사건 무게 W를 준다. C3는 문서에 무게 얘기가 없어서 기사마다 한 번씩 센다(무게평균이 아닌 보통 평균).</li>
+<li><b>크기:</b> 실제로는 잔차가 768차원이고 k = 512쯤이다. 손으로는 못 하지만 과정은 위 ①②③과 같다. 코드로는 <code>KMeans(n_clusters=512).fit(잔차들)</code> 한 줄이다.</li>
+</ul>
+각 기사의 C3 = 마지막에 붙은 □ 번호다. 예: A5는 주황 묶음이라 C3 = 1.
+</div>
+
 <h3 style="margin:22px 0 6px">D. C3 · C4 붙이기 = 최종 SID</h3>
 <p class="sum" style="margin-bottom:10px">기사마다 잔차에 가장 가까운 C3 코드를 고른다. (c1, c2, c3)가 똑같은 기사가 있으면 C4 = 0, 1, 2 … 순번으로 구분한다. C4 규칙은 문서에 없어서 지금 방식(겹침 순번)을 그대로 썼다.</p>
 <div class="tbl"><table class="plain">
@@ -898,6 +1039,49 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <div class="key">
 <b>"C3를 RQ-VAE처럼 학습하면?"</b> 인코더와 디코더가 없으면, 잔차는 고정된 값이고 학습할 것은 C3 코드북 벡터뿐이다. 그때 줄일 수 있는 손해는 "잔차와 가장 가까운 코드 사이 거리²의 합"인데, 이것이 바로 KMeans가 줄이는 값이다. 그래서 <b>인코더를 두지 않는 한, 학습해도 KMeans와 같은 답으로 간다.</b> RQ-VAE식 학습이 의미가 있으려면 e5 대신 학습하는 인코더를 다시 넣어야 하고, 그러면 C2를 e5 공간에서 정한 것과 어긋난다. 이 부분이 교수님께 여쭐 1번 질문이다(맨 끝).
 </div>
+<h3 style="margin:22px 0 6px">G. 그럼 학습은 어디서 하나?</h3>
+<figure><div class="figin">
+<svg viewBox="0 0 1100 324" style="min-width:760px" role="img" aria-label="새 방식에서 학습하는 곳">
+<defs><marker id="gA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="#5b6577"/></marker>
+<marker id="gB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="#1f3f99"/></marker></defs>
+<g font-size="14" fill="#14181f">
+<rect x="10" y="40" width="1080" height="110" rx="12" fill="#fafbfc" stroke="#e3e6eb"/>
+<text x="26" y="64" font-size="15" font-weight="700">1단계 · SID 만들기: 신경망 학습 없음, KMeans 계산만 (한 번 하고 고정)</text>
+<rect x="30" y="78" width="230" height="58" rx="8" fill="#fff" stroke="#9aa3b2"/><text x="145.0" y="102" text-anchor="middle" font-weight="700">사건 묶기</text><text x="145.0" y="122" text-anchor="middle" font-size="12.5" fill="#5b6577">Jaccard · 시간 → 사건</text>
+<line x1="262" y1="107" x2="286" y2="107" stroke="#5b6577" stroke-width="2" marker-end="url(#gA)"/>
+<rect x="290" y="78" width="230" height="58" rx="8" fill="#fff" stroke="#9aa3b2"/><text x="405.0" y="102" text-anchor="middle" font-weight="700">C2 = 가중 KMeans</text><text x="405.0" y="122" text-anchor="middle" font-size="12.5" fill="#5b6577">카테고리마다 사건 묶기</text>
+<line x1="522" y1="107" x2="546" y2="107" stroke="#5b6577" stroke-width="2" marker-end="url(#gA)"/>
+<rect x="550" y="78" width="230" height="58" rx="8" fill="#fff" stroke="#9aa3b2"/><text x="665.0" y="102" text-anchor="middle" font-weight="700">C3 = KMeans</text><text x="665.0" y="122" text-anchor="middle" font-size="12.5" fill="#5b6577">잔차 묶기 (위 ①②③)</text>
+<line x1="782" y1="107" x2="806" y2="107" stroke="#5b6577" stroke-width="2" marker-end="url(#gA)"/>
+<rect x="810" y="78" width="230" height="58" rx="8" fill="#e9f7f3" stroke="#00a383"/><text x="925.0" y="102" text-anchor="middle" font-weight="700">SID 표</text><text x="925.0" y="122" text-anchor="middle" font-size="12.5" fill="#5b6577">기사 → (c1, c2, c3, c4)</text>
+<line x1="925" y1="138" x2="925" y2="178" stroke="#5b6577" stroke-width="2" marker-end="url(#gA)"/><text x="935" y="164" font-size="12.5" fill="#5b6577">기사를 SID로 바꿔서 넘김</text>
+<rect x="10" y="182" width="1080" height="132" rx="12" fill="#eef3fd" stroke="#b8c6e8"/>
+<text x="26" y="206" font-size="15" font-weight="700" fill="#1f3f99">2단계 · 추천 모델 학습: 여기서만 학습한다 (지금과 같음)</text>
+<rect x="30" y="222" width="230" height="58" rx="8" fill="#fff" stroke="#1f3f99"/><text x="145.0" y="246" text-anchor="middle" font-weight="700">유저 클릭 이력</text><text x="145.0" y="266" text-anchor="middle" font-size="12.5" fill="#5b6577">기사들의 SID 나열</text>
+<line x1="262" y1="251" x2="286" y2="251" stroke="#1f3f99" stroke-width="2" marker-end="url(#gB)"/>
+<rect x="290" y="222" width="230" height="58" rx="8" fill="#fff" stroke="#1f3f99"/><text x="405.0" y="246" text-anchor="middle" font-weight="700">Transformer</text><text x="405.0" y="266" text-anchor="middle" font-size="12.5" fill="#5b6577">다음 클릭 기사의 SID 예측</text>
+<line x1="522" y1="251" x2="546" y2="251" stroke="#1f3f99" stroke-width="2" marker-end="url(#gB)"/>
+<rect x="550" y="222" width="230" height="58" rx="8" fill="#fff" stroke="#1f3f99"/><text x="665.0" y="246" text-anchor="middle" font-weight="700">정답 SID와 비교</text><text x="665.0" y="266" text-anchor="middle" font-size="12.5" fill="#5b6577">c1 → c2 → c3 순서로, loss</text>
+<line x1="782" y1="251" x2="806" y2="251" stroke="#1f3f99" stroke-width="2" marker-end="url(#gB)"/>
+<rect x="810" y="222" width="230" height="58" rx="8" fill="#fff" stroke="#1f3f99"/><text x="925.0" y="246" text-anchor="middle" font-weight="700">가중치 업데이트</text><text x="925.0" y="266" text-anchor="middle" font-size="12.5" fill="#5b6577">역전파 · 반복</text>
+<path d="M925,282 V300 H405 V284" fill="none" stroke="#1f3f99" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#gB)"/><text x="665" y="292" text-anchor="middle" font-size="12" fill="#1f3f99">epoch마다 반복</text>
+</g></svg></div>
+<figcaption><b>신경망 학습은 2단계 Transformer에서만 한다.</b> 1단계는 "사건 묶기 → KMeans 두 번"으로 SID 표를 만들고 끝이다. 2단계는 지금 실험과 같다(c2를 예측할 때 c1 번호대 밖만 가리는 것 하나 추가).</figcaption></figure>
+<div class="tbl"><table class="plain" style="min-width:640px">
+<tr><th></th><th>지금 (RQ-VAE v2)</th><th>새 방식</th></tr>
+<tr><td><b>1단계 SID 만들기</b></td><td><b>학습함.</b> 인코더 · 디코더 · 코드북을 복원 loss로 경사하강</td><td><b>신경망 학습 안 함.</b> KMeans 계산뿐</td></tr>
+<tr><td>1단계에서 바뀌는 것</td><td>인코더 가중치, C1 ~ C3 코드북</td><td>없음. 한 번 계산하고 고정</td></tr>
+<tr><td><b>2단계 추천 모델</b></td><td>Transformer가 다음 클릭 SID를 맞히도록 학습</td><td>같음 (+ c1 마스킹)</td></tr>
+<tr><td>설정 고르기</td><td>lr · dropout 그리드</td><td>같음 + α · γ (Validation으로)</td></tr>
+</table></div>
+<div class="warn"><b>"KMeans도 반복하는데 왜 학습이 아니라고 하나?"</b> 말의 차이다. 넓게 보면 KMeans도 데이터에 맞춰 중심을 찾는 것이라(코드로 <code>.fit</code>) "학습"이라고 부를 수도 있다. 여기서 "학습 안 함"은 <b>신경망을 loss로 학습하지 않는다</b>는 뜻이다. 둘은 이렇게 다르다.
+<table class="plain" style="margin:8px 0 0;border:1px solid var(--line);background:#fff">
+<tr><th></th><th>신경망 학습 (RQ-VAE, Transformer)</th><th>KMeans 반복</th></tr>
+<tr><td>고치는 값</td><td>신경망 가중치 전부</td><td>중심 좌표 k개뿐</td></tr>
+<tr><td>고치는 방법</td><td>loss → 기울기 → lr만큼 조금씩 이동</td><td>붙이기 → 평균 내기. 평균 자리로 한 번에 이동</td></tr>
+<tr><td>필요한 설정</td><td>lr · epoch · dropout 등</td><td>k와 seed뿐</td></tr>
+<tr><td>언제 끝나나</td><td>정한 epoch까지, 또는 Validation으로 멈춤</td><td>더 안 바뀌면 저절로 끝 (보통 수십 바퀴)</td></tr>
+</table></div>
 </div></section>
 
 <!-- ================= ⑦ ================= -->
@@ -991,7 +1175,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
     <rect x="790" y="40" width="300" height="56" rx="8" fill="#f4f6f9" stroke="#9aa3b2"/><text x="940" y="64" font-weight="700">C2 = 기사마다 r1 최근접</text><text x="940" y="84" font-size="12.5" fill="#5b6577">모든 카테고리가 128개 공유</text>
     <g stroke="#5b6577" stroke-width="1.8"><line x1="120" y1="68" x2="156" y2="68" marker-end="url(#a3)"/><line x1="320" y1="68" x2="356" y2="68" marker-end="url(#a3)"/><line x1="510" y1="68" x2="546" y2="68" marker-end="url(#a3)"/><line x1="750" y1="68" x2="786" y2="68" marker-end="url(#a3)"/></g>
 
-    <text x="0" y="154" text-anchor="start" font-weight="700" font-size="15" fill="#1f3f99">제안 (학습 없음)</text>
+    <text x="0" y="154" text-anchor="start" font-weight="700" font-size="15" fill="#1f3f99">제안 (신경망 학습 없음)</text>
     <rect x="0" y="170" width="120" height="56" rx="8" fill="#e3effc"/><text x="60" y="204" font-weight="700">e5</text>
     <rect x="160" y="170" width="160" height="56" rx="8" fill="#fff" stroke="#1f3f99"/><text x="240" y="194" font-weight="700">카테고리 안 사건</text><text x="240" y="214" font-size="12.5" fill="#5b6577">평균 z(E)</text>
     <rect x="360" y="170" width="150" height="56" rx="8" fill="#fdebe1"/><text x="435" y="194" font-weight="700">클릭 → W(E)</text><text x="435" y="214" font-size="12.5" fill="#5b6577">수요 → k_c</text>
@@ -1031,19 +1215,27 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <div class="head"><div class="num g">!</div><div>
 <h2>문서에 적히지 않은 것: 여쭐 것 3개, 우리가 정할 것 15개</h2>
 <p class="sum">교수님 자료만으로는 구현할 수 없는 부분을 모았다. 실험 방향이 걸린 세 가지만 여쭙고, 진행 순서는 계획으로 보고드리고, 나머지는 우리가 정해서 보고드린다.</p>
-<ul class="flow"><li>여쭐 것: RQ-VAE 여부, 히스토리 5 설정값 재사용, 새 방식의 히스토리</li><li>계획: 지금 방식으로 먼저 → 새 방식으로 한 번 더</li><li>정할 것: 설정값 · 합 맞추기 · c1 마스킹 · 클릭 · 새 기사 규칙 · H / R · 사건 기준 · 정규화 · C3 · C4 · UNK · 코드북 고정 · seed · Transformer · 지표</li></ul>
+<ul class="flow"><li>여쭐 것: RQ-VAE 남는지 (전처리 뜻), 히스토리 5 설정값 재사용, 새 방식의 히스토리</li><li>계획: 지금 방식으로 먼저 → 새 방식으로 한 번 더</li><li>정할 것: 설정값 · 합 맞추기 · c1 마스킹 · 클릭 · 새 기사 규칙 · H / R · 사건 기준 · 정규화 · C3 · C4 · UNK · 코드북 고정 · seed · Transformer · 지표</li></ul>
 </div></div>
 
 <h3 style="margin:8px 0 8px">교수님께 여쭐 것</h3>
 <div class="tbl"><table class="plain">
 <tr><th style="width:4%">#</th><th style="width:24%">질문</th><th>설명</th></tr>
-<tr><td>1</td><td><b>C2 · C3를 만들 때 RQ-VAE를 완전히 빼는 것이 맞나요?</b></td><td>
+<tr><td>1</td><td><b>"현재 방식처럼 트레이닝 전 전처리 단계에서 작업"이 RQ-VAE 없이 SID를 다 정한다는 뜻인가요?</b></td><td>
+<p style="margin:0 0 6px">메일의 이 문장은 두 가지로 읽힌다. 지금 방식은 전처리(사건 묶기 · KMeans) → <b>RQ-VAE 학습</b> → 추천 모델 학습 순서라서, "전처리"라는 말만으로는 RQ-VAE가 남는지 알 수 없다.</p>
+<table class="plain" style="margin:0 0 8px;border:1px solid var(--line)">
+<tr><th></th><th>전처리에서 하는 일</th><th>그다음</th></tr>
+<tr><td><b>(가) RQ-VAE 없음 (우리 이해)</b></td><td>C2 · C3까지 SID 전부 정함</td><td>바로 추천 모델 학습</td></tr>
+<tr><td>(나) RQ-VAE 유지</td><td>C2만 정함 (또는 C2 시작점)</td><td>RQ-VAE 학습 → 추천 모델 학습</td></tr>
+</table>
+<p style="margin:0 0 4px">(가)로 읽은 근거: h(a)가 "고정된 컨텐츠 인코더" 출력이라 학습하는 인코더가 없고, C2 코드북 = KMeans 중심 그대로, C3 잔차도 h(a)로 정의되고, 새 기사도 이 코드북으로 바로 코드를 받는다.</p>
 <ul style="margin:0;padding-left:18px">
 <li>이해한 방식: C2 = 카테고리별 사건 벡터(e5 평균)에 가중 KMeans, C3 = 잔차(e5 − C2 중심)를 모든 카테고리에서 모아 KMeans 한 번. 인코더 · 디코더 학습은 없음.</li>
-<li>잔차의 e<sub>C1,C2</sub>는 "카테고리 C1 코드북의 C2번 중심"(codebook[C1][C2])으로 이해했다.</li>
+<li>잔차의 e<sub>C1,C2</sub>는 <b>C2 코드의 중심 벡터 하나</b>(codebook[C1][C2])로 이해했다. C2 번호대가 카테고리 전용이라 <b>C2 코드에 이미 C1 정보가 들어 있으므로</b>(예: 3–5번은 스포츠만), C1 벡터를 따로 빼지 않고 C2 중심만 빼면 된다고 보았다.</li>
 <li>이유: 인코더 없이 잔차가 고정되면, C3 코드북을 학습으로 업데이트해도 코드가 멈추는 곳은 "붙은 잔차들의 평균" = KMeans 중심이다. 지금 RQ-VAE는 KMeans가 초기화만 하고 학습으로 코드북 · 인코더가 계속 바뀌는 것과 다르다.</li>
 </ul></td></tr>
 <tr><td>2</td><td><b>히스토리 5 실험에서 lr · dropout을 히스토리 50 때 고른 값 그대로 써도 되나요?</b></td><td>
+<p style="margin:0 0 6px">히스토리 50 실험에서는 <b>lr과 dropout만 튜닝</b>했다(모델마다 9개 설정 그리드). 나머지 설정은 고정.</p>
 <table class="plain" style="margin:0;border:1px solid var(--line)">
 <tr><th></th><th>하는 일</th><th>장단점</th></tr>
 <tr><td><b>그대로 쓰기 (원하는 쪽)</b></td><td>히스토리 50 기준으로 고른 값(예: NRMS lr 2e-4 · dropout 0.2)으로 seed 3개만</td><td>빠름. 5개 기준 최적이 아닐 수 있음</td></tr>
