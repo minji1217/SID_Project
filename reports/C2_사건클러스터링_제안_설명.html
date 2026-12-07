@@ -63,7 +63,13 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
   <a class="stop" href="#s6"><i class="dot">⑥</i><b>C3</b><span>잔차</span></a>
   <a class="stop" href="#s7"><i class="dot">⑦</i><b>새 기사</b><span>Val · Test</span></a>
 </nav>
-<div class="legend"><span><span class="chip c-e5">e5</span> e5 벡터를 쓰는 단계</span><span><span class="chip c-clk">클릭</span> 클릭 수를 쓰는 단계</span><span><span class="chip c-none">벡터 안 씀</span> 개체 · 시각만 쓰는 단계</span><span>RQ-VAE 인코더 벡터는 어느 단계에도 나오지 않는다.</span><span>모르는 말은 <a href="#terms">용어 설명</a>으로.</span></div>
+<div class="legend"><span><span class="chip c-e5">e5</span> e5 벡터를 쓰는 단계</span><span><span class="chip c-clk">클릭</span> 클릭 수를 쓰는 단계</span><span><span class="chip c-none">벡터 안 씀</span> 개체 · 시각만 쓰는 단계</span><span>C2를 만드는 ①~⑤에는 RQ-VAE가 나오지 않는다. RQ-VAE는 ⑥에서 C3를 학습할 때 쓴다.</span><span>모르는 말은 <a href="#terms">용어 설명</a>으로.</span></div>
+<div class="key" style="max-width:none;margin:14px 0 0"><b>교수님 답변 반영 (12/7)</b>
+<ul style="margin:6px 0 0">
+<li><b>C2:</b> k-means로만 만들고 학습 전 전처리에서 <b>고정</b>한다. 우리 해석: 기사마다 C2 <b>번호</b>를 고정하고, C2 벡터는 RQ-VAE 안에서 그 번호 기사들의 평균으로 시작해 함께 학습한다.</li>
+<li><b>C3:</b> k-means로 시작한 뒤 <b>RQ-VAE 학습 중에 함께 학습</b>한다. C3 코드북은 모든 카테고리가 공유한다.</li>
+<li><b>e<sub>C1,C2</sub></b> = 그 카테고리의 C2 코드 중심(확인됨). 새 C2 실험은 히스토리 50에서 먼저. 히스토리 5는 모든 모델이 히스토리 50에서 고른 lr · dropout 그대로.</li>
+</ul>아래 2차원 예시는 이해를 돕기 위해 e5로 그렸다. 실제 C3 잔차는 RQ-VAE 인코더 출력에서 계산한다.</div>
 </div></div>
 
 <!-- ================= 왜 ================= -->
@@ -795,9 +801,9 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <!-- ================= ⑥ ================= -->
 <section class="band" id="s6"><div class="wrap">
 <div class="head"><div class="num">⑥</div><div>
-<h2>⑥ C3: 잔차 = e5 − C2 중심, 잔차끼리 KMeans <span class="chip c-e5">e5</span></h2>
-<p class="sum">C2가 "어느 사건 영역"인지 정했으니, C3는 <b>"그 영역 안에서 기사마다 다른 부분"</b>을 맡는다. 기사 e5에서 자기 C2 코드 중심을 빼면 그 부분(잔차)만 남는다. 이 잔차를 <b>모든 카테고리가 같이 쓰는</b> C3 코드북에서 가장 가까운 코드에 붙인다. 문서에는 C3 코드북을 만드는 법이 없다. 아래는 가장 자연스러운 읽기인 <b>"Train 잔차를 모아 KMeans"(RQ-KMeans)</b>로 따라간 것이다.</p>
-<ul class="flow"><li>A. 무엇을 빼나</li><li>B. 잔차 구하기</li><li>C. 잔차끼리 KMeans → C3 코드북</li><li>D. C3 · C4 붙이기</li><li>E. 새 기사</li><li>F. 이건 RQ-VAE인가</li></ul>
+<h2>⑥ C3: 잔차에서 KMeans로 시작 → RQ-VAE에서 학습 <span class="chip c-e5">e5</span></h2>
+<p class="sum">C2가 "어느 사건 영역"인지 정했으니, C3는 <b>"그 영역 안에서 기사마다 다른 부분"</b>을 맡는다. 기사 e5에서 자기 C2 코드 중심을 빼면 그 부분(잔차)만 남는다. 이 잔차를 <b>모든 카테고리가 같이 쓰는</b> C3 코드북에서 가장 가까운 코드에 붙인다. <b>교수님 답(12/7): C3 코드북은 k-means로 초기화한 뒤 RQ-VAE 학습 과정에서 함께 학습한다.</b> 아래 A~E는 C3의 시작점을 KMeans로 만드는 과정이고, F · G가 그다음 RQ-VAE 학습이다.</p>
+<ul class="flow"><li>A. 무엇을 빼나</li><li>B. 잔차 구하기</li><li>C. 잔차끼리 KMeans → C3 시작점</li><li>D. C3 · C4 붙이기</li><li>E. 새 기사</li><li>F. RQ-VAE에서 C3 학습</li><li>G. 학습은 어디서</li></ul>
 </div></div>
 
 <h3 style="margin:8px 0 6px">A. 무엇을 빼나: 벡터 하나</h3>
@@ -814,19 +820,19 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
     <rect x="910" y="38" width="190" height="56" rx="8" fill="#f4f6f9" stroke="#9aa3b2"/><text x="1005" y="62" font-weight="700">디코더 · 복원 loss</text><text x="1005" y="82" font-size="12.5" fill="#5b6577">전부 같이 학습</text>
     <g stroke="#5b6577" stroke-width="1.8"><line x1="90" y1="66" x2="116" y2="66" marker-end="url(#a6)"/><line x1="250" y1="66" x2="276" y2="66" marker-end="url(#a6)"/><line x1="450" y1="66" x2="476" y2="66" marker-end="url(#a6)"/><line x1="670" y1="66" x2="696" y2="66" marker-end="url(#a6)"/><line x1="880" y1="66" x2="906" y2="66" marker-end="url(#a6)"/></g>
 
-    <text x="0" y="150" text-anchor="start" font-weight="700" font-size="15" fill="#1f3f99">교수님 방식: 한 번 뺀다</text>
+    <text x="0" y="150" text-anchor="start" font-weight="700" font-size="15" fill="#1f3f99">교수님 방식: C2 중심 하나를 뺀다</text>
     <rect x="0" y="166" width="90" height="56" rx="8" fill="#e3effc"/><text x="45" y="199" font-weight="700">e5</text>
     <rect x="120" y="166" width="330" height="56" rx="8" fill="#fff" stroke="#1f3f99" stroke-width="2"/><text x="285" y="190" font-weight="700">잔차 = e5 − e<tspan baseline-shift="sub" font-size="11">C1,C2</tspan></text><text x="285" y="210" font-size="12.5" fill="#5b6577">"정치의 C2 0번 중심" 하나를 뺌</text>
-    <rect x="480" y="166" width="190" height="56" rx="8" fill="#fff" stroke="#1f3f99"/><text x="575" y="190" font-weight="700">잔차끼리 KMeans</text><text x="575" y="210" font-size="12.5" fill="#5b6577">→ C3 코드북 (공유)</text>
-    <rect x="700" y="166" width="180" height="56" rx="8" fill="#eef3fd" stroke="#1f3f99" stroke-width="2"/><text x="790" y="190" font-weight="700">c3 = 잔차 최근접</text><text x="790" y="210" font-size="12.5" fill="#5b6577">신경망 학습 없음</text>
-    <rect x="910" y="166" width="190" height="56" rx="8" fill="#fbfbfc" stroke="#d0d4db" stroke-dasharray="5 4"/><text x="1005" y="190" font-weight="700" fill="#9aa3b2">인코더 · 디코더 없음</text><text x="1005" y="210" font-size="12.5" fill="#9aa3b2">e5 그대로</text>
-    <g stroke="#5b6577" stroke-width="1.8"><line x1="90" y1="194" x2="116" y2="194" marker-end="url(#a6)"/><line x1="450" y1="194" x2="476" y2="194" marker-end="url(#a6)"/><line x1="670" y1="194" x2="696" y2="194" marker-end="url(#a6)"/></g>
+    <rect x="480" y="166" width="190" height="56" rx="8" fill="#fff" stroke="#1f3f99"/><text x="575" y="190" font-weight="700">C3 시작점 = KMeans</text><text x="575" y="210" font-size="12.5" fill="#5b6577">모든 카테고리 공유</text>
+    <rect x="700" y="166" width="180" height="56" rx="8" fill="#eef3fd" stroke="#1f3f99" stroke-width="2"/><text x="790" y="190" font-weight="700">c3 = 잔차 최근접</text><text x="790" y="210" font-size="12.5" fill="#5b6577">RQ-VAE에서 C3 학습</text>
+    <rect x="910" y="166" width="190" height="56" rx="8" fill="#f4f6f9" stroke="#9aa3b2"/><text x="1005" y="190" font-weight="700">디코더 · 복원 loss</text><text x="1005" y="210" font-size="12.5" fill="#5b6577">C3와 같이 학습</text>
+    <g stroke="#5b6577" stroke-width="1.8"><line x1="90" y1="194" x2="116" y2="194" marker-end="url(#a6)"/><line x1="450" y1="194" x2="476" y2="194" marker-end="url(#a6)"/><line x1="670" y1="194" x2="696" y2="194" marker-end="url(#a6)"/><line x1="880" y1="194" x2="906" y2="194" marker-end="url(#a6)"/></g>
     <text x="285" y="252" font-size="13" fill="#1f3f99">C2 중심은 처음부터 e5 공간에서 카테고리별로 만들었으니</text>
     <text x="285" y="272" font-size="13" fill="#1f3f99">카테고리 정보가 이미 들어 있다 → 따로 뺄 카테고리 벡터가 없다</text>
   </g>
 </svg></div>
-<figcaption><b>e<sub>C1,C2</sub>는 "C1 벡터 + C2 벡터"가 아니라 "카테고리 C1의 C2번 코드 중심" 하나다.</b> ⑤의 codebook[c][C2]가 이것이다. 그래서 빼기가 한 번뿐이다.</figcaption></figure>
-<div class="warn"><b>e<sub>C1,C2</sub>가 C2 중심이라는 건 어떻게 아나?</b> 자료에 e<sub>C1,C2</sub>의 정의가 따로 적혀 있지는 않다. 아래 네 가지로 그렇게 읽었고, 교수님께 1번 질문과 함께 확인한다.
+<figcaption><b>e<sub>C1,C2</sub>는 "C1 벡터 + C2 벡터"가 아니라 "카테고리 C1의 C2번 코드 중심" 하나다.</b> ⑤의 codebook[c][C2]가 이것이다. 그래서 빼기가 한 번뿐이다. 그림은 e5로 그렸지만, 실제로는 RQ-VAE 인코더 출력 h에서 뺀다(인코더는 남는다).</figcaption></figure>
+<div class="warn"><b>e<sub>C1,C2</sub>가 C2 중심이라는 건 어떻게 아나?</b> 자료에 e<sub>C1,C2</sub>의 정의가 따로 적혀 있지는 않다. 아래 네 가지로 그렇게 읽었고, <b>교수님께 확인받았다(12/7 "맞습니다").</b>
 <ul style="margin:6px 0 0">
 <li><b>C2 코드에 이미 C1 정보가 들어 있다.</b> C2 번호대가 카테고리 전용이라(예: 3–5번은 스포츠만) C2 번호만 봐도 카테고리를 안다. 그래서 C1 벡터를 따로 뺄 필요 없이 C2 코드 중심 하나만 빼면 된다.</li>
 <li><b>코드북이 카테고리 → 코드 순서로 저장된다.</b> 자료의 코드는 <code>codebook[c] = km.cluster_centers_</code>로 카테고리 c마다 "k_c개 클러스터의 각 중심 벡터를 C2 코드북으로 저장"한다. 그러니 C2 코드 벡터 하나를 꺼내려면 카테고리와 코드 번호 둘이 필요하다: codebook[C1][C2]. 아래 첨자가 C1, C2 두 개인 것과 맞는다.</li>
@@ -852,7 +858,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 </table></div>
 <div class="warn"><b>A8의 잔차가 큰 이유.</b> 코드 2번 중심은 E3(무게 30)과 E4(무게 1)의 무게 평균이라 거의 E3 위치(0.00, 0.99)에 있다. 그래서 E4의 A8은 중심에서 멀리 떨어진다. <b>가중 KMeans로 클릭 적은 사건을 합치면, 그 사건 기사들은 잔차가 커진다.</b> 그 차이를 C3가 떠맡게 된다.</div>
 
-<h3 style="margin:22px 0 6px">C. 잔차끼리 KMeans → C3 코드북</h3>
+<h3 style="margin:22px 0 6px">C. 잔차끼리 KMeans → C3 코드북의 시작점</h3>
 <figure><div class="figin">
 <svg viewBox="0 0 1100 400" role="img" aria-label="잔차 공간에서 KMeans로 C3 코드북 만들기">
   <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="#257de0"/></marker>
@@ -913,7 +919,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
     </g>
   </g>
 </svg></div>
-<figcaption><b>C3 코드북 = 잔차들의 KMeans 중심.</b> 정치와 스포츠의 잔차가 섞여서 묶인다. 잔차에는 "어느 사건인지"가 이미 빠져 있고 "중심에서 어느 쪽으로 떨어졌는지"만 남아 있어서, 카테고리가 달라도 같은 코드를 쓸 수 있다. 이것이 문서의 "C3 코드북은 모든 카테고리가 공유"다. 실제로는 Train 기사 전체의 잔차(768차원)에 k = 512쯤으로 돌린다.</figcaption></figure>
+<figcaption><b>C3 코드북의 시작점 = 잔차들의 KMeans 중심.</b> 이 □들은 RQ-VAE 학습이 시작되면 조금씩 움직인다(F). 정치와 스포츠의 잔차가 섞여서 묶인다. 잔차에는 "어느 사건인지"가 이미 빠져 있고 "중심에서 어느 쪽으로 떨어졌는지"만 남아 있어서, 카테고리가 달라도 같은 코드를 쓸 수 있다. 이것이 문서의 "C3 코드북은 모든 카테고리가 공유"다. 실제로는 Train 기사 전체의 잔차(768차원)에 k = 512쯤으로 돌린다.</figcaption></figure>
 
 <h3 style="margin:22px 0 6px">C-2. KMeans가 실제로 하는 일: 세 단계 반복</h3>
 <figure><div class="figin">
@@ -998,11 +1004,11 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <li><b>무게:</b> C2는 사건 무게 W를 준다. C3는 문서에 무게 얘기가 없어서 기사마다 한 번씩 센다(무게평균이 아닌 보통 평균).</li>
 <li><b>크기:</b> 실제로는 잔차가 768차원이고 k = 512쯤이다. 손으로는 못 하지만 과정은 위 ①②③과 같다. 코드로는 <code>KMeans(n_clusters=512).fit(잔차들)</code> 한 줄이다.</li>
 </ul>
-각 기사의 C3 = 마지막에 붙은 □ 번호다. 예: A5는 주황 묶음이라 C3 = 1.
+여기까지가 C3 코드북의 <b>시작점</b>이다. RQ-VAE 학습 중에 □들이 움직이므로, 최종 C3 번호는 학습이 끝난 뒤 "가장 가까운 □"로 다시 정한다. 아래 D는 시작점 기준 예시다(예: A5는 주황 묶음이라 C3 = 1).
 </div>
 
 <h3 style="margin:22px 0 6px">D. C3 · C4 붙이기 = 최종 SID</h3>
-<p class="sum" style="margin-bottom:10px">기사마다 잔차에 가장 가까운 C3 코드를 고른다. (c1, c2, c3)가 똑같은 기사가 있으면 C4 = 0, 1, 2 … 순번으로 구분한다. C4 규칙은 문서에 없어서 지금 방식(겹침 순번)을 그대로 썼다.</p>
+<p class="sum" style="margin-bottom:10px">(시작점 기준 예시) 기사마다 잔차에 가장 가까운 C3 코드를 고른다. (c1, c2, c3)가 똑같은 기사가 있으면 C4 = 0, 1, 2 … 순번으로 구분한다. C4 규칙은 문서에 없어서 지금 방식(겹침 순번)을 그대로 썼다.</p>
 <div class="tbl"><table class="plain">
 <tr><th>기사</th><th>c1</th><th>c2</th><th>c3</th><th>c4</th><th>SID</th><th>메모</th></tr>
 <tr style="background:#fdf2ec"><td>A1</td><td>정치</td><td>0</td><td>0</td><td>0</td><td>(정치, 0, 0, 0)</td><td rowspan="2">A1 · A3 겹침 → C4로 구분</td></tr>
@@ -1018,7 +1024,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 </table></div>
 
 <h3 style="margin:22px 0 6px">E. 새 기사 (Validation · Test)의 C3</h3>
-<p class="sum" style="margin-bottom:10px">순서는 같다. ⑦에서 C2를 먼저 정하고, 그 C2 중심을 빼서 잔차를 구하고, <b>Train으로 만든 C3 코드북</b>에서 가장 가까운 코드를 고른다. C3 코드북은 다시 만들지 않는다.</p>
+<p class="sum" style="margin-bottom:10px">순서는 같다. ⑦에서 C2를 먼저 정하고, 그 C2 중심을 빼서 잔차를 구하고, <b>학습이 끝난 C3 코드북</b>에서 가장 가까운 코드를 고른다. C3 코드북은 다시 만들지 않는다. 아래 숫자는 시작점 코드북 기준 예시다.</p>
 <div class="tbl"><table class="plain">
 <tr><th>새 기사</th><th>C2 (⑦)</th><th>e5</th><th>잔차</th><th>C3 0 거리²</th><th>C3 1 거리²</th><th>C3 2 거리²</th><th>C3</th></tr>
 <tr><td>D1 감세안 시행령</td><td>0 (E1에 붙음)</td><td>(1.02, 0.04)</td><td>(0.02, 0.04)</td><td class="n"><b>0.000</b></td><td class="n">0.017</td><td class="n">0.183</td><td><b>0</b></td></tr>
@@ -1026,55 +1032,32 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 </table></div>
 <p class="note" style="margin:-8px 0 20px">D1은 (정치, 0, 0)이 A1 · A3와 겹치므로 C4 = 2가 된다.</p>
 
-<h3 style="margin:22px 0 6px">F. 이건 RQ-VAE인가?</h3>
-<div class="tbl"><table class="plain">
-<tr><th></th><th>RQ-VAE (지금)</th><th>교수님 방식 (RQ-KMeans로 읽으면)</th></tr>
-<tr><td>잔차를 빼고 다음 자리 코드 고르기 (RQ)</td><td>함</td><td><b>함 (같은 아이디어)</b></td></tr>
-<tr><td>인코더 (e5 → h)</td><td>신경망, 학습</td><td>없음. e5 그대로</td></tr>
-<tr><td>디코더 · 복원 loss (VAE 부분)</td><td>있음</td><td>없음</td></tr>
-<tr><td>C2 코드북</td><td>KMeans로 시작 → 학습하며 바뀜</td><td>가중 KMeans로 한 번에</td></tr>
-<tr><td>C3 코드북</td><td>학습</td><td>Train 잔차에 KMeans 한 번 (문서에 명시 없음)</td></tr>
-<tr><td>사건 · 클릭 정보</td><td>C2 시작점에만</td><td>C2 자체를 정함</td></tr>
+<h3 style="margin:22px 0 6px">F. RQ-VAE에서 C3 학습 (교수님 답)</h3>
+<p class="sum" style="margin-bottom:10px">RQ-VAE는 남는다. 지금처럼 q1 + q2 + q3로 e5를 복원하도록 학습하는데, <b>c2는 고르지 않고 전처리 번호를 그대로 넣는다.</b> 그러면 학습으로 바뀌는 것은 인코더 · 디코더 · 코드 벡터들이고, C2 번호는 끝까지 그대로다.</p>
+<div class="tbl"><table class="plain" style="min-width:640px">
+<tr><th style="width:22%"></th><th>지금 (RQ-VAE v2)</th><th>새 방식</th></tr>
+<tr><td>인코더 (e5 → h)</td><td>있음, 학습</td><td>같음</td></tr>
+<tr><td>c1</td><td>카테고리 번호로 고정</td><td>같음</td></tr>
+<tr><td><b>c2</b></td><td>가장 가까운 코드를 고름 → <b>학습 중 번호가 바뀜</b></td><td><b>전처리 번호로 고정</b> (사건 · 카테고리 전용 · 가중)</td></tr>
+<tr><td>C2 벡터</td><td>사건 평균(H · R)으로 시작 → 학습</td><td>그 번호 기사들의 h 평균으로 시작 → 학습 (우리 해석)</td></tr>
+<tr><td><b>C3 코드북</b></td><td>KMeans로 시작 → 학습</td><td>KMeans로 시작 → 학습, <b>모든 카테고리 공유</b></td></tr>
+<tr><td>디코더 · loss</td><td>복원 오차 + codebook + commitment</td><td>같음</td></tr>
 </table></div>
-<div class="key">
-<b>"C3를 RQ-VAE처럼 학습하면?"</b> 인코더와 디코더가 없으면, 잔차는 고정된 값이고 학습할 것은 C3 코드북 벡터뿐이다. 그때 줄일 수 있는 손해는 "잔차와 가장 가까운 코드 사이 거리²의 합"인데, 이것이 바로 KMeans가 줄이는 값이다. 그래서 <b>인코더를 두지 않는 한, 학습해도 KMeans와 같은 답으로 간다.</b> RQ-VAE식 학습이 의미가 있으려면 e5 대신 학습하는 인코더를 다시 넣어야 하고, 그러면 C2를 e5 공간에서 정한 것과 어긋난다. 이 부분이 교수님께 여쭐 1번 질문이다(맨 끝).
-</div>
+<div class="key"><b>"C3를 학습하면 KMeans와 같아지지 않나?"</b> 인코더가 없으면 그렇다(잔차가 고정이라 학습해도 KMeans 중심으로 간다). 하지만 교수님 답대로 RQ-VAE가 남으면 인코더가 h를 계속 바꾸고, 디코더가 복원 오차로 함께 끌어당기므로 C3 코드북은 KMeans 시작점에서 실제로 움직인다.</div>
+<div class="warn"><b>C2 "고정"의 범위 (우리 해석).</b> 번호를 고정한다. C2 벡터까지 e5의 KMeans 중심으로 고정하면 인코더 출력(128차원)과 공간이 달라 바로 뺄 수 없으므로, 벡터는 RQ-VAE 안에서 학습한다. 진행하면서 이렇게 했다고 보고드린다.</div>
+
 <h3 style="margin:22px 0 6px">G. 그럼 학습은 어디서 하나?</h3>
-<figure><div class="figin">
-<svg viewBox="0 0 1100 324" style="min-width:760px" role="img" aria-label="새 방식에서 학습하는 곳">
-<defs><marker id="gA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="#5b6577"/></marker>
-<marker id="gB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="#1f3f99"/></marker></defs>
-<g font-size="14" fill="#14181f">
-<rect x="10" y="40" width="1080" height="110" rx="12" fill="#fafbfc" stroke="#e3e6eb"/>
-<text x="26" y="64" font-size="15" font-weight="700">1단계 · SID 만들기: 신경망 학습 없음, KMeans 계산만 (한 번 하고 고정)</text>
-<rect x="30" y="78" width="230" height="58" rx="8" fill="#fff" stroke="#9aa3b2"/><text x="145.0" y="102" text-anchor="middle" font-weight="700">사건 묶기</text><text x="145.0" y="122" text-anchor="middle" font-size="12.5" fill="#5b6577">Jaccard · 시간 → 사건</text>
-<line x1="262" y1="107" x2="286" y2="107" stroke="#5b6577" stroke-width="2" marker-end="url(#gA)"/>
-<rect x="290" y="78" width="230" height="58" rx="8" fill="#fff" stroke="#9aa3b2"/><text x="405.0" y="102" text-anchor="middle" font-weight="700">C2 = 가중 KMeans</text><text x="405.0" y="122" text-anchor="middle" font-size="12.5" fill="#5b6577">카테고리마다 사건 묶기</text>
-<line x1="522" y1="107" x2="546" y2="107" stroke="#5b6577" stroke-width="2" marker-end="url(#gA)"/>
-<rect x="550" y="78" width="230" height="58" rx="8" fill="#fff" stroke="#9aa3b2"/><text x="665.0" y="102" text-anchor="middle" font-weight="700">C3 = KMeans</text><text x="665.0" y="122" text-anchor="middle" font-size="12.5" fill="#5b6577">잔차 묶기 (위 ①②③)</text>
-<line x1="782" y1="107" x2="806" y2="107" stroke="#5b6577" stroke-width="2" marker-end="url(#gA)"/>
-<rect x="810" y="78" width="230" height="58" rx="8" fill="#e9f7f3" stroke="#00a383"/><text x="925.0" y="102" text-anchor="middle" font-weight="700">SID 표</text><text x="925.0" y="122" text-anchor="middle" font-size="12.5" fill="#5b6577">기사 → (c1, c2, c3, c4)</text>
-<line x1="925" y1="138" x2="925" y2="178" stroke="#5b6577" stroke-width="2" marker-end="url(#gA)"/><text x="935" y="164" font-size="12.5" fill="#5b6577">기사를 SID로 바꿔서 넘김</text>
-<rect x="10" y="182" width="1080" height="132" rx="12" fill="#eef3fd" stroke="#b8c6e8"/>
-<text x="26" y="206" font-size="15" font-weight="700" fill="#1f3f99">2단계 · 추천 모델 학습: 여기서만 학습한다 (지금과 같음)</text>
-<rect x="30" y="222" width="230" height="58" rx="8" fill="#fff" stroke="#1f3f99"/><text x="145.0" y="246" text-anchor="middle" font-weight="700">유저 클릭 이력</text><text x="145.0" y="266" text-anchor="middle" font-size="12.5" fill="#5b6577">기사들의 SID 나열</text>
-<line x1="262" y1="251" x2="286" y2="251" stroke="#1f3f99" stroke-width="2" marker-end="url(#gB)"/>
-<rect x="290" y="222" width="230" height="58" rx="8" fill="#fff" stroke="#1f3f99"/><text x="405.0" y="246" text-anchor="middle" font-weight="700">Transformer</text><text x="405.0" y="266" text-anchor="middle" font-size="12.5" fill="#5b6577">다음 클릭 기사의 SID 예측</text>
-<line x1="522" y1="251" x2="546" y2="251" stroke="#1f3f99" stroke-width="2" marker-end="url(#gB)"/>
-<rect x="550" y="222" width="230" height="58" rx="8" fill="#fff" stroke="#1f3f99"/><text x="665.0" y="246" text-anchor="middle" font-weight="700">정답 SID와 비교</text><text x="665.0" y="266" text-anchor="middle" font-size="12.5" fill="#5b6577">c1 → c2 → c3 순서로, loss</text>
-<line x1="782" y1="251" x2="806" y2="251" stroke="#1f3f99" stroke-width="2" marker-end="url(#gB)"/>
-<rect x="810" y="222" width="230" height="58" rx="8" fill="#fff" stroke="#1f3f99"/><text x="925.0" y="246" text-anchor="middle" font-weight="700">가중치 업데이트</text><text x="925.0" y="266" text-anchor="middle" font-size="12.5" fill="#5b6577">역전파 · 반복</text>
-<path d="M925,282 V300 H405 V284" fill="none" stroke="#1f3f99" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#gB)"/><text x="665" y="292" text-anchor="middle" font-size="12" fill="#1f3f99">epoch마다 반복</text>
-</g></svg></div>
-<figcaption><b>신경망 학습은 2단계 Transformer에서만 한다.</b> 1단계는 "사건 묶기 → KMeans 두 번"으로 SID 표를 만들고 끝이다. 2단계는 지금 실험과 같다(c2를 예측할 때 c1 번호대 밖만 가리는 것 하나 추가).</figcaption></figure>
+<p class="sum" style="margin-bottom:10px">세 단계다. A(전처리)는 계산만 하고 끝나며 여기서 C2 번호가 정해진다. B(RQ-VAE)와 C(추천 모델)는 학습한다.</p>
+<figure><div class="figin"><svg viewBox="0 0 1100 476" style="min-width:760px" role="img" aria-label="확정된 전체 구조"><defs><marker id="aG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="#5b6577"/></marker><marker id="aB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="#1f3f99"/></marker></defs><g font-size="14" fill="#14181f"><rect x="10" y="30" width="1080" height="130" rx="12" fill="#fafbfc" stroke="#e3e6eb"/><text x="24" y="54" font-size="15" font-weight="700">A. 전처리: 학습 없음, 한 번 계산하고 고정</text><rect x="24" y="68" width="196" height="78" rx="8" fill="#fff" stroke="#9aa3b2" stroke-width="1.2"/><text x="122.0" y="92" text-anchor="middle" font-weight="700" fill="#14181f">기사 e5</text><text x="122.0" y="112" text-anchor="middle" font-size="12.5" fill="#5b6577">기사마다 벡터</text><line x1="222" y1="107" x2="234" y2="107" stroke="#5b6577" stroke-width="2" marker-end="url(#aG)"/><rect x="236" y="68" width="196" height="78" rx="8" fill="#eef0f3" stroke="#9aa3b2" stroke-width="1.2"/><text x="334.0" y="92" text-anchor="middle" font-weight="700" fill="#14181f">사건 묶기</text><text x="334.0" y="112" text-anchor="middle" font-size="12.5" fill="#5b6577">같은 카테고리 안</text><text x="334.0" y="129" text-anchor="middle" font-size="12.5" fill="#5b6577">개체 겹침 · 72시간</text><line x1="434" y1="107" x2="446" y2="107" stroke="#5b6577" stroke-width="2" marker-end="url(#aG)"/><rect x="448" y="68" width="196" height="78" rx="8" fill="#eef0f3" stroke="#9aa3b2" stroke-width="1.2"/><text x="546.0" y="92" text-anchor="middle" font-weight="700" fill="#14181f">사건 벡터 · 무게</text><text x="546.0" y="112" text-anchor="middle" font-size="12.5" fill="#5b6577">z(E) = e5 평균</text><text x="546.0" y="129" text-anchor="middle" font-size="12.5" fill="#5b6577">W(E) = Σ(1 + 클릭)</text><line x1="646" y1="107" x2="658" y2="107" stroke="#5b6577" stroke-width="2" marker-end="url(#aG)"/><rect x="660" y="68" width="196" height="78" rx="8" fill="#eef0f3" stroke="#9aa3b2" stroke-width="1.2"/><text x="758.0" y="92" text-anchor="middle" font-weight="700" fill="#14181f">카테고리별 가중 KMeans</text><text x="758.0" y="112" text-anchor="middle" font-size="12.5" fill="#5b6577">코드 수 k_c 배분</text><text x="758.0" y="129" text-anchor="middle" font-size="12.5" fill="#5b6577">카테고리 전용 번호대</text><line x1="858" y1="107" x2="870" y2="107" stroke="#5b6577" stroke-width="2" marker-end="url(#aG)"/><rect x="872" y="68" width="196" height="78" rx="8" fill="#eef0f3" stroke="#9aa3b2" stroke-width="1.2"/><text x="970.0" y="92" text-anchor="middle" font-weight="700" fill="#14181f">기사별 C2 번호</text><text x="970.0" y="112" text-anchor="middle" font-size="12.5" fill="#5b6577">고정 (학습으로 안 바뀜)</text><rect x="10" y="190" width="1080" height="150" rx="12" fill="#f5f8fe" stroke="#b8c6e8"/><text x="24" y="214" font-size="15" font-weight="700" fill="#1f3f99">B. RQ-VAE 학습: q1 + q2 + q3로 e5를 복원하도록</text><rect x="24" y="228" width="146" height="96" rx="8" fill="#fff" stroke="#9aa3b2" stroke-width="1.2"/><text x="97.0" y="252" text-anchor="middle" font-weight="700" fill="#14181f">e5</text><text x="97.0" y="272" text-anchor="middle" font-size="12.5" fill="#5b6577">입력</text><line x1="172" y1="276" x2="186" y2="276" stroke="#5b6577" stroke-width="2" marker-end="url(#aG)"/><rect x="190" y="228" width="146" height="96" rx="8" fill="#eef3fd" stroke="#1f3f99" stroke-width="2"/><text x="263.0" y="252" text-anchor="middle" font-weight="700" fill="#1f3f99">인코더</text><text x="263.0" y="272" text-anchor="middle" font-size="12.5" fill="#5b6577">e5 → h</text><text x="263.0" y="289" text-anchor="middle" font-size="12.5" fill="#5b6577">(학습)</text><line x1="338" y1="276" x2="352" y2="276" stroke="#5b6577" stroke-width="2" marker-end="url(#aG)"/><rect x="356" y="228" width="146" height="96" rx="8" fill="#eef0f3" stroke="#9aa3b2" stroke-width="1.2"/><text x="429.0" y="252" text-anchor="middle" font-weight="700" fill="#14181f">c1 = 카테고리</text><text x="429.0" y="272" text-anchor="middle" font-size="12.5" fill="#5b6577">번호 고정</text><text x="429.0" y="289" text-anchor="middle" font-size="12.5" fill="#5b6577">Q1 벡터 학습</text><line x1="504" y1="276" x2="518" y2="276" stroke="#5b6577" stroke-width="2" marker-end="url(#aG)"/><rect x="522" y="228" width="146" height="96" rx="8" fill="#eef0f3" stroke="#9aa3b2" stroke-width="1.2"/><text x="595.0" y="252" text-anchor="middle" font-weight="700" fill="#14181f">c2 = 전처리 번호</text><text x="595.0" y="272" text-anchor="middle" font-size="12.5" fill="#5b6577">번호 고정</text><text x="595.0" y="289" text-anchor="middle" font-size="12.5" fill="#5b6577">벡터는 학습</text><line x1="670" y1="276" x2="684" y2="276" stroke="#5b6577" stroke-width="2" marker-end="url(#aG)"/><rect x="688" y="228" width="172" height="96" rx="8" fill="#eef3fd" stroke="#1f3f99" stroke-width="2"/><text x="774.0" y="252" text-anchor="middle" font-weight="700" fill="#1f3f99">c3 = 가장 가까운</text><text x="774.0" y="272" text-anchor="middle" font-size="12.5" fill="#5b6577">C3 코드북: KMeans</text><text x="774.0" y="289" text-anchor="middle" font-size="12.5" fill="#5b6577">시작 → 학습 · 공유</text><line x1="862" y1="276" x2="876" y2="276" stroke="#5b6577" stroke-width="2" marker-end="url(#aG)"/><rect x="880" y="228" width="186" height="96" rx="8" fill="#eef3fd" stroke="#1f3f99" stroke-width="2"/><text x="973.0" y="252" text-anchor="middle" font-weight="700" fill="#1f3f99">디코더</text><text x="973.0" y="272" text-anchor="middle" font-size="12.5" fill="#5b6577">q1+q2+q3 → e5</text><text x="973.0" y="289" text-anchor="middle" font-size="12.5" fill="#5b6577">(학습)</text><line x1="970" y1="148" x2="595" y2="226" stroke="#5b6577" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#aG)"/><text x="850" y="204" font-size="12.5" fill="#5b6577">C2 번호를 그대로 넣음</text><rect x="10" y="370" width="1080" height="96" rx="12" fill="#fafbfc" stroke="#e3e6eb"/><text x="24" y="394" font-size="15" font-weight="700">C. 추천 모델: 지금과 같음</text><rect x="24" y="406" width="300" height="48" rx="8" fill="#fff" stroke="#9aa3b2" stroke-width="1.2"/><text x="174.0" y="435.0" text-anchor="middle" font-weight="700" fill="#14181f">기사마다 SID (c1, c2, c3, c4)</text><line x1="328" y1="430" x2="372" y2="430" stroke="#5b6577" stroke-width="2" marker-end="url(#aG)"/><rect x="376" y="406" width="460" height="48" rx="8" fill="#eef3fd" stroke="#1f3f99" stroke-width="2"/><text x="606.0" y="435.0" text-anchor="middle" font-weight="700" fill="#1f3f99">Transformer: 다음 클릭 기사의 SID 예측 (학습)</text><line x1="840" y1="430" x2="884" y2="430" stroke="#5b6577" stroke-width="2" marker-end="url(#aG)"/><rect x="888" y="406" width="186" height="48" rx="8" fill="#fff" stroke="#9aa3b2" stroke-width="1.2"/><text x="981.0" y="435.0" text-anchor="middle" font-weight="700" fill="#14181f">+ c2 예측 때 c1 마스킹</text></g></svg></div>
+<figcaption><b>학습은 RQ-VAE와 Transformer 두 곳에서 한다.</b> 지금 방식과 다른 곳은 B에서 c2를 고르지 않고 A의 번호를 그대로 넣는 것 하나다. 우리 코드에는 C2 번호를 넣는 기능이 이미 있는데 SID를 만들 때만 쓰고 있어서, 학습에도 쓰도록 고치면 된다.</figcaption></figure>
 <div class="tbl"><table class="plain" style="min-width:640px">
 <tr><th></th><th>지금 (RQ-VAE v2)</th><th>새 방식</th></tr>
-<tr><td><b>1단계 SID 만들기</b></td><td><b>학습함.</b> 인코더 · 디코더 · 코드북을 복원 loss로 경사하강</td><td><b>신경망 학습 안 함.</b> KMeans 계산뿐</td></tr>
-<tr><td>1단계에서 바뀌는 것</td><td>인코더 가중치, C1 ~ C3 코드북</td><td>없음. 한 번 계산하고 고정</td></tr>
-<tr><td><b>2단계 추천 모델</b></td><td>Transformer가 다음 클릭 SID를 맞히도록 학습</td><td>같음 (+ c1 마스킹)</td></tr>
+<tr><td><b>A. 전처리</b></td><td>사건 묶기(카테고리 상관없이) · C2 시작점 계산</td><td>사건 묶기(카테고리 안) · 가중 KMeans → <b>C2 번호 고정</b></td></tr>
+<tr><td><b>B. RQ-VAE 학습</b></td><td>인코더 · 디코더 · C1~C3 코드북, c2 번호도 바뀜</td><td>인코더 · 디코더 · 코드 벡터 · <b>C3 코드북</b>, c2 번호는 그대로</td></tr>
+<tr><td><b>C. 추천 모델</b></td><td>Transformer가 다음 클릭 SID를 맞히도록 학습</td><td>같음 (+ c2 예측 때 c1 마스킹)</td></tr>
 <tr><td>설정 고르기</td><td>lr · dropout 그리드</td><td>같음 + α · γ (Validation으로)</td></tr>
 </table></div>
-<div class="warn"><b>"KMeans도 반복하는데 왜 학습이 아니라고 하나?"</b> 말의 차이다. 넓게 보면 KMeans도 데이터에 맞춰 중심을 찾는 것이라(코드로 <code>.fit</code>) "학습"이라고 부를 수도 있다. 여기서 "학습 안 함"은 <b>신경망을 loss로 학습하지 않는다</b>는 뜻이다. 둘은 이렇게 다르다.
+<div class="warn"><b>KMeans와 신경망 학습의 차이.</b> C2는 KMeans 계산("가까운 데 붙이기 → 평균 내기"를 안 바뀔 때까지)으로 정하고 끝이다. C3는 KMeans로 시작점만 잡고, 그 뒤로는 신경망(RQ-VAE)과 함께 loss로 학습한다.
 <table class="plain" style="margin:8px 0 0;border:1px solid var(--line);background:#fff">
 <tr><th></th><th>신경망 학습 (RQ-VAE, Transformer)</th><th>KMeans 반복</th></tr>
 <tr><td>고치는 값</td><td>신경망 가중치 전부</td><td>중심 좌표 k개뿐</td></tr>
@@ -1161,7 +1144,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <section class="band"><div class="wrap">
 <div class="head"><div class="num g">=</div><div>
 <h2>지금 방식과 한 장으로 비교</h2>
-<p class="sum">가장 큰 차이는 <b>C2를 정할 때 RQ-VAE 학습이 빠진다</b>는 것이다. 전처리에서 e5와 클릭만으로 C2를 정한다.</p>
+<p class="sum">가장 큰 차이는 <b>C2를 RQ-VAE가 고르지 않고 전처리에서 정해 고정한다</b>는 것이다. 전처리에서 e5와 클릭만으로 C2 번호를 정하고, RQ-VAE는 남아서 인코더 · 디코더 · C3를 학습한다(교수님 답 12/7).</p>
 </div></div>
 <figure><div class="figin">
 <svg viewBox="0 0 1100 260" role="img" aria-label="지금 방식과 제안 방식의 C2 생성 경로">
@@ -1175,7 +1158,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
     <rect x="790" y="40" width="300" height="56" rx="8" fill="#f4f6f9" stroke="#9aa3b2"/><text x="940" y="64" font-weight="700">C2 = 기사마다 r1 최근접</text><text x="940" y="84" font-size="12.5" fill="#5b6577">모든 카테고리가 128개 공유</text>
     <g stroke="#5b6577" stroke-width="1.8"><line x1="120" y1="68" x2="156" y2="68" marker-end="url(#a3)"/><line x1="320" y1="68" x2="356" y2="68" marker-end="url(#a3)"/><line x1="510" y1="68" x2="546" y2="68" marker-end="url(#a3)"/><line x1="750" y1="68" x2="786" y2="68" marker-end="url(#a3)"/></g>
 
-    <text x="0" y="154" text-anchor="start" font-weight="700" font-size="15" fill="#1f3f99">제안 (신경망 학습 없음)</text>
+    <text x="0" y="154" text-anchor="start" font-weight="700" font-size="15" fill="#1f3f99">제안 (C2 번호는 전처리로 고정)</text>
     <rect x="0" y="170" width="120" height="56" rx="8" fill="#e3effc"/><text x="60" y="204" font-weight="700">e5</text>
     <rect x="160" y="170" width="160" height="56" rx="8" fill="#fff" stroke="#1f3f99"/><text x="240" y="194" font-weight="700">카테고리 안 사건</text><text x="240" y="214" font-size="12.5" fill="#5b6577">평균 z(E)</text>
     <rect x="360" y="170" width="150" height="56" rx="8" fill="#fdebe1"/><text x="435" y="194" font-weight="700">클릭 → W(E)</text><text x="435" y="214" font-size="12.5" fill="#5b6577">수요 → k_c</text>
@@ -1189,13 +1172,13 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <div class="tbl"><table class="plain">
 <tr><th></th><th>지금 (RQ-VAE, 실험 H · R)</th><th>교수님 제안</th></tr>
 <tr><td>사건 묶는 범위</td><td>카테고리 상관없이 전체</td><td><b>카테고리 안에서만</b></td></tr>
-<tr><td>C2 코드북 공간</td><td>RQ-VAE 잠재 공간 (h, r1)</td><td><b>e5 공간</b></td></tr>
-<tr><td>C2 정하는 방식</td><td>KMeans 초기화 → <b>학습</b>하며 바뀜</td><td>가중 KMeans로 <b>바로 정함</b></td></tr>
+<tr><td>C2 코드북 공간</td><td>RQ-VAE 잠재 공간 (h, r1)</td><td>번호는 <b>e5 공간</b>에서 정함, 벡터는 RQ-VAE 안에서 학습 (우리 해석)</td></tr>
+<tr><td>C2 정하는 방식</td><td>KMeans 초기화 → <b>학습</b>하며 바뀜</td><td>가중 KMeans로 <b>바로 정하고 고정</b></td></tr>
 <tr><td>C2 번호</td><td>128개를 모든 카테고리가 공유</td><td>카테고리마다 <b>전용 번호대</b></td></tr>
 <tr><td>카테고리별 코드 수</td><td>학습 결과에 따름</td><td><b>클릭 수요로 정함</b> (γ로 쏠림 조절)</td></tr>
 <tr><td>클릭 정보</td><td>SID에 안 씀</td><td><b>무게로 씀</b> (Train 기간만)</td></tr>
 <tr><td>Train 기사의 C2</td><td>기사마다 r1 최근접</td><td><b>같은 사건 = 같은 C2</b></td></tr>
-<tr><td>C3</td><td>RQ-VAE가 학습 (r2 최근접)</td><td>e5 − C2 중심의 잔차를 모아 KMeans → 최근접 (RQ-KMeans로 읽은 것, 문서에 명시 없음)</td></tr>
+<tr><td>C3</td><td>RQ-VAE가 학습 (r2 최근접)</td><td>KMeans로 시작 → <b>RQ-VAE가 학습</b> (교수님 답), 모든 카테고리 공유</td></tr>
 <tr><td>새 기사</td><td>사건에 붙으면 그 사건 C2</td><td>같음. 붙을 곳이 없으면 <b>자기 카테고리 번호대 안에서</b> 최근접</td></tr>
 </table></div>
 
@@ -1205,7 +1188,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <tr><td>② 사건 벡터 z(E)</td><td>소속 기사 평균</td><td><span class="chip c-e5">e5</span></td></tr>
 <tr><td>③ 사건 무게 · ④ 코드 수</td><td>Train 클릭</td><td><span class="chip c-clk">클릭</span></td></tr>
 <tr><td>⑤ 가중 KMeans → C2</td><td>z(E) 묶기, 중심 = e5 무게 평균</td><td><span class="chip c-e5">e5</span></td></tr>
-<tr><td>⑥ C3</td><td>e5 − C2 중심 → 잔차끼리 KMeans</td><td><span class="chip c-e5">e5</span></td></tr>
+<tr><td>⑥ C3</td><td>잔차 KMeans로 시작 → RQ-VAE에서 학습</td><td><span class="chip c-e5">e5</span> → RQ-VAE</td></tr>
 <tr><td>⑦ 새 기사</td><td>사건 있으면 개체 · 시각 / 없으면 최근접 코드</td><td><span class="chip c-none">벡터 안 씀</span> / <span class="chip c-e5">e5</span></td></tr>
 </table></div>
 </div></section>
@@ -1213,49 +1196,27 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <!-- ================= 미정 ================= -->
 <section class="band end" id="open"><div class="wrap">
 <div class="head"><div class="num g">!</div><div>
-<h2>문서에 적히지 않은 것: 여쭐 것 3개, 우리가 정할 것 15개</h2>
-<p class="sum">교수님 자료만으로는 구현할 수 없는 부분을 모았다. 실험 방향이 걸린 세 가지만 여쭙고, 진행 순서는 계획으로 보고드리고, 나머지는 우리가 정해서 보고드린다.</p>
-<ul class="flow"><li>여쭐 것: RQ-VAE 남는지 (전처리 뜻), 히스토리 5 설정값 재사용, 새 방식의 히스토리</li><li>계획: 지금 방식으로 먼저 → 새 방식으로 한 번 더</li><li>정할 것: 설정값 · 합 맞추기 · c1 마스킹 · 클릭 · 새 기사 규칙 · H / R · 사건 기준 · 정규화 · C3 · C4 · UNK · 코드북 고정 · seed · Transformer · 지표</li></ul>
+<h2>교수님 답변과 우리가 정할 것</h2>
+<p class="sum">12/7 슬랙으로 여쭌 네 가지에 답을 받았다. 실험 방향은 정해졌고, 나머지 세부는 우리가 정해서 보고드린다.</p>
+<ul class="flow"><li>답변: C2 전처리 고정 · C3 RQ-VAE 학습 · e<sub>C1,C2</sub> 확인 · 히스토리 설정</li><li>계획: 히스토리 5(기존 방식) · 새 C2(히스토리 50)</li><li>정할 것: 설정값 · 합 맞추기 · c1 마스킹 · 클릭 · 새 기사 규칙 · H / R · 사건 기준 · 정규화 · C3 · C4 · UNK · 코드북 고정 · seed · Transformer · 지표</li></ul>
 </div></div>
 
-<h3 style="margin:8px 0 8px">교수님께 여쭐 것</h3>
+<h3 style="margin:8px 0 8px">교수님 답변 (12/7)</h3>
 <div class="tbl"><table class="plain">
-<tr><th style="width:4%">#</th><th style="width:24%">질문</th><th>설명</th></tr>
-<tr><td>1</td><td><b>"현재 방식처럼 트레이닝 전 전처리 단계에서 작업"이 RQ-VAE 없이 SID를 다 정한다는 뜻인가요?</b></td><td>
-<p style="margin:0 0 6px">메일의 이 문장은 두 가지로 읽힌다. 지금 방식은 전처리(사건 묶기 · KMeans) → <b>RQ-VAE 학습</b> → 추천 모델 학습 순서라서, "전처리"라는 말만으로는 RQ-VAE가 남는지 알 수 없다.</p>
-<table class="plain" style="margin:0 0 8px;border:1px solid var(--line)">
-<tr><th></th><th>전처리에서 하는 일</th><th>그다음</th></tr>
-<tr><td><b>(가) RQ-VAE 없음 (우리 이해)</b></td><td>C2 · C3까지 SID 전부 정함</td><td>바로 추천 모델 학습</td></tr>
-<tr><td>(나) RQ-VAE 유지</td><td>C2만 정함 (또는 C2 시작점)</td><td>RQ-VAE 학습 → 추천 모델 학습</td></tr>
-</table>
-<p style="margin:0 0 4px">(가)로 읽은 근거: h(a)가 "고정된 컨텐츠 인코더" 출력이라 학습하는 인코더가 없고, C2 코드북 = KMeans 중심 그대로, C3 잔차도 h(a)로 정의되고, 새 기사도 이 코드북으로 바로 코드를 받는다.</p>
-<ul style="margin:0;padding-left:18px">
-<li>이해한 방식: C2 = 카테고리별 사건 벡터(e5 평균)에 가중 KMeans, C3 = 잔차(e5 − C2 중심)를 모든 카테고리에서 모아 KMeans 한 번. 인코더 · 디코더 학습은 없음.</li>
-<li>잔차의 e<sub>C1,C2</sub>는 <b>C2 코드의 중심 벡터 하나</b>(codebook[C1][C2])로 이해했다. C2 번호대가 카테고리 전용이라 <b>C2 코드에 이미 C1 정보가 들어 있으므로</b>(예: 3–5번은 스포츠만), C1 벡터를 따로 빼지 않고 C2 중심만 빼면 된다고 보았다.</li>
-<li>이유: 인코더 없이 잔차가 고정되면, C3 코드북을 학습으로 업데이트해도 코드가 멈추는 곳은 "붙은 잔차들의 평균" = KMeans 중심이다. 지금 RQ-VAE는 KMeans가 초기화만 하고 학습으로 코드북 · 인코더가 계속 바뀌는 것과 다르다.</li>
-</ul></td></tr>
-<tr><td>2</td><td><b>히스토리 5 실험에서 lr · dropout을 히스토리 50 때 고른 값 그대로 써도 되나요?</b></td><td>
-<p style="margin:0 0 6px">히스토리 50 실험에서는 <b>lr과 dropout만 튜닝</b>했다(모델마다 9개 설정 그리드). 나머지 설정은 고정.</p>
-<table class="plain" style="margin:0;border:1px solid var(--line)">
-<tr><th></th><th>하는 일</th><th>장단점</th></tr>
-<tr><td><b>그대로 쓰기 (원하는 쪽)</b></td><td>히스토리 50 기준으로 고른 값(예: NRMS lr 2e-4 · dropout 0.2)으로 seed 3개만</td><td>빠름. 5개 기준 최적이 아닐 수 있음</td></tr>
-<tr><td>다시 고르기</td><td>모델마다 설정 9개 그리드 + seed 3개</td><td>공정함. NAML만 하루 이상, 전체 며칠</td></tr>
-</table></td></tr>
-<tr><td>3</td><td><b>새 C2 방식 실험은 히스토리 50으로 하나요, 5로 하나요?</b></td><td>
-<ul style="margin:0;padding-left:18px">
-<li>자료의 [실험]에는 히스토리 5 실험만 적혀 있고, 새 C2 방식을 어느 히스토리에서 볼지는 적혀 있지 않다.</li>
-<li><b>50</b>: 지금까지의 본 결과(RQ-VAE v2, 히스토리 50)와 바로 비교된다.</li>
-<li><b>5</b>: 히스토리 5 실험(Ours / NRMS / NAML) 안에서 "기존 방식 vs 새 방식"으로 비교된다.</li>
-<li><b>둘 다</b>: 가장 확실하지만 시간이 두 배.</li>
-</ul></td></tr>
+<tr><th style="width:4%">#</th><th style="width:30%">여쭌 것</th><th>답</th><th style="width:28%">뜻</th></tr>
+<tr><td>1</td><td>C2 / C3를 RQ-VAE 없이 KMeans로만?</td><td>C2는 k-means로만 만들고 학습 전 전처리로 고정. C3는 k-means로 초기화한 뒤 C3 코드북을 RQ-VAE 학습 과정에서 함께 학습. C3 코드북은 모든 카테고리 공유</td><td><b>RQ-VAE는 남는다.</b> C2 번호만 학습에서 빠진다</td></tr>
+<tr><td>2</td><td>e<sub>C1,C2</sub> = 그 카테고리의 C2 코드 중심?</td><td>맞습니다</td><td>잔차 = h − (그 카테고리의 C2 코드 중심)</td></tr>
+<tr><td>3</td><td>히스토리 5에서 lr · dropout을 히스토리 50 값 그대로?</td><td>그렇게 진행. 단 기존 방법들도 각자 히스토리 50에서 고른 값 사용</td><td>다시 튜닝 안 함. 모델마다 seed 3개</td></tr>
+<tr><td>4</td><td>새 C2는 히스토리 50? 5?</td><td>우선 히스토리 50에서 먼저</td><td>새 C2는 히스토리 50으로 먼저</td></tr>
 </table></div>
 
+<div class="warn" style="max-width:none"><b>우리 해석으로 정한 것: C2 "고정" = 번호 고정.</b> 기사마다 C2 번호는 전처리 결과로 고정하고, C2 벡터는 RQ-VAE 안에서 그 번호 기사들의 h 평균으로 시작해 함께 학습한다. C2 벡터까지 e5의 KMeans 중심으로 고정하면 인코더 출력과 공간이 달라 바로 뺄 수 없기 때문이다. 진행 보고 때 이렇게 했다고 말씀드린다.</div>
+
 <div class="key" style="max-width:none">
-<b>진행 계획 (보고)</b>
+<b>진행 계획</b>
 <ul style="margin:6px 0 0">
-<li>히스토리 5 실험은 <b>지금 방식(RQ-VAE v2)으로 먼저</b> 돌린다. 메일의 "현재 실험들 끝나면 한번 더"에 맞춰, 이번 실험이 끝나는 대로(12/6 밤 예상) 시작한다.</li>
-<li>히스토리 5는 각 유저의 <b>최근 5개</b> 클릭만 남기고, <b>학습 · 설정 고르기 · 최종 점수 모두 5개</b>로 자른다. 자료의 "5로 고정한 상태에서 각각 트레이닝"을 따른 것이다.</li>
-<li>새 C2 방식은 구현한 뒤 질문 3의 답에 맞는 히스토리로 돌린다.</li>
+<li><b>히스토리 5:</b> 기존 방식(RQ-VAE v2)으로 Ours / NRMS / NAML. 모든 모델이 히스토리 50에서 고른 lr · dropout 그대로, seed 3개. 각 유저의 최근 5개 클릭만 남기고 학습 · 설정 고르기 · 최종 점수 모두 5개로 자른다.</li>
+<li><b>새 C2:</b> 히스토리 50에서 먼저. 전처리(사건 · 가중 KMeans → C2 번호) → RQ-VAE(C2 번호 고정, C3 학습) → Transformer.</li>
 <li>구현 세부(아래 4~18번)는 우리가 정해서 같이 보고드린다.</li>
 </ul></div>
 
@@ -1292,8 +1253,8 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 </ul></td></tr>
 <tr><td>9</td><td><b>H / R 비교</b></td><td>
 <ul style="margin:0;padding-left:18px">
-<li>새 방식에는 RQ-VAE가 없어 Q2 초기화 공간을 고를 일이 없다. <b>새 방식에는 필요 없다.</b></li>
-<li>지금 돌린 H · R 결과는 "기존 방식(RQ-VAE)" 비교 줄로만 쓴다.</li>
+<li>새 방식은 C2 번호가 전처리로 고정이라, H · R(C2 시작점을 어느 공간의 사건 평균으로 잡을지) 비교는 <b>필요 없다.</b> C2 벡터는 그 번호 기사들의 평균 위치에서 시작한다(q1 + q2 = 그 기사들 h의 평균).</li>
+<li>지금 돌린 H · R 결과는 "기존 방식(RQ-VAE)" 비교 줄로 쓴다.</li>
 </ul></td></tr>
 <tr><td>10</td><td><b>사건 묶기 기준</b><br>θ · Δ, 개체 정리</td><td>
 <ul style="margin:0;padding-left:18px"><li>지금 그대로: θ = 0.3, Δ = 72시간. 개체 정규화 · 흔한 개체 제외 · IDF는 모두 Train 기사로 계산.</li><li>달라지는 것은 "같은 카테고리 기사끼리만 잇는다" 하나.</li></ul></td></tr>
