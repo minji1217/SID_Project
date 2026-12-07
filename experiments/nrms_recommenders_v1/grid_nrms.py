@@ -62,9 +62,10 @@ def main():
     ap.add_argument("--parallel", type=int, default=1, help="동시에 돌릴 실행 수 (GPU 하나에 2 정도)")
     ap.add_argument("--epochs", type=int, default=None, help="(테스트용) 기본 5")
     ap.add_argument("--model", choices=["nrms", "naml"], default="nrms")
+    ap.add_argument("--his-size", type=int, default=None, help="history 최근 몇 개 (기본 50 = yaml)")
     a = ap.parse_args()
     data, root = Path(a.data).expanduser(), Path(a.root).expanduser()
-    extra = (["--epochs", str(a.epochs)] if a.epochs else []) + ["--model", a.model]
+    extra = (["--epochs", str(a.epochs)] if a.epochs else []) + ["--model", a.model] + (["--his-size", str(a.his_size)] if a.his_size else [])
 
     grid = [(lr, do) for lr in a.lrs for do in a.dropouts]
     print(f"격자 {len(grid)}개 (seed {a.grid_seed}): " + ", ".join(name(lr, do, a.grid_seed) for lr, do in grid), flush=True)

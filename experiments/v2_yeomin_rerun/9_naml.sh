@@ -16,6 +16,8 @@
 #              50 이 아니면 결과 폴더 이름 끝에 _b<값> 이 붙는다 (기본 결과와 섞이지 않음).
 #   LR · DROPOUT  둘 다 주면 그리드 없이 이 설정 하나만 seed 42 · 123 · 2026 으로 돈다 (예: H 에서 고른 설정을 R 행에).
 #              결과 폴더 이름 끝에 _fix 가 붙는다 (전체 그리드 결과와 섞이지 않음).
+#   HIS_SIZE history 최근 몇 개 (기본 50). 50 이 아니면 결과 폴더 이름에 _hist<값> 이 붙는다 (변환 폴더는 50 과 같이 씀:
+#            변환에는 history 전체가 들어가고 공개 반복자가 최근 N개로 자른다). 예: 히스토리 5 = HIS_SIZE=5 LR=.. DROPOUT=..
 #   NRMS_PY  기본 ~/minji/nrms_env/bin/python     FT  기본 ~/minji/fasttext/cc.da.300.vec.gz
 #   PARALLEL 동시 실행 수 (기본 2)                 (테스트용) LIMIT=<행 수>, EPOCHS=<n>
 # 결과: $V2/naml/mind_<RUN>[_a][_sublast][_b<BODY_SIZE>]/ (변환), $V2/naml/<RUN>[_a][_sublast][_b<BODY_SIZE>]/grid/…, final/…, summary.csv, summary.json
@@ -26,6 +28,9 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 RUN="${RUN:-h}"; NRMS_PY="${NRMS_PY:-$HOME/minji/nrms_env/bin/python}"; FT="${FT:-$HOME/minji/fasttext/cc.da.300.vec.gz}"
 PARALLEL="${PARALLEL:-2}"
+HIS_SIZE="${HIS_SIZE:-50}"
+[[ "$HIS_SIZE" =~ ^[1-9][0-9]*$ ]] || die "HIS_SIZE 는 양의 정수"
+HS=""; [[ "$HIS_SIZE" != "50" ]] && HS="_hist$HIS_SIZE"
 BODY_SIZE="${BODY_SIZE:-50}"
 [[ "$BODY_SIZE" =~ ^[1-9][0-9]*$ ]] || die "BODY_SIZE 는 양의 정수"
 BS=""; [[ "$BODY_SIZE" != "50" ]] && BS="_b$BODY_SIZE"
@@ -51,7 +56,7 @@ case "$RUN" in
 esac
 T="$REPO_ROOT/experiments/nrms_recommenders_v1"
 DATA="$V2/naml/mind_${RUN}${TX}${SC}${BS}${LIMIT:+_limit$LIMIT}"
-ROOT="$V2/naml/${RUN}${TX}${SC}${BS}${LIMIT:+_limit$LIMIT}"
+ROOT="$V2/naml/${RUN}${TX}${SC}${BS}${LIMIT:+_limit$LIMIT}${HS}"
 if [[ -n "${LR:-}${DROPOUT:-}" ]]; then
     [[ -n "${LR:-}" && -n "${DROPOUT:-}" ]] || die "LR 과 DROPOUT 은 함께 준다"
     ROOT="${ROOT}_fix"; SETTING="lr $LR · dropout $DROPOUT 고정 (그리드 없음)"
@@ -74,7 +79,7 @@ else
     echo "-- 변환 결과 있음: $DATA"
 fi
 mkdir -p "$ROOT"
-provenance "$ROOT" "run         $RUN (NAML, Microsoft Recommenders @cc47866, TEXT=$TEXT: $TEXT_DESC, $SUBCAT_DESC, 본문 칸 $BODY_SIZE)" "data        $DATA" "train       $TRAIN" "validation  $VAL" "test        $TEST" "fasttext    $FT" "setting     $SETTING"
+provenance "$ROOT" "run         $RUN (NAML, Microsoft Recommenders @cc47866, TEXT=$TEXT: $TEXT_DESC, $SUBCAT_DESC, 본문 칸 $BODY_SIZE)" "data        $DATA" "train       $TRAIN" "validation  $VAL" "test        $TEST" "fasttext    $FT" "setting     $SETTING" "his_size    $HIS_SIZE"
 echo "-- $SETTING (seed 42) → 최종 seed 123 · 2026"
-"$NRMS_PY" "$T/grid_nrms.py" --model naml --data "$DATA" --root "$ROOT" --python "$NRMS_PY" --parallel "$PARALLEL" ${EPOCHS:+--epochs "$EPOCHS"} ${LR:+--lrs "$LR"} ${DROPOUT:+--dropouts "$DROPOUT"}
+"$NRMS_PY" "$T/grid_nrms.py" --model naml --data "$DATA" --root "$ROOT" --python "$NRMS_PY" --parallel "$PARALLEL" ${EPOCHS:+--epochs "$EPOCHS"} ${LR:+--lrs "$LR"} ${DROPOUT:+--dropouts "$DROPOUT"} --his-size "$HIS_SIZE"
 echo "== 완료: $ROOT/summary.csv"

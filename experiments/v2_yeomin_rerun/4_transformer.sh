@@ -5,6 +5,7 @@
 #   RUN   v1 (예전 UNI SID, 공유 폴더 1pos4neg = 비교 기준) | h | r
 #   SEED  42 / 123 / 2026
 #   (테스트용) TRAIN_PATH / VAL_PATH / TEST_PATH / SID_PATH 로 입력을 바꿀 수 있음. NUM_EPOCHS 로 epoch 수 변경
+#   MAX_HISTORY  history 최근 몇 개 (기본 50 = V1 gin). 50 이 아니면 결과 폴더 끝에 _hist<값> (예: 히스토리 5 = MAX_HISTORY=5)
 # 결과: $V2/transformer/<RUN>_seed<SEED>/ (transformer.gin, checkpoint_best.pt, test_candidate_scores.parquet, test_metrics.json, 로그)
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -25,7 +26,10 @@ case "$RUN" in
 esac
 TRAIN="$(realpath -m "${TRAIN_PATH:-$TRAIN}")"; VAL="$(realpath -m "${VAL_PATH:-$VAL}")"
 TEST="$(realpath -m "${TEST_PATH:-$TEST}")"; SID="$(realpath -m "${SID_PATH:-$SID}")"
-SUFFIX=""; [[ -n "${NUM_EPOCHS:-}" ]] && SUFFIX="_ep${NUM_EPOCHS}"
+MAX_HISTORY="${MAX_HISTORY:-50}"
+[[ "$MAX_HISTORY" =~ ^[1-9][0-9]*$ ]] || die "MAX_HISTORY 는 양의 정수"
+SUFFIX=""; [[ "$MAX_HISTORY" != "50" ]] && SUFFIX="_hist${MAX_HISTORY}"
+[[ -n "${NUM_EPOCHS:-}" ]] && SUFFIX="${SUFFIX}_ep${NUM_EPOCHS}"
 OUT="$V2/transformer/${RUN}_seed${SEED}${SUFFIX}"
 
 echo "== ⑤ Transformer: $RUN · seed $SEED → $OUT"
@@ -36,11 +40,12 @@ new_out_dir "$OUT"
 
 # 우리 V1 gin 에 경로·seed 만 바꿔 넣는다 (여민 코드는 ~ 를 펼치지 않으므로 전부 절대 경로)
 "$PYTHON" - "$REPO_ROOT/experiments/transformer_v1_config/transformer_ebnerd_v1.gin" "$OUT/transformer.gin" \
-    "$TRAIN" "$VAL" "$OUT" "$SEED" "${NUM_EPOCHS:-}" <<'EOF'
+    "$TRAIN" "$VAL" "$OUT" "$SEED" "${NUM_EPOCHS:-}" "$MAX_HISTORY" <<'EOF'
 import re, sys
-src, dst, train, val, save, seed, epochs = sys.argv[1:8]
+src, dst, train, val, save, seed, epochs, max_hist = sys.argv[1:9]
 t = open(src, encoding="utf-8").read()
-rep = {"train.train_path": f'"{train}"', "train.validation_path": f'"{val}"', "train.save_dir": f'"{save}"', "train.seed": seed}
+rep = {"train.train_path": f'"{train}"', "train.validation_path": f'"{val}"', "train.save_dir": f'"{save}"', "train.seed": seed,
+       "NewsSequenceDataset.max_history_length": max_hist}
 if epochs:
     rep["train.num_epochs"] = epochs
 for k, v in rep.items():
@@ -48,7 +53,7 @@ for k, v in rep.items():
     assert n == 1, k
 open(dst, "w", encoding="utf-8").write(t)
 EOF
-provenance "$OUT" "run         $RUN" "seed        $SEED" "train       $TRAIN" "validation  $VAL" "test        $TEST" \
+provenance "$OUT" "run         $RUN" "seed        $SEED" "max_history $MAX_HISTORY" "train       $TRAIN" "validation  $VAL" "test        $TEST" \
     "sid         $SID ($(sha256sum "$SID" | cut -c1-12))"
 
 STATUS=0

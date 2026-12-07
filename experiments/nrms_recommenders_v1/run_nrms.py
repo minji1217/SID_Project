@@ -67,6 +67,7 @@ def main():
     ap.add_argument("--head-dim", type=int, default=None)
     ap.add_argument("--batch-size", type=int, default=None)
     ap.add_argument("--epochs", type=int, default=None)
+    ap.add_argument("--his-size", type=int, default=None, help="history 최근 몇 개를 쓸지 (기본 = yaml 의 50). 공개 반복자가 history[-N:] 로 자른다")
     a = ap.parse_args()
     data, out = Path(a.data).expanduser(), Path(a.out).expanduser()
     if out.exists():
@@ -88,7 +89,7 @@ def main():
     if (a.model == "naml") != (view in ("naml", "naml_a")):
         sys.exit(f"--model {a.model} 와 데이터 view '{view}' 가 맞지 않습니다 (naml 은 --view naml_a 또는 naml 로 만든 데이터)")
     over = {k: v for k, v in {"learning_rate": a.lr, "dropout": a.dropout, "head_num": a.head_num, "head_dim": a.head_dim,
-                              "batch_size": a.batch_size, "epochs": a.epochs}.items() if v is not None}
+                              "batch_size": a.batch_size, "epochs": a.epochs, "his_size": a.his_size}.items() if v is not None}
     files = {"wordEmb_file": str(data / "embedding.npy"), "wordDict_file": str(data / "word_dict.pkl"),
              "userDict_file": str(data / "uid2index.pkl")}
     keys = ["title_size", "his_size", "npratio", "word_emb_dim", "dropout", "attention_hidden_dim"]
