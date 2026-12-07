@@ -39,7 +39,7 @@ ul{margin:6px 0 0;padding-left:20px}
 </style></head><body>
 <header><div class="wrap">
 <h1>v2 실험 결과 비교: Ours · NRMS · NAML</h1>
-<p class="sub">EB-NeRD · 히스토리 50 · test 기준 · seed 3개(42, 123, 2026) 평균 · 설정은 Validation Top-1로 고름</p>
+<p class="sub">EB-NeRD · 히스토리 50 · test 기준 · seed 3개(42, 123, 2026) 평균 · 설정은 Validation Top-1로 고름(Ours는 V1 때 고른 설정 그대로)</p>
 <div class="tiles">
 <div class="tile"><div class="v">29.31%</div><div class="l">가장 높은 Top-1<br>NAML H</div></div>
 <div class="tile"><div class="v">+1.27%p</div><div class="l">Ours H − NRMS 제목+부제목 H<br>Ours가 NRMS보다 높음</div></div>
@@ -73,14 +73,20 @@ ul{margin:6px 0 0;padding-left:20px}
 
 <section class="band"><div class="wrap">
 <h2>④ 전체 숫자</h2>
-<p class="sum">test 기준, seed 3개 평균. 굵은 줄 = H. lr · dropout은 그리드 lr {5e-5, 1e-4, 2e-4} × dropout {0.1, 0.2, 0.3}(seed 42)에서 Validation Top-1로 골랐다.</p>
+<p class="sum">test 기준, seed 3개 평균. 굵은 줄 = H. 설정을 정한 방법은 아래와 같다.</p>
+<div class="tbl" style="margin-bottom:14px"><table style="min-width:760px">
+<tr><th>모델</th><th>lr · dropout 정한 방법</th><th>그 밖의 설정 (고정)</th></tr>
+<tr><td><b>NAML</b></td><td><b>H:</b> lr {5e-5, 1e-4, 2e-4} × dropout {0.1, 0.2, 0.3} 9개를 seed 42로 돌려 Validation Top-1이 가장 높은 <b>2e-4 · 0.3</b>을 고르고, 그 설정으로 seed 123 · 2026을 돌렸다.<br><b>R:</b> 그리드 없이 H에서 고른 2e-4 · 0.3을 그대로 썼다.</td><td>Microsoft Recommenders 공개 코드의 MIND 예제 설정 그대로. 입력 칸: 제목 칸 = 제목 + 부제목(30단어), 본문 칸 = 본문(앞 50단어), 카테고리, 하위 카테고리(목록의 마지막 = 가장 좁은 분류). 모델: CNN 필터 400 · 창 3 · 카테고리 임베딩 100 · 단어 벡터 fastText 300. 학습: Adam · batch 32 · 5 epoch(Validation Top-1이 가장 높은 epoch 사용) · 정답 1 + 오답 4.</td></tr>
+<tr><td><b>NRMS</b></td><td><b>H:</b> NAML과 같은 9개 그리드. 제목 → <b>2e-4 · 0.2</b>, 제목+부제목 → <b>2e-4 · 0.1</b>.<br><b>R:</b> 그리드 없이 H에서 고른 설정을 그대로 썼다.</td><td>공개 코드 MIND 예제 설정 그대로. 제목 칸 = 제목(또는 제목 + 부제목, 30단어). attention head 20 × 20 · 단어 벡터 fastText 300. 학습은 NAML과 같다.</td></tr>
+<tr><td><b>Ours</b><br>(V1 · H · R)</td><td><b>V1 때</b> 6단계 · 84개 설정 탐색으로 골랐다(lr · dropout과 함께 층 수 · d_model · head · weight decay · SEP · 히스토리 길이도 이때 정함). 고른 값 = <b>5e-5 · 0</b>.<br><b>v2 H · R:</b> 다시 탐색하지 않고 V1에서 고른 값을 그대로 썼다. 결과 폴더의 설정 파일로 확인했다(12/7).</td><td>Transformer 2층 · d256 · head 8 · weight decay 0 · batch 128 · 최대 30 epoch(5 epoch 동안 Validation Top-1이 안 오르면 멈춤).</td></tr>
+</table></div>
 <div class="tbl"><table>
 <tr><th>모델</th><th>lr · dropout</th><th class="n">Top-1</th><th class="n">± 표준편차(%p)</th><th class="n">AUC</th><th class="n">MRR</th><th class="n">nDCG@5</th><th class="n">seed별 Top-1 (42 / 123 / 2026)</th><th class="n">test 행</th></tr>
 <tr style="font-weight:700"><td>NAML H</td><td>2e-4 · 0.3</td><td class="n">29.31%</td><td class="n">± 0.49</td><td class="n">0.6047</td><td class="n">0.5384</td><td class="n">0.6525</td><td class="n">29.00 / 29.88 / 29.06</td><td class="n">122,680</td></tr>
 <tr><td>NAML R</td><td>2e-4 · 0.3</td><td class="n">28.95%</td><td class="n">± 0.53</td><td class="n">0.6023</td><td class="n">0.5358</td><td class="n">0.6506</td><td class="n">28.44 / 29.50 / 28.92</td><td class="n">122,573</td></tr>
-<tr style="font-weight:700"><td>Ours (SID) H</td><td>—</td><td class="n">27.67%</td><td class="n">± 0.15</td><td class="n">0.5845</td><td class="n">0.5233</td><td class="n">0.6409</td><td class="n">27.51 / 27.81 / 27.70</td><td class="n">122,680</td></tr>
-<tr><td>Ours (SID) R</td><td>—</td><td class="n">27.51%</td><td class="n">± 0.30</td><td class="n">0.5850</td><td class="n">0.5227</td><td class="n">0.6405</td><td class="n">27.67 / 27.17 / 27.69</td><td class="n">122,573</td></tr>
-<tr><td>Ours (SID) V1</td><td>—</td><td class="n">26.57%</td><td class="n">± 0.35</td><td class="n">0.5769</td><td class="n">0.5152</td><td class="n">0.6347</td><td class="n">26.16 / 26.79 / 26.76</td><td class="n">122,668</td></tr>
+<tr style="font-weight:700"><td>Ours (SID) H</td><td>5e-5 · 0 (고정)</td><td class="n">27.67%</td><td class="n">± 0.15</td><td class="n">0.5845</td><td class="n">0.5233</td><td class="n">0.6409</td><td class="n">27.51 / 27.81 / 27.70</td><td class="n">122,680</td></tr>
+<tr><td>Ours (SID) R</td><td>5e-5 · 0 (고정)</td><td class="n">27.51%</td><td class="n">± 0.30</td><td class="n">0.5850</td><td class="n">0.5227</td><td class="n">0.6405</td><td class="n">27.67 / 27.17 / 27.69</td><td class="n">122,573</td></tr>
+<tr><td>Ours (SID) V1</td><td>5e-5 · 0 (고정)</td><td class="n">26.57%</td><td class="n">± 0.35</td><td class="n">0.5769</td><td class="n">0.5152</td><td class="n">0.6347</td><td class="n">26.16 / 26.79 / 26.76</td><td class="n">122,668</td></tr>
 <tr style="font-weight:700"><td>NRMS 제목+부제목 H</td><td>2e-4 · 0.1</td><td class="n">26.40%</td><td class="n">± 0.49</td><td class="n">0.5728</td><td class="n">0.5129</td><td class="n">0.6330</td><td class="n">26.26 / 26.00 / 26.95</td><td class="n">122,680</td></tr>
 <tr><td>NRMS 제목+부제목 R</td><td>2e-4 · 0.1</td><td class="n">26.22%</td><td class="n">± 0.41</td><td class="n">0.5718</td><td class="n">0.5118</td><td class="n">0.6321</td><td class="n">26.34 / 26.56 / 25.76</td><td class="n">122,573</td></tr>
 <tr style="font-weight:700"><td>NRMS 제목 H</td><td>2e-4 · 0.2</td><td class="n">25.06%</td><td class="n">± 0.21</td><td class="n">0.5611</td><td class="n">0.5024</td><td class="n">0.6249</td><td class="n">24.94 / 25.30 / 24.94</td><td class="n">122,680</td></tr>
@@ -92,6 +98,7 @@ ul{margin:6px 0 0;padding-left:20px}
 <li><b>NRMS · NAML의 H · R:</b> 같은 test 행 수(H 122,680 · R 122,573)로 평가했다. 모델 자체는 같다.</li>
 <li><b>NAML:</b> 제목 외에 카테고리와 하위 카테고리(목록의 마지막 = 가장 좁은 분류)를 따로 입력으로 쓴다. Ours와 NRMS보다 쓰는 정보가 많다.</li>
 <li><b>lr:</b> NRMS · NAML 모두 그리드의 가장 큰 값(2e-4)이 골라졌다. 더 큰 lr에서 더 좋아질 여지가 있다.</li>
+<li><b>Ours의 설정은 V1 SID로 탐색한 값이다.</b> v2 SID(H · R)에서 다시 탐색하지는 않았다. NRMS · NAML은 v2 행(H)으로 그리드를 돌렸다.</li>
 </ul></div>
 <div class="warn"><b>test 행 수가 조금씩 다르다.</b> H 122,680 · R 122,573 · V1 122,668. 차이는 0.1% 미만이라 비교에 큰 영향은 없지만, 같은 행으로 맞춘 비교가 아니라는 점은 남겨 둔다.</div>
 </div></section>
@@ -100,7 +107,7 @@ ul{margin:6px 0 0;padding-left:20px}
 <h2>⑤ 다음에 할 것</h2>
 <ul>
 <li><b>인기도 · 최신성 결합:</b> Ours 점수에 인기도와 기사 나이를 더해 NAML과의 차이가 줄어드는지 본다.</li>
-<li><b>히스토리 5 실험:</b> 기존 방식으로 Ours / NRMS / NAML을 다시 돌린다(교수님 문서의 [실험]).</li>
+<li><b>히스토리 5 실험 (12/7 시작, 진행 중):</b> 기존 방식으로 Ours / NRMS / NAML을 다시 돌린다. 교수님 결정대로 모든 모델이 위 표의 lr · dropout을 그대로 쓰고, 히스토리만 최근 5개로 줄인다.</li>
 <li><b>새 C2 방식:</b> 사건 클러스터링 기반 C2를 구현한 뒤 같은 표에 한 줄 추가한다.</li>
 </ul>
 </div></section>
