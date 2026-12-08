@@ -84,7 +84,7 @@ ol li,ul li{margin:4px 0}
 <div class="tbl"><table>
 <tr><th></th><th>기존 H</th><th>C2 고정 (지금)</th></tr>
 <tr><td>uniq에 넣는 z0</td><td>인코더 출력 h (e5를 그대로 줄인 것)</td><td>인코더(e5 − C2 중심) (잔차를 줄인 것)</td></tr>
-<tr><td>충돌 쌍의 cos</td><td>공통 성분 때문에 높다 → 벌점이 자주 생김</td><td>공통 성분이 빠져 낮을 수 있다 → 벌점 0이 많음 (추정, 아래 확인 방법)</td></tr>
+<tr><td>충돌 쌍의 cos</td><td>공통 성분 때문에 높다 → 벌점이 자주 생김</td><td>공통 성분이 빠져 낮다 → 충돌 쌍의 59.8%가 벌점 0 (5절에서 확인)</td></tr>
 <tr><td>밀렸을 때 바뀔 수 있는 번호</td><td>c2 또는 c3 (둘 다 학습)</td><td>c3만 (c2는 고정)</td></tr>
 <tr><td>Train 충돌률</td><td>약 8.5%</td><td>54% (변형 1) · 63% (변형 2)</td></tr>
 </table></div>
@@ -95,7 +95,7 @@ ol li,ul li{margin:4px 0}
 <div class="tbl"><table>
 <tr><th>문제</th><th>내용</th><th>근거</th></tr>
 <tr><td class="bad">① 방향 기준</td><td>cos가 0.5 밑이면 벌점 0. 같은 코드를 받아도 손실이 "충돌 없음"처럼 보인다.</td><td>손실 식 (기존 코드 그대로)</td></tr>
-<tr><td class="bad">② 잔차 z0</td><td>C2 중심을 뺀 z0는 같은 묶음끼리도 방향이 제각각이라 ①이 자주 일어난다.</td><td>구조 차이 (추정, 확인 필요)</td></tr>
+<tr><td class="bad">② 잔차 z0</td><td>C2 중심을 뺀 z0는 같은 묶음끼리도 방향이 제각각이라 ①이 자주 일어난다.</td><td>충돌 쌍 cos 중앙 0.457, 59.8%가 0.5 이하 (5절)</td></tr>
 <tr><td class="bad">③ 쌍이 적음</td><td>무작위 배치 256개에 충돌 쌍은 평균 약 5쌍. 손실이 작동할 기회가 적다.</td><td>충돌 쌍 8,942개 × (256개 쌍 수 ÷ 10,419개 쌍 수) ≈ 5.4</td></tr>
 <tr><td class="bad">④ 힘이 약하고 코드북은 못 움직임</td><td>가중치 0.05 (복원 1, 코드북 0.25보다 작음). 그리고 z0만 밀고 C3 코드 위치는 안 바꾼다.</td><td>설정 · 손실 식</td></tr>
 </table></div>
@@ -155,11 +155,39 @@ ol li,ul li{margin:4px 0}
 </div></section>
 
 <section class="band"><div class="wrap">
-<h2>5. 아직 확인 안 한 것과 확인 방법</h2>
+<h2>5. 확인 결과 (변형 1, 지금 SID에 쓰인 RQ-VAE)</h2>
+<p>학습된 RQ-VAE로 Train 10,419개의 z와 코드를 다시 계산해, 충돌 쌍(같은 c1 · c2 · c3) 8,942개를 직접 쟀다. Train 충돌률은 54.06%로 SID 생성 결과와 같다.</p>
+<figure><div class="figin"><svg viewBox="0 0 1040 266" role="img" aria-label="충돌 쌍 cos 분포와 기존 벌점 기준">
+<rect x="60" y="60" width="450.0" height="90" fill="#fdeee6"/>
+<text x="285.0" y="52" font-size="14" font-weight="700" fill="#c4561c" text-anchor="middle">cos ≤ 0.5 → 기존 식 벌점 0 (충돌 쌍의 59.8%)</text>
+<text x="735.0" y="52" font-size="14" font-weight="700" fill="#0b7a5f" text-anchor="middle">cos &gt; 0.5 → 벌점 생김 (40.2%)</text>
+<line x1="510.0" y1="40" x2="510.0" y2="170" stroke="#14181f" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="510.0" y="188" font-size="13" fill="#14181f" text-anchor="middle">기준 0.5</text>
+<line x1="107.69999999999999" y1="105" x2="756.6" y2="105" stroke="#1f3f99" stroke-width="2"/>
+<line x1="107.69999999999999" y1="93" x2="107.69999999999999" y2="117" stroke="#1f3f99" stroke-width="2"/><line x1="756.6" y1="93" x2="756.6" y2="117" stroke="#1f3f99" stroke-width="2"/>
+<rect x="352.5" y="85" width="232.19999999999993" height="40" rx="4" fill="#dfe7fa" stroke="#1f3f99" stroke-width="2"/>
+<line x1="471.3" y1="85" x2="471.3" y2="125" stroke="#1f3f99" stroke-width="3.5"/>
+<text x="471.3" y="78" font-size="13" font-weight="700" fill="#1f3f99" text-anchor="middle">중앙 0.457</text>
+<text x="107.69999999999999" y="138" font-size="12" fill="#5b6577" text-anchor="middle">5% 0.05</text>
+<text x="352.5" y="140" font-size="12" fill="#5b6577" text-anchor="middle">25% 0.33</text>
+<text x="602.6999999999999" y="140" font-size="12" fill="#5b6577" text-anchor="middle">75% 0.58</text>
+<text x="756.6" y="138" font-size="12" fill="#5b6577" text-anchor="middle">95% 0.77</text>
+<circle cx="60.9" cy="105" r="7" fill="#5b6577" stroke="#fff" stroke-width="2"/>
+<line x1="60" y1="210" x2="960" y2="210" stroke="#8a93a6"/>
+<line x1="60" y1="205" x2="60" y2="215" stroke="#8a93a6"/><text x="60" y="232" font-size="12" fill="#5b6577" text-anchor="middle">0</text><line x1="285.0" y1="205" x2="285.0" y2="215" stroke="#8a93a6"/><text x="285.0" y="232" font-size="12" fill="#5b6577" text-anchor="middle">0.25</text><line x1="510.0" y1="205" x2="510.0" y2="215" stroke="#8a93a6"/><text x="510.0" y="232" font-size="12" fill="#5b6577" text-anchor="middle">0.5</text><line x1="735.0" y1="205" x2="735.0" y2="215" stroke="#8a93a6"/><text x="735.0" y="232" font-size="12" fill="#5b6577" text-anchor="middle">0.75</text><line x1="960" y1="205" x2="960" y2="215" stroke="#8a93a6"/><text x="960" y="232" font-size="12" fill="#5b6577" text-anchor="middle">1</text>
+<text x="510" y="254" font-size="12" fill="#5b6577" text-anchor="middle">충돌 쌍 두 기사의 cos(z_a, z_b)</text>
+</svg></div>
+<figcaption><b>충돌 쌍 8,942개의 cos 분포</b> (상자 = 가운데 50%, 선 = 5%~95%). 회색 점은 비교용으로, 같은 c1 · c2인데 c3가 다른 쌍의 중앙값(0.001)이다. 충돌 쌍은 다른 쌍보다 방향이 비슷하지만, 절반 이상이 기준 0.5에 못 미쳐 기존 식으로는 벌점이 생기지 않는다.</figcaption></figure>
+<div class="tbl"><table>
+<tr><th>확인한 것</th><th>값</th><th>뜻</th></tr>
+<tr><td>충돌 쌍 중 cos ≤ 0.5</td><td><b>59.8%</b></td><td>잔차 z0라서 벌점이 잘 안 생긴다는 설명(②)이 맞다. <span class="ok">확인됨</span></td></tr>
+<tr><td>기존 uniq 손실 (모든 충돌 쌍 평균)</td><td>0.0575</td><td>가중치 0.05를 곱하면 약 0.003. 복원 손실(약 0.16)의 2% 정도라 나머지 40%도 미는 힘이 약하다. 게다가 실제 학습에서는 배치마다 약 5쌍만 본다(③ · ④).</td></tr>
+<tr><td>같은 c1 · c2, 다른 c3 쌍의 cos 중앙</td><td>0.001</td><td>충돌 쌍(중앙 0.457)은 다른 쌍보다 확실히 비슷하다. 같은 코드에 모인 데는 이유가 있지만, 그 정도 차이는 기존 기준 0.5로 걸러지지 않는다.</td></tr>
+<tr><td>|q3| 중앙 / |z − q3| 중앙</td><td>0.298 / 0.357</td><td>기사가 자기 코드에서 꽤 떨어져 있다. 그만큼 두 번째 코드와의 거리 차이가 작은 경우가 많을 수 있어, 코드 기준 벌점으로 옆 코드로 옮겨도 복원 손해가 크지 않을 가능성이 있다 (학습으로 확인 필요).</td></tr>
+</table></div>
+<h2>6. 남은 확인</h2>
 <ul>
-<li><b>②(잔차 z0라서 cos가 낮다)는 추정이다.</b> 학습된 모델로 Train 충돌 쌍의 cos를 직접 재면 확인된다. 대부분 0.5 아래라면 이 설명이 맞다.</li>
-<li>기존 H의 충돌 쌍 cos도 같이 재서 비교하면 더 확실하다.</li>
-<li>uniq 손실 값 자체는 학습 기록(metrics_validation.csv의 uniq 열)에서 바로 볼 수 있다.</li>
+<li>기존 H의 충돌 쌍 cos는 아직 재지 않았다. 재면 "H에서는 공통 성분 때문에 cos가 높았다"는 설명까지 확인된다.</li>
 <li><b>새 uniq의 효과는 RQ-VAE만으로 먼저 판단한다.</b> 변형 하나로 RQ-VAE를 다시 학습해 Train 충돌률(지금 54%)이 얼마나 내려가는지, 복원 손실이 얼마나 나빠지는지를 본다. 충돌이 크게 줄 때만 Transformer까지 돌린다.</li>
 </ul>
 <p class="note">그림 1 · 3은 2차원 설명용 예시(숫자는 그림 속 점으로 계산)이고, 충돌률 · 충돌 쌍 수 · 설정 값은 실제 결과와 실험 설정이다.</p>
