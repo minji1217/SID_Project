@@ -197,6 +197,8 @@ def main() -> int:
     ap.add_argument("--k-min", type=int, default=1)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--n-init", type=int, default=10)
+    ap.add_argument("--threshold", type=float, default=None,
+                    help="(선택) 사건 묶기 유사도 기준. 없으면 entity_idf_meta.json 값(0.3). 규칙 확인은 항상 meta 값으로 한다")
     ap.add_argument("--category-mapping", type=Path, default=None,
                     help="(선택) model_inputs/category_mapping.parquet. 요약에 카테고리 이름을 붙임")
     args = ap.parse_args()
@@ -224,7 +226,10 @@ def main() -> int:
     input_hashes["train/behaviors.parquet"] = sha256(beh_path)
 
     meta = json.loads((inp / "entity_idf_meta.json").read_text(encoding="utf-8"))
-    threshold = float(meta["entity_similarity_threshold"])
+    rule_threshold = float(meta["entity_similarity_threshold"])   # 기존 전처리 기준 (규칙 확인용)
+    threshold = rule_threshold if args.threshold is None else float(args.threshold)
+    if threshold != rule_threshold:
+        log(f"사건 기준 {threshold} (기존 전처리 {rule_threshold} 대신). 규칙 확인은 {rule_threshold} 로 한다")
     window = timedelta(hours=int(meta["time_window_hours"]))
     unseen = float(meta["unseen_entity_idf"])
     idf_df = pl.read_parquet(inp / "entity_idf.parquet")
@@ -270,7 +275,7 @@ def main() -> int:
         })
     # 0. 규칙 확인: 카테고리 제한 없이 돌리면 기존 Train 사건(article_master.event_id)과 같아야 한다
     all_arts = [a for c in by_cat for a in by_cat[c]]
-    cross, _ = build_category_events(all_arts, idf, unseen, threshold, window)
+    cross, _ = build_category_events(all_arts, idf, unseen, rule_threshold, window)
     old_ev = am["old_event_id"].to_list()
     same = len(cross) == len(set(old_ev)) and all(len({old_ev[a["idx"]] for a in m}) == 1 for m in cross)
     log(f"규칙 확인: 카테고리 제한 없이 {len(cross):,} 사건, 기존 Train 사건 {len(set(old_ev)):,} → "
@@ -310,7 +315,7 @@ def main() -> int:
         "mean_event_articles": float(sizes.mean()),
         "categories": len(by_cat), **stats,
         "cross_category_events_reproduced": len(cross),
-        "rule": {"threshold": threshold, "time_window_hours": int(meta["time_window_hours"]),
+        "rule": {"threshold": threshold, "preprocess_threshold": rule_threshold, "time_window_hours": int(meta["time_window_hours"]),
                  "high_df_entities_removed": len(high_df), "same_category_only": True},
         "seconds": round(time.time() - t0, 1),
     }

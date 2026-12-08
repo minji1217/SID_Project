@@ -138,6 +138,13 @@ def main() -> int:
     # ---- Train 기준 값
     meta = json.loads((inp / "entity_idf_meta.json").read_text(encoding="utf-8"))
     threshold = float(meta["entity_similarity_threshold"])
+    # Train 사건을 만든 기준(build_c2 --threshold)과 같게 한다. 기본은 meta 값과 같음
+    ev_sum = root / "shared/events_summary.json"
+    if ev_sum.exists():
+        th_build = float(json.loads(ev_sum.read_text(encoding="utf-8"))["rule"]["threshold"])
+        if th_build != threshold:
+            log(f"사건 기준 {th_build} (Train 사건과 같게, 전처리 {threshold} 대신)")
+            threshold = th_build
     window = timedelta(hours=int(meta["time_window_hours"]))
     unseen = float(meta["unseen_entity_idf"])
     idf_df = pl.read_parquet(inp / "entity_idf.parquet")
