@@ -1,7 +1,7 @@
 """C2 고정 튜닝 실험의 고르기 · 요약. Test 결과는 마지막 summary 에서만 읽는다.
 
     python choose_tune.py c2      --tune-root T --old-root O   # A: C2 설정 9개 (seed 42) 표 + 고르기
-    python choose_tune.py grid    --tune-root T                # B: Transformer lr · dropout 10개 (seed 42) 표 + 고르기
+    python choose_tune.py grid    --tune-root T                # B: Transformer lr · dropout 12개 (seed 42) 표 + 고르기
     python choose_tune.py summary --tune-root T                # 최종 test seed 3개 요약
 
 고르는 규칙 (미리 정함)
@@ -21,8 +21,7 @@ OLD = ["a0p5_g0p5", "a0p5_g1", "a1_g0p5", "a1_g1"]
 NEW = [("k128", "a0_g1"), ("k128", "a0p25_g1"), ("k256", "a0p5_g1"),
        ("k128g1p5", "a0p5_g1p5"), ("k128g1p5", "a0p25_g1p5")]
 LRS = ["5e-5", "1e-4", "2e-4"]
-DOS = ["0.1", "0.2", "0.3"]
-BASE_CFG = ("5e-5", "0.0")
+DOS = ["0.0", "0.1", "0.2", "0.3"]   # 0.0 = 지금 설정의 dropout (lr 5e-5 · 0.0 이 지금 설정)
 GAP = 0.005  # 0.5%p
 
 
@@ -42,7 +41,7 @@ def val(root, variant, seed, extra=None):
 
 
 def grid_cfgs():
-    return [(lr, do) for lr in LRS for do in DOS] + [BASE_CFG]
+    return [(lr, do) for lr in LRS for do in DOS]
 
 
 def grid_dir(tune: Path, tag, lr, do, seed):
