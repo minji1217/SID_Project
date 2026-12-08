@@ -1,6 +1,6 @@
 """C2 고정 튜닝 실험의 고르기 · 요약. Test 결과는 마지막 summary 에서만 읽는다.
 
-    python choose_tune.py c2      --tune-root T --old-root O   # A: C2 설정 7개 (seed 42) 표 + 고르기
+    python choose_tune.py c2      --tune-root T --old-root O   # A: C2 설정 9개 (seed 42) 표 + 고르기
     python choose_tune.py grid    --tune-root T                # B: Transformer lr · dropout 10개 (seed 42) 표 + 고르기
     python choose_tune.py summary --tune-root T                # 최종 test seed 3개 요약
 
@@ -18,7 +18,8 @@ import sys
 from pathlib import Path
 
 OLD = ["a0p5_g0p5", "a0p5_g1", "a1_g0p5", "a1_g1"]
-NEW = [("k128", "a0_g1"), ("k128", "a0p25_g1"), ("k256", "a0p5_g1")]
+NEW = [("k128", "a0_g1"), ("k128", "a0p25_g1"), ("k256", "a0p5_g1"),
+       ("k128g1p5", "a0p5_g1p5"), ("k128g1p5", "a0p25_g1p5")]
 LRS = ["5e-5", "1e-4", "2e-4"]
 DOS = ["0.1", "0.2", "0.3"]
 BASE_CFG = ("5e-5", "0.0")
@@ -57,7 +58,7 @@ def cmd_c2(a):
         v = {s: val(c["root"], c["variant"], s, extra) for s in (42, 123, 2026)}
         rows.append({**c, "val": v})
         f = lambda x: f"{x:.4%}" if x is not None else "-"
-        print(f"  {c['tag']:<16} seed42 {f(v[42]):>9} · seed123 {f(v[123]):>9} · seed2026 {f(v[2026]):>9}")
+        print(f"  {c['tag']:<20} seed42 {f(v[42]):>9} · seed123 {f(v[123]):>9} · seed2026 {f(v[2026]):>9}")
     if out.exists():
         print(f"이미 골랐습니다: {out}\n{out.read_text()}")
         return 0
