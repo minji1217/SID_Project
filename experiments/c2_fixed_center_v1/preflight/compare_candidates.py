@@ -10,6 +10,7 @@ SID 를 보고 후보를 고르므로 SID 가 바뀌면 후보 집합도 일부 
   b. 모든 행: 후보 5개, 정답 1개, 한 행 안 후보 5개의 (c1, c2, c3) 가 모두 다름 (C123 동점 0)
   c. 후보 순서를 섞었음: 정답 첫 자리 비율 < 0.5 (기대 약 0.2)
   d. 겹치는 (impression, 정답) 행은 사용자 · 노출 시각 · history 기사 목록이 기존과 같음 (SID 와 무관한 부분은 그대로)
+     (history 는 메모리를 줄이려고 기사 목록 전체의 해시로 비교한다)
   e. 후보 기사의 SID 가 이번 SID 파일과 같음 (다른 SID 섞이지 않음)
   f. Validation 앞 절반 · Test: impression 이 겹치지 않고, 앞 절반의 마지막 시각 ≤ Test 의 첫 시각
   g. Train 파일 impression 과 Validation · Test impression 이 겹치지 않음
@@ -18,6 +19,7 @@ SID 를 보고 후보를 고르므로 SID 가 바뀌면 후보 집합도 일부 
   Validation 앞 절반 / Test 쪽이 기존과 같은 impression 비율
 """
 import argparse
+import gc
 import json
 import sys
 from pathlib import Path
@@ -33,11 +35,16 @@ COLS = ["impression_id", "user_id", "impression_time", "history_article_ids", "c
         "candidate_c1", "candidate_c2", "candidate_c3", "candidate_labels"]
 
 
+def _tup(v):
+    return tuple(-1 if x is None else int(x) for x in v) if v is not None else ()
+
+
 def load(e: Path, name: str) -> pd.DataFrame:
     d = pd.read_parquet(e / FILES[name], columns=COLS)
-    for c in ["history_article_ids", "candidate_article_ids", "candidate_c1", "candidate_c2", "candidate_c3",
-              "candidate_labels"]:
-        d[c] = d[c].map(lambda v: tuple(-1 if x is None else int(x) for x in v) if v is not None else ())
+    # history 는 행마다 최대 50개라 메모리를 많이 쓴다 → 목록 대신 목록 전체의 해시(정수 하나)만 남겨 비교한다
+    d["history_article_ids"] = d["history_article_ids"].map(lambda v: hash(_tup(v)))
+    for c in ["candidate_article_ids", "candidate_c1", "candidate_c2", "candidate_c3", "candidate_labels"]:
+        d[c] = d[c].map(_tup)
     d["pos"] = [a[l.index(1)] if 1 in l else -1 for a, l in zip(d.candidate_article_ids, d.candidate_labels)]
     d["negs"] = [frozenset(x for x, y in zip(a, l) if y == 0) for a, l in zip(d.candidate_article_ids, d.candidate_labels)]
     return d
@@ -75,10 +82,9 @@ def main():
     sid = pd.read_parquet(sid_p, columns=["article_id", "c1", "c2", "c3"])
     lut = {int(r.article_id): (int(r.c1), int(r.c2), int(r.c3)) for r in sid.itertuples()}
 
-    D = {}
+    D = {}   # split 마다 f · g 확인에 필요한 impression id · 시각만 남긴다 (전체 표를 다 들고 있으면 메모리 부족)
     for name in FILES:
         dn, do = load(new, name), load(old, name)
-        D[name] = (dn, do)
         print(f"\n[{name}] 행 {len(dn):,} (기존 {len(do):,}) · impression {dn.impression_id.nunique():,} (기존 {do.impression_id.nunique():,})")
         # b
         n5 = (dn.candidate_labels.map(len) == 5).all() and (dn.candidate_labels.map(sum) == 1).all()
@@ -104,6 +110,10 @@ def main():
                        | (m.history_article_ids != m.history_article_ids_o)).sum())
             chk(dif == 0, f"겹치는 행 중 사용자 · 시각 · history 가 다른 행 {dif}")
             print(f"   보고  겹치는 행 중 부정 4개가 기존과 같은 비율 {(m.negs == m.negs_o).mean():.1%}")
+        keep = ["impression_id", "impression_time"]
+        D[name] = (dn[keep].copy(), do[keep].copy())
+        del dn, do, m
+        gc.collect()
 
     # f
     vn, tn = D["val_half"][0], D["test"][0]
