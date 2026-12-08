@@ -75,13 +75,15 @@ vc = pd.read_parquet(f"{c}/new_article_c2.parquet")
 cen = np.load(f"{c}/c2_centers.npy")
 ck = pd.read_parquet(f"{c}/category_k.parquet")
 print(f"   train 기사 {len(tr):,} · validation-only {len(va):,} · 임베딩 {emb.shape} · C2 중심 {cen.shape}")
-assert cen.shape == (128, emb.shape[1]) and np.isfinite(cen).all()
+K = int(ck.k_c.sum())   # C2 개수 (기본 128, 튜닝 실험에서 256)
+assert K == int(json.load(open(f"{c}/summary.json", encoding="utf-8"))["k_total"]), "category_k 합과 summary k_total 이 다름"
+assert cen.shape == (K, emb.shape[1]) and np.isfinite(cen).all()
 assert set(tc.article_id) == set(tr.article_id) and len(tc) == len(tr), "Train C2 가 article_master 와 다름"
 assert set(vc.article_id) == set(va.article_id) and len(vc) == len(va), "새 기사 C2 가 validation_article_master 와 다름"
-assert tc.c2.between(0, 127).all() and vc.c2.between(0, 127).all()
-assert int(ck.k_c.sum()) == 128
+assert tc.c2.between(0, K - 1).all() and vc.c2.between(0, K - 1).all()
+print(f"   C2 개수 {K}")
 assert not set(tr.article_id) & set(va.article_id)
-own = np.empty(128, dtype=int)
+own = np.empty(K, dtype=int)
 for r in ck.itertuples():
     own[r.c2_start:r.c2_end + 1] = r.model_category_id
 assert (own[tc.c2.to_numpy()] == tc.model_category_id.to_numpy()).all(), "Train C2 번호대 위반"

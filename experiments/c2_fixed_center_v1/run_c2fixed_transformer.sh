@@ -16,6 +16,10 @@
 #   RQ_SEED  SID 를 만든 RQ-VAE seed, 기본 42.   EXP  후보 실험 폴더 이름, 기본 c2fixed_<변형>_s<RQ_SEED>
 #   C2_ROOT 기본 <repo>/data/output/c2_fixed_v1,  PRE_DIR · YM_DIR · PYTHON 은 common.sh 와 같음
 #   (스모크) NUM_EPOCHS 로 epoch 수 변경 → 폴더 끝에 _ep<값>
+#   (튜닝 실험 전용, 주지 않으면 기존과 똑같이 동작)
+#   LR · DROPOUT  train.learning_rate · NewsEncoderDecoderTransformer.dropout_rate 를 이 값으로 (기본: V1 gin 값 5e-5 · 0.0)
+#   OUT_DIR       결과 폴더 (기본 <C2_ROOT>/transformer/<변형>_seed<SEED>)
+#   CHOICE_FILE · CHOICE_KEY  test 허용 조건: CHOICE_FILE 첫 줄 == CHOICE_KEY (기본 final_choice.txt 와 변형 이름)
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$HERE/../v2_yeomin_rerun/common.sh"
@@ -31,7 +35,7 @@ VAL="$E/split/validation_sequences_1pos4neg_half.parquet"
 TEST="$E/split/test_sequences_1pos4neg.parquet"
 SID="$E/post_rqvae/article_semantic_ids.parquet"
 SUFFIX=""; [[ -n "${NUM_EPOCHS:-}" ]] && SUFFIX="_ep${NUM_EPOCHS}"
-OUT="$C2_ROOT/transformer/${C2_VARIANT}_seed${SEED}${SUFFIX}"
+OUT="$(realpath -m "${OUT_DIR:-$C2_ROOT/transformer/${C2_VARIANT}_seed${SEED}${SUFFIX}}")"
 
 echo "== 4-2 Transformer ($PHASE): $C2_VARIANT · seed $SEED · 후보 $E → $OUT"
 check_yeomin_code
@@ -44,19 +48,23 @@ if [[ "$PHASE" == "select" ]]; then
     new_out_dir "$OUT"
     # V1 gin 에 경로 · seed 만 바꿔 넣는다 (4_transformer.sh 와 같은 방법)
     "$PYTHON" - "$REPO_ROOT/experiments/transformer_v1_config/transformer_ebnerd_v1.gin" "$OUT/transformer.gin" \
-        "$TRAIN" "$VAL" "$OUT" "$SEED" "${NUM_EPOCHS:-}" <<'EOF'
+        "$TRAIN" "$VAL" "$OUT" "$SEED" "${NUM_EPOCHS:-}" "${LR:-}" "${DROPOUT:-}" <<'EOF'
 import re, sys
-src, dst, train, val, save, seed, epochs = sys.argv[1:8]
+src, dst, train, val, save, seed, epochs, lr, dropout = sys.argv[1:10]
 t = open(src, encoding="utf-8").read()
 rep = {"train.train_path": f'"{train}"', "train.validation_path": f'"{val}"', "train.save_dir": f'"{save}"', "train.seed": seed}
 if epochs:
     rep["train.num_epochs"] = epochs
+if lr:
+    rep["train.learning_rate"] = repr(float(lr))
+if dropout:
+    rep["NewsEncoderDecoderTransformer.dropout_rate"] = repr(float(dropout))
 for k, v in rep.items():
     t, n = re.subn(rf"^{re.escape(k)}\s*=.*$", f"{k} = {v}", t, flags=re.M)
     assert n == 1, k
 open(dst, "w", encoding="utf-8").write(t)
 EOF
-    provenance "$OUT" "c2_variant  $C2_VARIANT" "phase       select" "seed        $SEED" "train       $TRAIN" "validation  $VAL" \
+    provenance "$OUT" "c2_variant  $C2_VARIANT" "phase       select" "seed        $SEED" "lr          ${LR:-V1 gin}" "dropout     ${DROPOUT:-V1 gin}" "train       $TRAIN" "validation  $VAL" \
         "sid         $SID ($(sha256sum "$SID" | cut -c1-12))"
     STATUS=0
     cd "$YM/Transformer"
@@ -77,9 +85,10 @@ EOF
     finish_provenance "$OUT" 0
     echo "== 완료 (Test 는 하지 않음): $OUT"
 elif [[ "$PHASE" == "test" ]]; then
-    CHOICE="$C2_ROOT/transformer/final_choice.txt"
-    [[ -f "$CHOICE" ]] || die "final_choice.txt 가 없습니다 (choose_variant.py --write 로 최종 변형을 먼저 정함)"
-    [[ "$(head -1 "$CHOICE" | tr -d '[:space:]')" == "$C2_VARIANT" ]] || die "최종 변형은 $(head -1 "$CHOICE") 입니다. 다른 변형은 Test 하지 않습니다"
+    CHOICE="${CHOICE_FILE:-$C2_ROOT/transformer/final_choice.txt}"
+    KEY="${CHOICE_KEY:-$C2_VARIANT}"
+    [[ -f "$CHOICE" ]] || die "$CHOICE 가 없습니다 (최종 선택을 먼저 정함)"
+    [[ "$(head -1 "$CHOICE" | tr -d '[:space:]')" == "$(echo "$KEY" | tr -d '[:space:]')" ]] || die "최종 선택은 $(head -1 "$CHOICE") 입니다. 다른 설정($KEY)은 Test 하지 않습니다"
     [[ -f "$OUT/checkpoint_best.pt" && -f "$OUT/val_summary.json" ]] || die "$OUT 에 select 결과가 없습니다"
     [[ -e "$OUT/test_metrics.json" || -e "$OUT/test_candidate_scores.parquet" ]] && die "이미 Test 했습니다: $OUT (덮어쓰지 않음)"
     check_gpu

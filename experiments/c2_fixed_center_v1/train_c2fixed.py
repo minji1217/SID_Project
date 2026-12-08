@@ -45,6 +45,11 @@ def main():
             raise SystemExit(f"없음: {c2_dir / f} (1단계 build_c2.py · 1b assign_new_articles.py 먼저)")
     gin.parse_config_file(a.gin)
     save_dir = Path(gin.query_parameter("train.save_dir_root"))
+    k_gin = int(gin.query_parameter("train.vae_c2_codebook_size"))
+    if centers.shape[0] != k_gin:
+        # C2 개수를 바꾼 튜닝 실험(예: 256)에서만: gin 파일(= A 와 비교하는 설정)은 그대로 두고 C2 개수만 중심 개수에 맞춘다.
+        gin.bind_parameter("train.vae_c2_codebook_size", int(centers.shape[0]))
+        print(f"[C2FIXED] C2 개수 {k_gin} → {centers.shape[0]} (C2 중심 개수에 맞춤)", flush=True)
     C.C2_CONFIG.update({
         "centers": centers,
         "train_c2": str(c2_dir / "article_c2.parquet"),
