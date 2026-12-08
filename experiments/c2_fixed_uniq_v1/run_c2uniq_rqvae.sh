@@ -3,11 +3,12 @@
 # c2_fixed_center_v1/run_c2fixed_rqvae.sh 와 같은 순서 · 같은 검사 · 같은 gin 이고, 아래만 다르다 (기존 파일은 고치지 않음).
 #
 #   cd ~/minji/SID_Project
-#   C2_VARIANT=a0p5_g1 UNIQ_MODE=code UNIQ_LAMBDA=0.05 UNIQ_MARGIN=0.1 \
+#   C2_VARIANT=a0p5_g1 UNIQ_MODE=free UNIQ_LAMBDA=0.05 UNIQ_MARGIN=0.1 UNIQ_START=1 UNIQ_RAMP=20 \
 #     bash experiments/c2_fixed_uniq_v1/run_c2uniq_rqvae.sh > ~/minji/c2uniq_rq.log 2>&1
 #
 # 환경변수 (그 밖의 것은 run_c2fixed_rqvae.sh 와 같음)
-#   UNIQ_MODE    code (코드 기준 + 충돌표, 기본) | code_batch (배치 안에서만) | cos (기존 식)
+#   UNIQ_MODE    free (빈 칸으로 보내기, 기본) | code (두 번째 코드로, 몰림 생김) | code_batch | cos (기존 식)
+#   UNIQ_START   free: 켜는 에폭 (기본 1) · UNIQ_RAMP: 0 → 1 로 늘리는 에폭 수 (기본 20). 늦게 켜면 best_rec checkpoint 가 켜기 전 에폭일 수 있음
 #   UNIQ_LAMBDA  uniq 가중치, 기본 0.05 (gin 과 같은 값)
 #   UNIQ_MARGIN  code: m (기본 0.1) / cos: 코사인 기준 (기본 0.5)
 #   UNIQ_CB_GRAD 1 이면 code 모드에서 코드북에도 기울기 (기본 0: Encoder 만)
@@ -27,11 +28,14 @@ UNI_REF="${UNI_REF:-127ae7e}"
 UNI_DIR="$(realpath -m "${UNI_DIR:-$HOME/minji/rqvae_uni_code_$UNI_REF}")"
 PYTHON="${PYTHON:-python}"
 SUFFIX=""; [[ "${SMOKE:-0}" == "1" ]] && SUFFIX="_smoke"
-UNIQ_MODE="${UNIQ_MODE:-code}"
+UNIQ_MODE="${UNIQ_MODE:-free}"
+UNIQ_START="${UNIQ_START:-1}"
+UNIQ_RAMP="${UNIQ_RAMP:-20}"
 UNIQ_LAMBDA="${UNIQ_LAMBDA:-0.05}"
 if [[ "$UNIQ_MODE" != "cos" ]]; then UNIQ_MARGIN="${UNIQ_MARGIN:-0.1}"; else UNIQ_MARGIN="${UNIQ_MARGIN:-0.5}"; fi
 GPB="${GROUPS_PER_BATCH:-0}"
 TAG="${UNIQ_MODE}_l${UNIQ_LAMBDA}_m${UNIQ_MARGIN}_g${GPB}"
+[[ "$UNIQ_MODE" == "free" ]] && TAG="${TAG}_st${UNIQ_START}r${UNIQ_RAMP}"
 [[ "${UNIQ_CB_GRAD:-0}" == "1" ]] && TAG="${TAG}_cbgrad"
 OUT="$(realpath -m "${OUT_DIR:-$REPO_ROOT/data/output/rqvae/c2uniq_${C2_VARIANT}_${TAG}_s${SEED}${SUFFIX}}")"
 export PYTHONUNBUFFERED=1
@@ -128,7 +132,7 @@ fi
     echo "c2_dir          $C2_DIR"
     echo "seed            $SEED"
     echo "model           C2 고정: z = Encoder(e5 - C2 중심[c2]), Q3 만 학습, x_hat = 중심 + Decoder(q3)"
-    echo "uniq            mode $UNIQ_MODE · lambda $UNIQ_LAMBDA · margin $UNIQ_MARGIN · cb_grad ${UNIQ_CB_GRAD:-0} · groups $GPB (탐색 실험)"
+    echo "uniq            mode $UNIQ_MODE · lambda $UNIQ_LAMBDA · margin $UNIQ_MARGIN · cb_grad ${UNIQ_CB_GRAD:-0} · groups $GPB · start $UNIQ_START · ramp $UNIQ_RAMP (탐색 실험)"
     date -u +"started_utc     %Y-%m-%dT%H:%M:%SZ"
 } > "$OUT/provenance.txt"
 (cd "$INPUT" && sha256sum article_master.parquet validation_article_master.parquet article_embeddings.npy event_master.parquet) > "$OUT/inputs.sha256"
@@ -147,7 +151,7 @@ echo "== 4. 학습 (로그: $OUT/train.log · 진행 중 표: python $UNI_TOOLS/
 cd "$UNI_DIR/RQVAE"
 STATUS=0
 "$PYTHON" "$OUT/train_c2uniq.py" "$OUT/rqvae_c2fixed.gin" --c2-dir "$C2_DIR" --code-dir "$OUT" --uniq-dir "$OUT" \
-    --uniq-mode "$UNIQ_MODE" --uniq-lambda "$UNIQ_LAMBDA" --uniq-margin "$UNIQ_MARGIN" --groups-per-batch "$GPB" $([[ "${UNIQ_CB_GRAD:-0}" == "1" ]] && echo --uniq-cb-grad) > "$OUT/train.log" 2>&1 || STATUS=$?
+    --uniq-mode "$UNIQ_MODE" --uniq-lambda "$UNIQ_LAMBDA" --uniq-margin "$UNIQ_MARGIN" --groups-per-batch "$GPB" --uniq-start-epoch "$UNIQ_START" --uniq-ramp-epochs "$UNIQ_RAMP" $([[ "${UNIQ_CB_GRAD:-0}" == "1" ]] && echo --uniq-cb-grad) > "$OUT/train.log" 2>&1 || STATUS=$?
 grep -q "^\[C2FIXED\] Q3 K-means 입력" "$OUT/train.log" || { echo "Q3 초기화 로그가 없습니다"; [[ $STATUS -ne 0 ]] || STATUS=1; }
 date -u +"finished_utc    %Y-%m-%dT%H:%M:%SZ (exit $STATUS)" >> "$OUT/provenance.txt"
 

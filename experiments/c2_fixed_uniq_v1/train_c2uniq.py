@@ -26,8 +26,10 @@ def main():
     ap.add_argument("--c2-dir", required=True, help="c2_fixed_v1/<변형> 폴더 (1단계 · 1b 결과)")
     ap.add_argument("--code-dir", required=True, help="c2fixed_rqvae.py 가 있는 폴더")
     ap.add_argument("--uniq-dir", required=True, help="c2uniq_rqvae.py 가 있는 폴더")
-    ap.add_argument("--uniq-mode", choices=["cos", "code", "code_batch"], default="code",
-                    help="code = 코드 기준 + 충돌표 (기본) · code_batch = 배치 안에서만 · cos = 기존")
+    ap.add_argument("--uniq-mode", choices=["cos", "code", "code_batch", "free"], default="free",
+                    help="free = 빈 칸으로 보내기 (기본) · code = 두 번째 코드로 (몰림 생김) · code_batch = 배치 안에서만 · cos = 기존")
+    ap.add_argument("--uniq-start-epoch", type=int, default=1, help="free: 이 에폭부터 켠다")
+    ap.add_argument("--uniq-ramp-epochs", type=int, default=20, help="free: 이 에폭 수 동안 0 → 1")
     ap.add_argument("--uniq-lambda", type=float, default=None, help="기본: gin 값 (0.05)")
     ap.add_argument("--uniq-margin", type=float, default=None, help="cos: 코사인 기준(기본 gin 0.5) / code: m (기본 0.1)")
     ap.add_argument("--uniq-cb-grad", action="store_true", help="code 모드에서 코드북에도 기울기")
@@ -67,13 +69,14 @@ def main():
 
     U.UNIQ_CONFIG.update({"mode": a.uniq_mode, "lambda_uniq": a.uniq_lambda, "margin": a.uniq_margin,
                           "cb_grad": a.uniq_cb_grad, "groups_per_batch": a.groups_per_batch,
-                          "seed": int(gin.query_parameter("train.seed"))})
+                          "seed": int(gin.query_parameter("train.seed")),
+                          "start_epoch": a.uniq_start_epoch, "ramp_epochs": a.uniq_ramp_epochs})
     T.RqVae = U.C2UniqRqVae
     T.DataLoader = U.make_dataloader_factory(T.DataLoader)
     print(f"[C2UNIQ] uniq {a.uniq_mode} · lambda {a.uniq_lambda if a.uniq_lambda is not None else 'gin'} · "
           f"margin {a.uniq_margin if a.uniq_margin is not None else '기본'} · cb_grad {a.uniq_cb_grad} · "
-          f"묶음 배치 {a.groups_per_batch}", flush=True)
-    T.NewsArticleDataset = U.C2UniqArticleDataset if a.uniq_mode == "code" else C.C2FixedArticleDataset
+          f"묶음 배치 {a.groups_per_batch}" + (f" · 시작 에폭 {a.uniq_start_epoch} · 늘리는 에폭 {a.uniq_ramp_epochs}" if a.uniq_mode == "free" else ""), flush=True)
+    T.NewsArticleDataset = U.C2UniqArticleDataset if a.uniq_mode in ("code", "free") else C.C2FixedArticleDataset
     T.initialize_c2_codebook = init_wrapper
     print(f"[C2FIXED] C2 고정 RQ-VAE · C2 {c2_dir.name} · 중심 {centers.shape} sha256 {C.array_sha256(centers.astype(np.float32))[:12]}",
           flush=True)

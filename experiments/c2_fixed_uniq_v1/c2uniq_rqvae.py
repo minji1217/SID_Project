@@ -17,6 +17,15 @@
                     기본은 코드북에 기울기를 주지 않는다 (cb_grad=False: Encoder 만 움직임, 기존 uniq 와 같은 대상).
                     충돌표가 없는 곳(Validation)에서는 아래 code_batch 식으로 값만 기록한다.
    - "code_batch" : 같은 벌점식을 배치 안 충돌 묶음에만 적용 (비교용).
+   - "free"       : 빈 칸으로 보내기 (기본). "code" 를 돌려 보니 벌점 대상들이 같은 '두 번째 코드'로 한꺼번에 몰려
+                    C3 사용이 512 → 37 로 무너지고 충돌이 늘었다. 그래서 목적지를 표에서 하나씩 정해 준다.
+                      · 충돌표를 만들 때, 벌점 대상마다 같은 (c1, c2) 안에서 아무도 쓰지 않는 C3 코드 가운데
+                        가장 가까운 것을 목적지로 정하고, 정한 칸은 "사용 중"으로 표시한다 (자기 코드에서 먼 기사부터).
+                      · 벌점 = max(0, d_목적지 − (1 − m) · d_own), 배치 안 벌점 대상만 더해 배치 크기로 나눈다
+                        (나눗셈 없는 거리² 차이라 기울기가 폭주하지 않는다).
+                      · 천천히 켜기: start_epoch 전에는 0, 그 뒤 ramp_epochs 동안 0 → 1 로 늘린다
+                        (기본 1 · 20: 처음부터 약하게 켠다. 늦게 켜면 SID 에 쓰는 best_rec checkpoint 가
+                        uniq 를 켜기 전 에폭에서 뽑힐 수 있다. 표는 에폭마다 만들어 기록은 처음부터 남긴다).
 2. 배치 뽑기 (groups_per_batch, 기본 0 = 기존 무작위 배치). G > 0 이면 C2 묶음 단위로 모아 뽑는다 (비교용).
 
 모델 파라미터는 기존과 똑같다 (Encoder · Decoder · Q3). 충돌표는 checkpoint 에 저장하지 않는다.
@@ -34,7 +43,7 @@ import c2fixed_rqvae as C
 from modules.rqvae import RqVaeComputedLosses
 
 UNIQ_CONFIG: dict = {"mode": "cos", "lambda_uniq": None, "margin": None, "cb_grad": False,
-                     "groups_per_batch": 0, "seed": 42}
+                     "groups_per_batch": 0, "seed": 42, "start_epoch": 1, "ramp_epochs": 20}
 
 
 _TRAIN_DATASET: list = []  # C2UniqArticleDataset(split="train") 이 만들어지면 여기에 등록된다
@@ -90,6 +99,36 @@ def code_uniqueness_loss(z: Tensor, sem_ids: Tensor, codebook: Tensor, m: float,
     return _penalty(d_own, d_2nd, pen, m)
 
 
+def free_targets(Z: Tensor, codebook: Tensor, group: np.ndarray, c3: np.ndarray, d_own: np.ndarray,
+                 pen: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """벌점 대상마다 같은 (c1, c2) 묶음에서 비어 있는 가장 가까운 C3 코드를 목적지로 정한다.
+    자기 코드에서 먼 기사부터 고르고, 고른 칸은 바로 "사용 중"으로 표시해 두 기사가 같은 목적지를 받지 않게 한다.
+    반환: (목적지 [N], -1 = 없음), (목적지 거리² / 지금 거리²) [대상 수]."""
+    K = int(codebook.shape[0])
+    target = np.full(len(c3), -1, dtype=np.int64)
+    idx = np.flatnonzero(pen)
+    if len(idx) == 0:
+        return target, np.zeros(0)
+    zi = Z[idx].float()
+    cbf = codebook.float()
+    D = (zi.pow(2).sum(1, keepdim=True) + cbf.pow(2).sum(1)[None, :] - 2 * zi @ cbf.T).clamp_min(0).numpy()
+    used: dict = {}
+    for g, c in zip(group, c3):
+        used.setdefault(int(g), np.zeros(K, dtype=bool))[int(c)] = True
+    ratio = []
+    for j in np.argsort(-d_own[idx], kind="stable"):
+        i = idx[j]
+        m = used[int(group[i])]
+        if m.all():
+            continue
+        row = np.where(m, np.inf, D[j])
+        t = int(row.argmin())
+        m[t] = True
+        target[i] = t
+        ratio.append(row[t] / max(d_own[i], 1e-12))
+    return target, np.asarray(ratio)
+
+
 class C2UniqArticleDataset(C.C2FixedArticleDataset):
     """C2FixedArticleDataset 과 같고, Train 에서만 category_id 에 기사 번호를 하나 더 붙인다 ([c1, c2, 번호]).
     모델의 _split_ids 가 번호를 떼어 내고 (c1, c2) 만 기존 코드로 넘긴다."""
@@ -115,8 +154,10 @@ class C2UniqRqVae(C.C2FixedRqVae):
         if u.get("lambda_uniq") is not None:
             self.loss_fn.lambda_uniq = float(u["lambda_uniq"])
         self.uniq_mode = u.get("mode", "cos")
-        if self.uniq_mode not in ("cos", "code", "code_batch"):
-            raise ValueError(f"uniq mode 는 cos · code · code_batch: {self.uniq_mode}")
+        if self.uniq_mode not in ("cos", "code", "code_batch", "free"):
+            raise ValueError(f"uniq mode 는 cos · code · code_batch · free: {self.uniq_mode}")
+        self.start_epoch = int(u.get("start_epoch", 1))
+        self.ramp_epochs = max(1, int(u.get("ramp_epochs", 20)))
         if u.get("margin") is not None:
             if self.uniq_mode == "cos":
                 self.uniqueness_loss_fn.margin = float(u["margin"])
@@ -129,12 +170,23 @@ class C2UniqRqVae(C.C2FixedRqVae):
         self._config["uniq_variant"] = {"mode": self.uniq_mode, "lambda_uniq": float(self.loss_fn.lambda_uniq),
                                         "margin": self.code_margin if self.uniq_mode != "cos" else float(self.uniqueness_loss_fn.margin),
                                         "cb_grad": self.cb_grad, "groups_per_batch": int(u.get("groups_per_batch", 0))}
+        if self.uniq_mode == "free":
+            self._config["uniq_variant"].update({"start_epoch": self.start_epoch, "ramp_epochs": self.ramp_epochs})
         self.last_uniq_penalized = 0
         self._batch_idx = None
         self._tbl_pen = None      # [N] bool: 벌점 대상
         self._tbl_c3 = None       # [N] long: 표를 만들 때의 c3
+        self._tbl_target = None   # [N] long: free 모드 목적지 c3 (-1 = 없음)
+        self._factor = 0.0        # free 모드 세기 (0 ~ 1)
+        self._n_refresh = 0
         self._since_refresh = 0   # 표를 만든 뒤 학습한 기사 수
         self.table_log = TABLE_LOG
+
+    def _strength(self, r: int) -> float:
+        """표 #r 이 쓰이는 에폭(= r)의 세기."""
+        if r < self.start_epoch:
+            return 0.0
+        return min(1.0, (r - self.start_epoch + 1) / self.ramp_epochs)
 
     def _split_ids(self, ids: Tensor):
         if ids.ndim == 2 and ids.shape[1] == 3:
@@ -153,7 +205,7 @@ class C2UniqRqVae(C.C2FixedRqVae):
         was_training = self.training
         self.eval()
         codebook = self.quantizer_3.out_proj(self.quantizer_3.embedding.weight).float()
-        c1s, c2s, c3s, downs = [], [], [], []
+        c1s, c2s, c3s, downs, zs = [], [], [], [], []
         loader = DataLoader(ds, batch_size=batch_size, shuffle=False, num_workers=0)
         for b in loader:
             ids = b["category_id"]
@@ -161,6 +213,8 @@ class C2UniqRqVae(C.C2FixedRqVae):
             c3 = out.sem_ids[:, 2].long()
             d_own = (out.z.float() - codebook[c3]).pow(2).sum(1)
             c1s.append(ids[:, 0].cpu()); c2s.append(ids[:, 1].cpu()); c3s.append(c3.cpu()); downs.append(d_own.cpu())
+            if self.uniq_mode == "free":
+                zs.append(out.z.float().cpu())
         self._batch_idx = None
         c1 = torch.cat(c1s).numpy().astype(np.int64)
         c2 = torch.cat(c2s).numpy().astype(np.int64)
@@ -173,11 +227,25 @@ class C2UniqRqVae(C.C2FixedRqVae):
         self._tbl_pen = torch.from_numpy(pen).to(self.device)
         self._tbl_c3 = torch.from_numpy(c3).to(self.device)
         self._since_refresh = 0
+        self._n_refresh += 1
         row = {"refresh": len(self.table_log) + 1, "train": int(len(c3)), "in_collision": int((size > 1).sum()),
                "penalized": int(pen.sum()), "one_minus_unique": float(pen.mean()), "c3_used": int(len(np.unique(c3)))}
+        extra = ""
+        if self.uniq_mode == "free":
+            self._factor = self._strength(self._n_refresh)
+            target = np.full(len(c3), -1, dtype=np.int64)
+            if self._factor > 0 and pen.any():
+                Z = torch.cat(zs)
+                group = c1 * int(self.c2_codebook_size) + c2
+                target, ratio = free_targets(Z, codebook.cpu(), group, c3, d_own, pen)
+                row["target_cost_median"] = float(np.median(ratio)) if len(ratio) else None
+                extra = f" · 목적지 {int((target >= 0).sum())} (목적지/지금 거리² 중앙 {row['target_cost_median']:.2f})"
+            self._tbl_target = torch.from_numpy(target).to(self.device)
+            row["strength"] = self._factor
+            extra += f" · 세기 {self._factor:.2f}"
         self.table_log.append(row)
         print(f"[C2UNIQ] 충돌표 #{row['refresh']} · Train {row['train']} · 겹친 기사 {row['in_collision']} · "
-              f"벌점 대상 {row['penalized']} (1 − 고유 SID 비율 {row['one_minus_unique']:.4f}) · C3 사용 {row['c3_used']}",
+              f"벌점 대상 {row['penalized']} (1 − 고유 SID 비율 {row['one_minus_unique']:.4f}) · C3 사용 {row['c3_used']}{extra}",
               flush=True)
         self.train(was_training)
 
@@ -185,7 +253,7 @@ class C2UniqRqVae(C.C2FixedRqVae):
         if self.uniq_mode == "cos":
             return super().forward(x, category_ids, gumbel_t)
         x = x.to(device=self.device, dtype=self.c2_centers.dtype)
-        if self.uniq_mode == "code" and category_ids.ndim == 2 and category_ids.shape[1] == 3:
+        if self.uniq_mode in ("code", "free") and category_ids.ndim == 2 and category_ids.shape[1] == 3:
             n_train = len(_TRAIN_DATASET[0]) if _TRAIN_DATASET else 0
             if self._tbl_pen is None or (self.training and self._since_refresh >= n_train):
                 self.refresh_collision_table()
@@ -195,7 +263,23 @@ class C2UniqRqVae(C.C2FixedRqVae):
         reconstruction_loss = self.reconstruction_loss_fn(x_hat=x_hat, x=x)
         idx = self._batch_idx
         codebook = self.quantizer_3.out_proj(self.quantizer_3.embedding.weight)
-        if self.uniq_mode == "code" and idx is not None:
+        if self.uniq_mode == "free" and idx is not None:
+            cb = codebook if self.cb_grad else codebook.detach()
+            c3_now = out.sem_ids[:, 2].long()
+            t = self._tbl_target[idx]
+            pen = self._tbl_pen[idx] & (c3_now == self._tbl_c3[idx]) & (t >= 0)
+            k = int(pen.sum())
+            if k == 0 or self._factor <= 0:
+                uniqueness_loss = out.z.new_zeros(())
+            else:
+                zf = out.z.float()
+                d_own = (zf - cb.float()[c3_now]).pow(2).sum(1)
+                d_t = (zf - cb.float()[t.clamp_min(0)]).pow(2).sum(1)
+                hinge = (d_t - (1.0 - self.code_margin) * d_own).clamp_min(0)
+                uniqueness_loss = self._factor * hinge[pen].sum() / max(1, int(x.shape[0]))
+            if self.training:
+                self._since_refresh += int(x.shape[0])
+        elif self.uniq_mode == "code" and idx is not None:
             d_own, d_2nd = _own_second(out.z, out.sem_ids[:, 2], codebook, self.cb_grad)
             pen = self._tbl_pen[idx] & (out.sem_ids[:, 2].long() == self._tbl_c3[idx])
             uniqueness_loss, k = _penalty(d_own, d_2nd, pen, self.code_margin)
