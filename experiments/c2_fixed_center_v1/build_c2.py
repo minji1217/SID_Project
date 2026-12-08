@@ -390,6 +390,10 @@ def main() -> int:
                 start += kc
             assert start == args.k_total and (ev_c2 >= 0).all()
 
+            # 같은 중심이 두 번 이상 나왔는지 (같은 벡터 사건만 있는 카테고리 등)
+            _, uniq_inv, uniq_cnt = np.unique(centers.astype(np.float32), axis=0, return_inverse=True,
+                                              return_counts=True)
+            duplicate_centers = int((uniq_cnt[uniq_inv.reshape(-1)] > 1).sum())
             art_c2 = ev_c2[ev_of_idx]
             R = E - centers[art_c2]
             rn = np.linalg.norm(R, axis=1)
@@ -412,6 +416,8 @@ def main() -> int:
                 "k_min": args.k_min, "seed": args.seed, "n_init": args.n_init,
                 "train_articles": am.height, "events": n_ev, "categories": len(cats),
                 "empty_codes": empty,
+                "used_codes": int((np.bincount(art_c2, minlength=args.k_total) > 0).sum()),
+                "duplicate_center_codes": duplicate_centers,
                 "articles_per_code": {"min": int(per_code.min()), "median": float(np.median(per_code)),
                                       "max": int(per_code.max())},
                 "events_per_code": {"min": int(min(r["n_events"] for r in code_rows)),
@@ -426,7 +432,7 @@ def main() -> int:
             (vdir / "summary.json").write_text(json.dumps(summ, ensure_ascii=False, indent=2), encoding="utf-8")
             all_summ.append(summ)
             log(f"{name}: k_c 최대 {max(k.values())} · 1개인 카테고리 {sum(v == 1 for v in k.values())}, "
-                f"빈 코드 {empty}, 잔차 길이 평균 {rn.mean():.4f}, C2가 설명한 분산 {summ['variance_explained_by_c2']:.3f}, "
+                f"빈 코드 {empty}, 중복 중심 {duplicate_centers}, 잔차 길이 평균 {rn.mean():.4f}, C2가 설명한 분산 {summ['variance_explained_by_c2']:.3f}, "
                 f"{summ['seconds']}초")
 
     # ---- 한눈에 보기

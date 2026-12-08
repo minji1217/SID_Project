@@ -1,0 +1,90 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C2 고정 설정 대조</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--k:#1f3f99;--ink:#14181f;--muted:#5b6577;--line:#e3e6eb;--bg:#f6f7f9;--ok:#1d7a46;--okbg:#eaf6ef;--w:#b86e00;--wbg:#fff7e8;--bad:#b3261e;--badbg:#fdeeee}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.7 "Noto Sans KR",system-ui,sans-serif}
+.wrap{max-width:1160px;margin:0 auto;padding:0 16px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:34px 0 24px}
+h1{margin:0 0 6px;font-size:28px;line-height:1.35} h2{margin:0 0 8px;font-size:21px} h3{margin:18px 0 6px;font-size:17px}
+.sub{color:var(--muted);margin:0}
+.band{padding:30px 0;border-bottom:1px solid var(--line)} .band:nth-child(even){background:#fff}
+.sum{color:#2b3240;margin:0 0 14px;max-width:66em}
+.tbl{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px;margin:0 0 6px}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:14.5px}
+th,td{padding:9px 12px;border-bottom:1px solid #eef0f3;text-align:left;vertical-align:top}
+th{background:#f3f5f8;color:var(--muted);font-weight:700}
+td code,p code,li code{background:#f1f3f6;border-radius:4px;padding:0 4px;font-size:13.5px}
+.key{background:#eef3fd;border-left:5px solid var(--k);border-radius:8px;padding:12px 16px;margin:14px 0 0;max-width:66em}
+.warn{background:var(--wbg);border-left:5px solid #d99500;border-radius:8px;padding:12px 16px;margin:14px 0 0;max-width:66em}
+.tag{display:inline-block;border-radius:999px;padding:0 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.ok{background:var(--okbg);color:var(--ok)} .w{background:var(--wbg);color:var(--w)} .bad{background:var(--badbg);color:var(--bad)}
+figure{margin:14px 0;background:#fafbfc;border:1px solid var(--line);border-radius:12px;padding:14px}
+.figin{background:#fff;border-radius:8px;padding:12px;overflow-x:auto}
+figcaption{color:var(--muted);font-size:14px;margin-top:10px} figcaption b{color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:14px 0 0}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card b{display:block;font-size:22px} .card span{color:var(--muted);font-size:14px}
+.eq{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0;overflow-x:auto;white-space:pre;font-size:14px;line-height:1.6}
+ul,ol{margin:6px 0 0;padding-left:22px}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:10px 0 0;color:var(--muted);font-size:14px}
+</style></head><body>
+<header><div class="wrap"><h1>C2 고정 실험 설정 대조</h1>
+<p class="sub">기존 최종 실험(V1 히스토리 50 · H · R)에서 실제로 쓴 설정 기준 · 2026-12-08</p></div></header>
+
+<section class="band"><div class="wrap"><h2>결론</h2>
+<div class="cards">
+<div class="card"><b>모두 일치</b><span>구현 · HTML 의 하이퍼파라미터가 최종 실험 값과 같다. 후배 기본 gin 값은 쓰지 않는다</span></div>
+<div class="card"><b>10곳</b><span>구조 때문에 반드시 바뀌는 곳. 숫자 설정이 아니라 입력 · 코드북 · 초기화 대상 · C2 값</span></div>
+<div class="card"><b>3곳</b><span>값은 그대로지만 뜻이 달라지는 곳. 바꾸지 않고 기록만 한다</span></div>
+</div>
+<div class="key"><b>최종 설정의 근거.</b> RQ-VAE 는 V1 checkpoint(sha256 dcb276f8…) 안의 gin_config 가 기준이다. H · R 은 학습 전에 이 gin_config 와 항목별로 비교해 통과한 gin 으로 학습했다. C2 고정도 같은 명령으로 같은 gin 을 만들고, 본 학습 전에 같은 비교를 <b>필수</b>로 통과해야 한다. Transformer 는 V1 설정 탐색으로 고른 값(FINAL_CONFIG)이고, V1 재실행 · H · R 이 모두 이 설정으로 돌았다.</div>
+<div class="warn"><b>GitHub gin 을 그대로 쓰면 틀리는 곳.</b> 후배 기본 RQ-VAE gin 은 lr 1e-4, weight decay 0.01, latent 256, C3 256, λcb 1.0, λcom 0.25 이고 λuniq 는 적혀 있지 않아 코드 기본 0.1 이 된다. UNI gin 파일에도 λuniq 가 0.1 로 적혀 있다. 실제 V1 은 <b>0.05</b> 다. Transformer 기본 gin 도 history 20, dropout 0.1, lr 1e-4 로 V1 과 다르다.</div>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>1. RQ-VAE 설정</h2>
+<p class="sum">“HTML 기재”는 확정 구조 · 전체 과정 · 계산예시 · 구현 전 점검 문서에 적힌 값이다. “—”는 문서에 적혀 있지 않은 항목이다.</p>
+<div class="tbl"><table><thead><tr><th>항목</th><th>최종 실험 값 (V1 · H · R)</th><th>후배 기본 gin</th><th>HTML 기재</th><th>C2 고정 적용</th><th>구분</th></tr></thead><tbody><tr><td>learning rate</td><td>2e-4</td><td>1e-4</td><td>2e-4</td><td>2e-4</td><td><span class="tag ok">유지</span></td></tr><tr><td>weight decay</td><td>0.0</td><td>0.01</td><td>0</td><td>0.0</td><td><span class="tag ok">유지</span></td></tr><tr><td>batch size</td><td>256</td><td>256 (코드 기본 64)</td><td>256</td><td>256</td><td><span class="tag ok">유지</span></td></tr><tr><td>seed</td><td>42 (H · R 은 42 · 123 · 2026, SID 는 42 모델)</td><td>42</td><td>42</td><td>42 (SID 는 seed 42 모델)</td><td><span class="tag ok">유지</span></td></tr><tr><td>dropout (인코더 · 디코더)</td><td>0 (설정 없음, 코드 기본 0)</td><td>0</td><td>—</td><td>0 (같은 MLP 클래스, dropout 인자 안 줌)</td><td><span class="tag ok">유지</span></td></tr><tr><td>인코더 · 디코더 구조</td><td>768 → [512] → 128, bias 없음, ReLU</td><td>768 → [512] → 256</td><td>768 → 512 → 128</td><td>768 → [512] → 128</td><td><span class="tag ok">유지</span></td></tr><tr><td>latent (embed_dim)</td><td>128</td><td>256</td><td>128</td><td>128</td><td><span class="tag ok">유지</span></td></tr><tr><td>C1 / C2 / C3 크기</td><td>25 / 128 / 512</td><td>25 / 128 / 256</td><td>C3 512</td><td>25 / 128 / 512 (C1 · C2 는 번호 범위로만 씀)</td><td><span class="tag ok">유지</span></td></tr><tr><td>λrec / λcb / λcom</td><td>1.0 / 0.25 / 0.1</td><td>1.0 / 1.0 / 0.25</td><td>1.0 / 0.25 / 0.1</td><td>1.0 / 0.25 / 0.1</td><td><span class="tag w">유지 · 뜻 달라짐</span></td></tr><tr><td>λuniq / margin</td><td><b>0.05</b> / 0.5 (V1 checkpoint 의 gin_config 값)</td><td>적혀 있지 않음 → 코드 기본 0.1 / 0.5</td><td>0.05 / 0.5</td><td>0.05 / 0.5</td><td><span class="tag ok">유지</span></td></tr><tr><td>codebook normalize</td><td>False</td><td>False</td><td>—</td><td>False</td><td><span class="tag ok">유지</span></td></tr><tr><td>SimVQ</td><td>False</td><td>False</td><td>—</td><td>False</td><td><span class="tag ok">유지</span></td></tr><tr><td>양자화 방식</td><td>STE (argmin 은 detach, z + (q − z).detach())</td><td>STE</td><td>STE · detach 유지</td><td>STE (기존 Quantize 그대로 Q3 에)</td><td><span class="tag ok">유지</span></td></tr><tr><td>AMP</td><td>켬, fp16</td><td>켬, fp16</td><td>fp16 켬</td><td>켬, fp16</td><td><span class="tag ok">유지</span></td></tr><tr><td>최적화기</td><td>AdamW(model.parameters())</td><td>같음</td><td>—</td><td>AdamW(학습 파라미터 = 인코더 · 디코더 · Q3)</td><td><span class="tag ok">유지</span></td></tr><tr><td>epoch 상한</td><td>1283</td><td>1283</td><td>—</td><td>1283</td><td><span class="tag ok">유지</span></td></tr><tr><td>평가 주기</td><td>10 epoch마다</td><td>10</td><td>10 epoch마다</td><td>10 epoch마다</td><td><span class="tag ok">유지</span></td></tr><tr><td>early stopping</td><td>최소 200 epoch, patience 20(평가 20번), min_delta 0.001</td><td>같음 (코드 기본)</td><td>같음</td><td>같음</td><td><span class="tag w">유지 · 뜻 달라짐</span></td></tr><tr><td>checkpoint 선정</td><td>best_rec (Validation 전용 기사 복원 손실 최소)</td><td>best_rec</td><td>best_rec</td><td>best_rec (best_total 도 저장만)</td><td><span class="tag ok">유지</span></td></tr><tr><td>주기 저장</td><td>50 epoch마다 + final</td><td>50</td><td>—</td><td>50 epoch마다 + final</td><td><span class="tag ok">유지</span></td></tr><tr><td>KMeans 초기화 설정</td><td>k-means++, n_init 10, random_state = seed</td><td>같음</td><td>n_init 10, seed 42</td><td>같음</td><td><span class="tag ok">유지</span></td></tr><tr><td>KMeans 초기화 대상</td><td>Q2: Train 사건 평균 (H = h 평균, R = r1 평균), k 128</td><td>—</td><td>기사별 z, k 512</td><td>Q3: Train 기사별 z = 인코더(e5 − 중심) 전체, k 512</td><td><span class="tag bad">변경 (구조상 필수)</span></td></tr><tr><td>학습 루프 코드</td><td>train_rqvae (UNI 127ae7e = 후배 22028ba hver, 바이트 단위로 같음)</td><td>—</td><td>—</td><td>같은 파일을 고치지 않고 모델 · 데이터 · 초기화 함수만 바꿔 끼움</td><td><span class="tag ok">유지</span></td></tr><tr><td>SID 생성 정밀도</td><td>fp32, eval 모드</td><td>—</td><td>—</td><td>fp32, eval 모드</td><td><span class="tag ok">유지</span></td></tr></tbody></table></div>
+<div class="legend"><span><span class="tag ok">유지</span> 최종 값 그대로</span><span><span class="tag w">유지 · 뜻 달라짐</span> 값은 같고 뜻이 조금 달라짐 (3장)</span><span><span class="tag bad">변경 (구조상 필수)</span> 구조 때문에 바뀜 (2장)</span></div>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>2. Transformer 설정 · 점수 · 평가</h2>
+<div class="tbl"><table><thead><tr><th>항목</th><th>최종 실험 값 (V1 재실행 · H · R)</th><th>후배 기본 gin</th><th>HTML 기재</th><th>C2 고정 적용</th><th>구분</th></tr></thead><tbody><tr><td>history 길이</td><td>50 (최근 50개)</td><td>20</td><td>50</td><td>50</td><td><span class="tag ok">유지</span></td></tr><tr><td>d_model / head / 층</td><td>256 / 8 / 2</td><td>384 / 6 / 4</td><td>256 / 8 / 2</td><td>256 / 8 / 2</td><td><span class="tag ok">유지</span></td></tr><tr><td>d_ff</td><td>1024</td><td>1024</td><td>1024</td><td>1024</td><td><span class="tag ok">유지</span></td></tr><tr><td>dropout</td><td>0.0</td><td>0.1</td><td>0</td><td>0.0</td><td><span class="tag ok">유지</span></td></tr><tr><td>SEP 토큰</td><td>없음</td><td>있음</td><td>없음</td><td>없음</td><td><span class="tag ok">유지</span></td></tr><tr><td>learning rate / weight decay</td><td>5e-5 / 0.0</td><td>1e-4 / 0.01</td><td>5e-5 / —</td><td>5e-5 / 0.0</td><td><span class="tag ok">유지</span></td></tr><tr><td>batch / epoch / patience</td><td>128 / 최대 30 / 5</td><td>128 / 30 / 5</td><td>128 / 30 / 5</td><td>128 / 30 / 5</td><td><span class="tag ok">유지</span></td></tr><tr><td>gradient clip / seed</td><td>1.0 / 42 · 123 · 2026</td><td>1.0 / 42</td><td>— / seed 3개</td><td>1.0 / 42 · 123 · 2026</td><td><span class="tag ok">유지</span></td></tr><tr><td>정밀도 · DataLoader</td><td>fp32, num_workers 0 (처음 V1 은 bf16 · workers 4 였고, 비교 기준은 fp32 재실행)</td><td>fp32</td><td>적혀 있지 않음</td><td>fp32, num_workers 0</td><td><span class="tag ok">유지</span></td></tr><tr><td>loss</td><td>후보 5개 S 에 softmax → 정답 자리 cross entropy (λpref 1.0)</td><td>같음</td><td>같음</td><td>같음</td><td><span class="tag ok">유지</span></td></tr><tr><td>후보 점수 S</td><td>log P(c1) + log P(c2 | c1) + log P(c3 | c1, c2). c4 는 점수에 없음 (history 쪽 입력에만)</td><td>같음</td><td>같음</td><td>같음</td><td><span class="tag ok">유지</span></td></tr><tr><td>c1 ~ c4 어휘 크기</td><td>SID 파일 (최댓값 + 1) 로 자동</td><td>같음</td><td>자동</td><td>자동 (C2 고정은 c4 최댓값이 달라질 수 있음)</td><td><span class="tag ok">유지</span></td></tr><tr><td>best epoch</td><td>epoch마다 Validation 앞 절반 Top-1 (argmax, 동점이면 앞 후보) 최고 → checkpoint_best.pt</td><td>같음</td><td>Validation Top-1</td><td>같음</td><td><span class="tag ok">유지</span></td></tr><tr><td>후보 만들기</td><td>post-rqvae → 1pos4neg → 후보 순서 섞기 → Validation 앞 절반 / Test 나누기</td><td>—</td><td>같음</td><td>같은 스크립트, SID 파일만 바꿈</td><td><span class="tag ok">유지</span></td></tr><tr><td>Test 지표 (기본 표)</td><td>후배 metrics.py: Top-1 = argmax(동점이면 앞 후보), MRR · nDCG = 안정 정렬 순위, AUC 동점 0.5</td><td>—</td><td>Top-1 · AUC · MRR · nDCG@5</td><td>같음 + 아래 동점 기대값 표를 같이</td><td><span class="tag ok">유지</span></td></tr><tr><td>Test 지표 (분석 표)</td><td>동점 기대값: Top-1 1/k, MRR · nDCG 동점 안 평균 순위, AUC 동점 0.5</td><td>—</td><td>적혀 있지 않음</td><td>같음</td><td><span class="tag ok">유지</span></td></tr><tr><td>점수 결합 (인기 · 나이 등)</td><td>기본 비교에는 넣지 않음 (따로 단계)</td><td>—</td><td>넣지 않음</td><td>넣지 않음</td><td><span class="tag ok">유지</span></td></tr></tbody></table></div>
+<div class="key"><b>C123 동점은 생기지 않는다.</b> 점수 S 에 c4 가 없어서 (c1, c2, c3) 가 같은 후보 둘은 점수가 같겠지만, 기존 1pos4neg 규칙이 정답과 (c1, c2, c3) 가 같은 오답을 빼고 오답끼리도 (c1, c2, c3) 중복을 없앤 뒤 4개를 뽑으므로 한 행의 후보 5개는 (c1, c2, c3) 가 모두 다르다. 한 행 안 C123 동점이 0 인지는 후보를 만들 때 검사해 기록한다. 동점이 없으니 기본 표(후배 metrics.py: 동점이면 앞 후보)와 분석 표(1/k 기대값)는 같은 값이다.</div>
+<div class="warn"><b>그 대신 후보 집합이 SID 에 따라 달라진다.</b> 어떤 오답이 빠지고 뽑히는지, 오답이 4개가 안 돼 빠지는 행이 무엇인지가 SID 에 달려 있다. 그래서 C2 고정 실험의 Test 행 · 오답이 기존 실험과 완전히 같을 수는 없다(V1 · H · R 끼리도 각자의 SID 로 만들어 달랐다). 같은 노출 · 같은 정답이라도 오답이 다를 수 있다. <b>정함:</b> 기존 규칙 · seed 를 그대로 쓰고, 기존 실험과는 ① 같은 규칙 · seed ② 한 행 안 C123 동점 0 ③ 겹치는 행의 사용자 · 시각 · history 동일 ④ 겹치는 행 비율(보고)로 비교한다.</div>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>3. 새 구조 때문에 반드시 바뀌는 것</h2>
+<div class="key"><b>gin 항목 중 구조 때문에 바뀌는 것: 없음 (41개 항목 모두 기존 최종 값).</b> C2 크기 128 은 C2 번호 범위 확인에 그대로 쓰고, KMeans 설정(n_init 10, seed)은 C3 초기화에 그대로 쓴다. 바뀌는 것은 아래 표처럼 코드 쪽이다.</div>
+<div class="tbl"><table><thead><tr><th>바뀌는 것</th><th>기존 (V1 · H · R)</th><th>C2 고정</th><th>이유</th></tr></thead><tbody><tr><td>RQ-VAE 입력</td><td>e5</td><td>r = e5 − C2 중심[c2]</td><td>C2 를 전처리로 고정했으므로 남은 부분만 학습</td></tr><tr><td>Q1 · Q2</td><td>학습되는 코드북 (Q1 은 카테고리)</td><td>없음. c1 = 카테고리, c2 = 전처리 결과</td><td>확정 구조</td></tr><tr><td>복원 식</td><td>x̂ = Decoder(q1 + q2 + q3)</td><td>x̂ = 중심 + Decoder(q3)</td><td>중심은 고정값이라 그대로 더함</td></tr><tr><td>코드북 · commitment 손실</td><td>세 단계 합</td><td>C3 한 단계만</td><td>양자화가 C3 에만 있음 (가중치는 그대로)</td></tr><tr><td>KMeans 초기화 대상</td><td>Train 사건 평균 → Q2 (k 128)</td><td>Train 기사별 z → Q3 (k 512)</td><td>학습할 코드북이 Q3 뿐</td></tr><tr><td>Validation 기사의 C2</td><td>모델이 고름 (최근접) / 사건 매칭</td><td>1b 규칙으로 학습 전에 고정</td><td>best_rec 고를 때 필요, 누수 없음</td></tr><tr><td>SID 의 c2</td><td>Train = 기사별 최근접, 새 기사 = 사건 매칭</td><td>1단계 · 1b 표 그대로</td><td>확정 구조</td></tr><tr><td>c4 순서</td><td>Train → Validation (파일 순서)</td><td>Train → 새 기사 (시각 순 처리 순서)</td><td>규칙(그룹 안 순번)은 같고 새 기사 순서만 시각 순으로 명시</td></tr><tr><td>checkpoint 내용</td><td>모델 · optimizer · gin_config 등</td><td>+ C2 중심 buffer, 중심 해시</td><td>생성 · 재현 확인용</td></tr><tr><td>C2 변형 고르기</td><td>없음</td><td>4벌 × seed 42 → Validation Top-1 로 1벌</td><td>새 하이퍼파라미터(α, γ). Test 는 고른 뒤 한 번</td></tr></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>4. 값은 그대로, 뜻이 달라지는 것</h2>
+<div class="tbl"><table><thead><tr><th>값은 같지만 뜻이 달라지는 것</th><th>왜</th><th>어떻게 두나</th></tr></thead><tbody><tr><td>λcb 0.25 · λcom 0.1</td><td>기존엔 세 단계 합에 붙고, 이제 C3 하나에만 붙음 → 전체에서 비중이 작아짐</td><td>값 유지 (임의로 안 바꿈). 학습 로그의 cb · com 크기만 기록</td></tr><tr><td>early stopping min_delta 0.001</td><td>중심을 정확히 더하므로 복원 손실 크기가 기존보다 작을 수 있음 → 같은 0.001 이 상대적으로 더 엄격</td><td>값 유지. 실제 손실 크기와 멈춘 epoch 를 기록하고 비교표에 표시</td></tr><tr><td>λuniq 0.05</td><td>벌점 대상(같은 c1 · c2 · c3) · 식은 같음. c2 가 사건 기준으로 고정돼 같은 묶음 구성이 달라짐</td><td>값 유지. 유효 쌍 수 기록</td></tr></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>5. 임의 변경을 막는 장치</h2>
+<ul>
+<li>본 학습은 V1 checkpoint 가 없거나 해시가 dcb276f8… 가 아니면 시작하지 않는다.</li>
+<li>본 학습 gin 을 V1 checkpoint 의 gin_config 와 항목별로 비교해 하나라도 다르면 멈춘다 (경로 3개 · seed 만 제외, H · R 과 같은 비교).</li>
+<li>설정을 덧붙이는 옵션은 1 epoch 연결 확인에서만 쓸 수 있다.</li>
+<li>설정 대조 스크립트: V1 · H · R checkpoint 의 gin_config, V1 · H · R Transformer 실행 gin 과 이번 설정을 한 표로 비교 (AWS 에서 읽기만). 대조할 파일이 하나라도 없으면 통과로 치지 않는다.</li>
+<li>사전 확인 7가지를 한 번에 돌리는 스크립트가 있고, 하나라도 실패하면 그 자리에서 멈춘다.</li>
+<li>Test 잠금: 4벌의 Validation 앞 절반 Top-1 로 1벌을 정해 기록한 뒤에만, 그 1벌만 Test 를 볼 수 있다. 한 번 보면 다시 볼 수 없다 (결과를 덮어쓰지 않음).</li>
+</ul>
+<div class="eq">cd ~/minji/SID_Project
+python experiments/c2_fixed_center_v1/check_settings_vs_final.py</div>
+<p class="sum">마지막 줄이 <code>SETTINGS_MATCH_FINAL</code> 이면 RQ-VAE · Transformer 설정이 기존 최종 실험과 모두 같다.</p>
+</div></section>
+
+<section class="band"><div class="wrap"><h2>6. 이 컨테이너에서 확인한 것과 못 한 것</h2>
+<ul>
+<li>확인: H · R 학습 코드(후배 22028ba)와 UNI 학습 코드(127ae7e)의 학습 루프 파일이 바이트 단위로 같고, 모델 · 손실 모듈도 같다 (데이터 파일은 공백 한 칸만 다름).</li>
+<li>확인: C2 고정 본 학습 gin = H · R 과 같은 생성 명령의 결과 (위 1장 값 41개 항목).</li>
+<li>확인: Transformer 점수 식 · 손실 · best epoch 기준 · 지표의 동점 처리를 후배 22028ba 코드에서 직접 읽음.</li>
+<li>확인: 사전 확인 7가지와 본 실험 스크립트를 가짜 데이터로 처음부터 Test 까지 돌려 모두 통과. 일부러 틀린 입력(seed 다름, C123 동점, 순서 안 섞음, 중복 중심, 대조 파일 없음)은 모두 잡아냄.</li>
+<li>못 함: V1 · H · R checkpoint 와 실행 기록은 AWS 에만 있다. 위 대조 스크립트를 AWS 에서 한 번 돌려야 실제 파일 기준으로 끝난다.</li>
+</ul></div></section>
+<!-- final-v3 --><!-- final-v4 --></body></html>

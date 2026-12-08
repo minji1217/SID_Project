@@ -52,6 +52,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <div class="band"><div class="wrap">
 <h1>C2 사건 클러스터링 제안, 그림으로 보기</h1>
 <p class="lead">교수님 문서 「카테고리별 수요 고려를 기반으로 하는 사건 클러스터링」(12/5)을 정치 기사 8개짜리 가짜 예시로 처음부터 끝까지 따라간다. <b>사건은 카테고리 안에서만 만들고, 클릭이 몰린 곳에 C2 코드를 더 많이 주고, 같은 사건 기사는 같은 C2를 받는다.</b></p>
+<div class="key"><b>12/8 기준.</b> 이 문서는 교수님 제안(12/5)을 처음 그림으로 설명한 문서다. 구조는 교수님 답(12/7)으로 확정됐고, 아래 「우리가 정한 것」 4~18번은 모두 정해 코드에 반영했다. 확정 구조와 계산 흐름은 「C2 확정 구조」 · 「전체 과정」 · 「계산 예시」 문서가 기준이다.</div>
 <p class="note">모든 숫자는 설명용 가짜다. e5 벡터는 그림으로 그릴 수 있게 2차원으로 줄였다(실제 768차원). 이 문서에서 <b>e5(a)</b>는 교수님 문서의 <b>h(a)</b>(고정 인코더 임베딩)와 같은 것이다. 우리 코드의 h(RQ-VAE 인코더 출력)와는 다르다.</p>
 
 <nav class="route" aria-label="단계">
@@ -1196,9 +1197,9 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <!-- ================= 미정 ================= -->
 <section class="band end" id="open"><div class="wrap">
 <div class="head"><div class="num g">!</div><div>
-<h2>교수님 답변과 우리가 정할 것</h2>
+<h2>교수님 답변과 우리가 정한 것</h2>
 <p class="sum">12/7 슬랙으로 여쭌 네 가지와 구조 그림에 답을 받았다. 구조와 실험 방향은 정해졌고, 나머지 세부는 우리가 정해서 보고드린다.</p>
-<ul class="flow"><li>답변: C2 번호 · 중심 고정 · 잔차로 C3 학습 · e<sub>C1,C2</sub> 확인 · Transformer 그대로 · 히스토리 설정</li><li>계획: 히스토리 5(기존 방식) · 새 C2(히스토리 50)</li><li>정할 것: 설정값 · 합 맞추기 · c1 · c2 정보 · 클릭 · 새 기사 규칙 · H / R · 사건 기준 · 정규화 · C3 · C4 · UNK · 코드북 고정 · seed · Transformer · 지표</li></ul>
+<ul class="flow"><li>답변: C2 번호 · 중심 고정 · 잔차로 C3 학습 · e<sub>C1,C2</sub> 확인 · Transformer 그대로 · 히스토리 설정</li><li>계획: 히스토리 5(기존 방식) · 새 C2(히스토리 50)</li><li>정한 것: 설정값 · 합 맞추기 · c1 · c2 정보 · 클릭 · 새 기사 규칙 · H / R · 사건 기준 · 정규화 · C3 · C4 · UNK · 코드북 고정 · seed · Transformer · 지표</li></ul>
 </div></div>
 
 <h3 style="margin:8px 0 8px">교수님 답변 (12/7)</h3>
@@ -1218,17 +1219,17 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <ul style="margin:6px 0 0">
 <li><b>히스토리 5:</b> 기존 방식(RQ-VAE v2)으로 Ours / NRMS / NAML. 모든 모델이 히스토리 50에서 고른 설정 그대로, seed 3개. 각 유저의 최근 5개 클릭만 남기고 학습 · 설정 고르기 · 최종 점수 모두 5개로 자른다.</li>
 <li><b>새 C2:</b> 히스토리 50에서 먼저. 전처리(사건 · 가중 KMeans → C2 번호 · 중심) → RQ-VAE(e5 − 중심을 입력, C3만 학습) → Transformer(지금 그대로).</li>
-<li>구현 세부(아래 4~18번)는 우리가 정해서 같이 보고드린다.</li>
+<li>구현 세부(아래 4~18번)는 아래처럼 정해 코드에 반영했다(12/8).</li>
 </ul></div>
 
-<h3 style="margin:22px 0 8px">우리가 정해서 보고드릴 것</h3>
+<h3 style="margin:22px 0 8px">우리가 정한 것 (코드에 반영)</h3>
 <div class="tbl"><table class="plain">
-<tr><th style="width:4%">#</th><th style="width:22%">항목</th><th>정하는 방법 (추천)</th></tr>
+<tr><th style="width:4%">#</th><th style="width:22%">항목</th><th>정한 방법</th></tr>
 <tr><td>4</td><td><b>설정값</b><br>α, γ, k_min, k_total</td><td>
 <ul style="margin:0;padding-left:18px">
 <li>Validation으로 고르는 설정값이라 우리가 정한다.</li>
-<li><b>k_total = 128</b>: 지금 방식과 C2 크기가 같아 공정하게 비교된다. 256도 같이 돌려 볼 수 있다.</li>
-<li>α · γ는 {0.5, 1} 작은 그리드, k_min은 1.</li>
+<li><b>k_total = 128</b>: 지금 방식과 C2 크기가 같아 공정하게 비교된다. 128 하나만 쓴다.</li>
+<li>α · γ는 {0.5, 1} 네 조합(4벌)을 모두 만들고, Transformer 의 Validation 앞 절반 Top-1 이 가장 높은 1벌을 고른다(seed 42). k_min은 1.</li>
 </ul></td></tr>
 <tr><td>5</td><td><b>코드 수 합 맞추기</b></td><td>
 <ul style="margin:0;padding-left:18px">
@@ -1250,7 +1251,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <ul style="margin:0;padding-left:18px">
 <li>자료에는 "같은 카테고리 사건 중 θ · Δ 조건을 만족하는 사건을 찾는다" 한 줄뿐이다. 기사를 사건의 무엇과 비교하는지, 시간을 어디서부터 재는지, 여러 사건이 맞으면 무엇을 고르는지는 없다.</li>
 <li><b>이미 만든 Validation 규칙</b>(발행 순서대로 처리, 동점이면 번호 작은 사건, 갱신 정책 B)에 <b>"같은 카테고리만"</b>을 더한다.</li>
-<li>지금 규칙의 <b>코사인 2단계</b>(Jaccard로 못 붙으면 h 코사인으로 한 번 더)는 뺀다. 자료는 그 자리에 "새 사건 + 그 카테고리에서 가장 가까운 코드"를 두기 때문이다.</li>
+<li>지금 규칙의 <b>코사인 2단계</b>(Jaccard로 못 붙으면 h 코사인으로 한 번 더)는 뺀다. 자료는 그 자리에 "새 사건 + 그 카테고리에서 가장 가까운 코드"를 두기 때문이다.</li><li>비교 대상은 <b>사건 개체 합집합</b>, 시간은 사건의 마지막 기사부터 72시간, 동점이면 번호 작은 사건으로 정했다.</li>
 </ul></td></tr>
 <tr><td>9</td><td><b>H / R 비교</b></td><td>
 <ul style="margin:0;padding-left:18px">
@@ -1274,8 +1275,8 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <tr><td>17</td><td><b>Transformer 쪽</b></td><td>
 <ul style="margin:0;padding-left:18px"><li><b>변경 없음 (12/7).</b> 구조 · 설정 모두 V1(히스토리 50)과 같게: lr 5e-5, dropout 0, batch 128, 최대 30 epoch, patience 5.</li><li>SID만 바뀐 효과를 본다. k_total = 128이면 어휘 크기도 같다.</li></ul></td></tr>
 <tr><td>18</td><td><b>비교 지표</b></td><td>
-<ul style="margin:0;padding-left:18px"><li>추천 성능: Top-1 · AUC · MRR · nDCG@5 (test).</li><li>SID 자체: <b>충돌률</b>과 <b>사건 C2 일관성</b>(같은 사건 기사의 C2가 같은 비율)을 기존 방식과 나란히.</li><li>새 방식은 Train 사건마다 C2를 하나씩 주므로 Train 일관성은 거의 100%다. 그래서 일관성은 <b>Validation 사건 라벨</b>로 잰다.</li></ul></td></tr>
+<ul style="margin:0;padding-left:18px"><li>추천 성능: Top-1 · AUC · MRR · nDCG@5 (test). 4벌을 seed 42 로 학습해 Validation 앞 절반 Top-1 로 1벌을 고르고, 그 1벌만 seed 123 · 2026 을 더 돌린 뒤 Test 를 한 번 본다.</li><li>후보는 기존 규칙 그대로(정답과 (c1, c2, c3) 가 같은 오답 빼기, 오답끼리 중복 빼기, seed 로 4개). 그래서 한 행 안 C123 동점은 없고, 후보 집합은 SID 에 따라 조금 달라진다.</li><li>SID 자체: <b>충돌률</b>과 <b>사건 C2 일관성</b>(같은 사건 기사의 C2가 같은 비율)을 기존 방식과 나란히.</li><li>새 방식은 Train 사건마다 C2를 하나씩 주므로 Train 일관성은 거의 100%다. 그래서 일관성은 <b>Validation 사건 라벨</b>로 잰다.</li></ul></td></tr>
 </table></div>
 </div></section>
 
-</body></html>
+<!-- final-v4 --></body></html>

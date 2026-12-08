@@ -100,3 +100,35 @@ tail -20 ~/minji/c2_new_articles.log
 - 잔차 = e5 − 중심, 번호대 안에 C2, 중심 = 사건 z 의 W 가중 평균, 모든 사건이 자기 카테고리 안 가장 가까운 중심에 붙음
 - 출력 폴더가 있으면 멈춤
 - 1b단계: 규칙 A를 따로 전수 구현한 결과와 사건 번호가 같음, 뒤 기사를 빼도 앞 기사 배정이 같음, 다른 카테고리 사건에 붙지 않음, 새 사건 C2 상속 · 가장 가까운 중심 · 번호대 확인, 경계 사례(합집합 희석 0.267 → 새 사건, 정확히 0.3 → 붙음, 72시간 → 붙음 / 72시간 + 1초 → 안 붙음, 미래 사건 제외, 동점 → 작은 번호, 개체 없는 기사 → 각자 새 사건)
+
+## 2단계 설정: 기존 최종 실험과 같게 (임의 변경 없음)
+
+- RQ-VAE 하이퍼파라미터 = V1 RQ-VAE checkpoint(sha256 `dcb276f8…`) 안의 `gin_config` = H · R 학습 설정 (UNI gin + λuniq 0.05). 후배 기본 gin(lr 1e-4, wd 0.01, latent 256, C3 256, λcb 1.0, λcom 0.25, λuniq 미기재 → 0.1)은 쓰지 않는다.
+- `run_c2fixed_rqvae.sh` 본 학습은 V1 checkpoint(기본 `~/minji/checkpoint_best_rec.pt`)가 있고 해시가 맞아야 시작하며, gin 을 그 `gin_config` 와 항목별로 비교해 다르면 멈춘다. `GIN_EXTRA` 는 `SMOKE=1` 에서만 허용.
+- Transformer = `experiments/transformer_v1_config/transformer_ebnerd_v1.gin` (V1 재실행 · H · R 과 같음).
+- 설정 대조 (AWS, 읽기만): `python experiments/c2_fixed_center_v1/check_settings_vs_final.py` → 마지막 줄 `SETTINGS_MATCH_FINAL`.
+- 항목별 표: `reports/C2고정_설정대조표.html`
+
+## 2 ~ 4단계 실행 순서 (AWS)
+
+결과는 모두 새 폴더에만 쓴다 (폴더가 이미 있으면 멈춤). 기존 V1 · H · R 결과 폴더는 읽기만 한다.
+
+| 순서 | 명령 | 결과 |
+|---|---|---|
+| 0. 사전 확인 1~7 | `C2_VARIANT=a1_g0p5 bash experiments/c2_fixed_center_v1/preflight_c2fixed.sh` | `data/output/c2_fixed_v1/preflight/<변형>_<시각>/` · 마지막 줄 `PREFLIGHT_ALL_PASSED` |
+| 1. RQ-VAE (C3만) | `C2_VARIANT=<변형> SEED=42 bash experiments/c2_fixed_center_v1/run_c2fixed_rqvae.sh` | `data/output/rqvae/c2fixed_<변형>_lu0.05_m0.5_s42/` |
+| 2. SID | `C2_VARIANT=<변형> bash experiments/c2_fixed_center_v1/run_c2fixed_sid.sh` | `data/output/c2_fixed_v1/sid/<변형>_s42/` |
+| 3. 후보 | `C2_VARIANT=<변형> bash experiments/c2_fixed_center_v1/run_c2fixed_candidates.sh` | `data/output/fixedcluster_v1/experiments/c2fixed_<변형>_s42/` (기존 H 와 비교 포함) |
+| 4. Transformer 고르기 | `PHASE=select C2_VARIANT=<변형> SEED=42 bash experiments/c2_fixed_center_v1/run_c2fixed_transformer.sh` | `data/output/c2_fixed_v1/transformer/<변형>_seed42/val_summary.json` (Test 안 함) |
+| 5. 변형 정하기 | `python experiments/c2_fixed_center_v1/choose_variant.py --write` | 네 변형 Validation 앞 절반 Top-1 최고 → `final_choice.txt` |
+| 6. 다른 seed | 정한 변형만 `PHASE=select SEED=123`, `SEED=2026` | |
+| 7. Test (한 번) | 정한 변형만 `PHASE=test SEED=42 / 123 / 2026` | `test_metrics.json` (이미 있으면 멈춤, 다른 변형은 거부) |
+
+사전 확인 내용
+- P1 `check_settings_vs_final.py`: V1 · H · R checkpoint 의 gin_config 와 이번 gin, Transformer gin 을 항목별 비교. 대조 대상 파일이 없으면 실패
+- P2 `preflight/check_alloc_c2.py`: 네 변형 C2 배분 합계 128, 1 ≤ k_c ≤ 사건 수, 독립 재계산과 같음, 번호대 · 중심 · 잔차
+- P3 `preflight/check_new_articles.py`: 새 기사 사건 생성 · 갱신 · C2 상속, UNK 예외 (전수 재구현과 비교)
+- P5 스모크 1 epoch (`preflight/smoke_verify.py`, SID + `tests/test_gen_sid.py`): loss · 기울기 · C2 중심 고정 · C3 학습 · 저장 / 복원
+- P4 `preflight/compare_candidates.py`: 후보는 SID 를 보고 고르므로 기존과 일부 다름. 같은 규칙 · seed, 한 행 안 C123 동점 0, 섞기, SID 와 무관한 부분(사용자 · 시각 · history) 동일, Validation / Test 시간 분리. 겹침 비율은 보고만
+- P6 `preflight/check_leakage.py`: 클릭 수 = Train behaviors 만, 사건 · 중심 = Train 기사만, IDF = Train 기사 수, 미래 사건에 붙지 않음
+- P7 구조 때문에 바뀌는 gin 항목: 없음 (구조 변경은 모두 코드 쪽)
