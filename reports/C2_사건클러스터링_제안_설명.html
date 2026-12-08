@@ -531,7 +531,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <tr><td><b style="color:#2f8f3a">날씨</b></td><td class="n">20</td><td class="n">20</td><td class="n">1.9%</td><td class="n">0.15</td><td class="n">0</td><td class="n" style="background:#fff2d6"><b>0 → 1</b></td><td class="n">≤ 3 → 1</td><td class="n"><b>1</b></td></tr>
 <tr><th>합</th><th class="n">1,051</th><th class="n">1,051</th><th class="n">100%</th><th class="n">8.00</th><th class="n">8</th><th class="n" style="background:#fde3e3">9</th><th class="n"></th><th class="n" style="color:#c83232">9 ✗ (1개 초과)</th></tr>
 </table></div></div>
-<figcaption><b>γ = 1이면 정치가 더 가져간다(3 → 4).</b> 날씨는 0개가 나왔지만 k_min 때문에 1로 올라가서, 합이 8을 넘어 9가 된다. 반대로 정치 사건이 3개뿐이었다면 ⑥에서 4 → 3으로 깎여 코드 1개가 남는다. 이렇게 합이 k_total과 어긋날 때 어떻게 할지는 문서에 없다. 우리는 최대 나머지 방식으로 맞춘다(맨 끝 5번).</figcaption></figure>
+<figcaption><b>γ = 1이면 정치가 더 가져간다(3 → 4).</b> 날씨는 0개가 나왔지만 k_min 때문에 1로 올라가서, 합이 8을 넘어 9가 된다. 반대로 정치 사건이 3개뿐이었다면 ⑥에서 4 → 3으로 깎여 코드 1개가 남는다. 이렇게 합이 k_total과 어긋날 때 어떻게 할지는 문서에 없다. 우리는 최대 나머지 방식으로 맞춘다(맨 끝 5번). 그렇게 맞춘 γ = 1의 최종 결과는 정치 4 · 스포츠 2 · 연예 1 · 날씨 1이다.</figcaption></figure>
 
 <figure><div class="figin">
 <svg viewBox="0 0 1100 300" role="img" aria-label="γ에 따른 8개 코드 번호대">
@@ -602,7 +602,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
     </g>
   </g>
 </svg></div>
-<figcaption><b>γ는 쏠림 조절 손잡이.</b> 정치 수요(581)는 날씨(20)의 29배다. γ = 1이면 코드도 약 29배(142 : 5), γ = 0.5면 약 5배(108 : 20), γ = 0이면 1배다. 문서가 "γ &lt; 1로 두면 큰 카테고리 쏠림이 완화된다"고 한 것이 이것이다.</figcaption></figure>
+<figcaption><b>γ는 쏠림 조절 손잡이.</b> 정치 수요(581)는 날씨(20)의 29배다. γ = 1이면 코드도 약 29배(142 : 5), γ = 0.5면 약 5배(108 : 20), γ = 0이면 1배다. 문서가 "γ &lt; 1로 두면 큰 카테고리 쏠림이 완화된다"고 한 것이 이것이다. 이 그림의 코드 수는 비율만 계산한 이론값이다. 카테고리별 상한(사건 수)과 최소 1개 조건을 적용하기 전이라, 실제 배정과는 조금 다를 수 있다.</figcaption></figure>
 </div></section>
 
 <!-- ================= ⑤ ================= -->
@@ -1097,7 +1097,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
     <text x="865" y="204" font-size="13" fill="#5b6577">D2 국방장관 미국 방문 → 아래 그림 → C2 = 2</text>
   </g>
 </svg></div>
-<figcaption><b>D1</b>은 개체 "감세안"이 E1과 겹쳐 θ를 넘고, E1의 마지막 기사(12/2) 이후 72시간 이내라고 가정했다.</figcaption></figure>
+<figcaption><b>D1</b>은 개체 "감세안 · 국회"가 E1의 개체 합집합(대통령 · 감세안 · 야당 · 국회)과 겹쳐 θ를 넘고, E1의 마지막 기사(12/2) 이후 72시간 이내다. 새 기사는 사건 안 기사 하나하나가 아니라 사건의 개체 합집합과 비교한다.</figcaption></figure>
 
 <figure><div class="figin">
 <svg viewBox="0 0 1100 380" role="img" aria-label="D2가 정치 코드 중 가장 가까운 코드를 고름">
@@ -1266,7 +1266,7 @@ code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;backgrou
 <tr><td>13</td><td><b>C4 규칙</b></td><td>
 <ul style="margin:0;padding-left:18px"><li>지금처럼 (c1, c2, c3)가 겹칠 때 붙이는 순번.</li></ul></td></tr>
 <tr><td>14</td><td><b>카테고리 없는 기사 · 새 카테고리</b></td><td>
-<ul style="margin:0;padding-left:18px"><li>&lt;UNK&gt;(카테고리 없음)도 카테고리 하나로 보고 번호대를 준다.</li><li>Train에 없던 카테고리의 기사는 &lt;UNK&gt;로 처리한다(지금 카테고리 매핑과 같음).</li></ul></td></tr>
+<ul style="margin:0;padding-left:18px"><li>Train에 없던 카테고리의 기사는 &lt;UNK&gt;로 처리한다(지금 카테고리 매핑과 같음).</li><li>Train에는 &lt;UNK&gt; 기사가 없어서 번호대를 주지 않는다.</li><li>&lt;UNK&gt; 기사는 &lt;UNK&gt; 새 사건끼리만 비교하고, 새 사건의 C2는 128개 중심 전체에서 e5와 가장 가까운 것으로 정한다.</li></ul></td></tr>
 <tr><td>15</td><td><b>Validation 중 코드북 갱신</b></td><td>
 <ul style="margin:0;padding-left:18px"><li>안 한다. C2 · C3 코드북은 Train으로 정하고 고정한다(Train 기준 고정 원칙).</li><li>사건 정보(개체 · 시각)만 정책 B로 갱신한다.</li></ul></td></tr>
 <tr><td>16</td><td><b>KMeans 무작위성</b></td><td>

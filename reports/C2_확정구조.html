@@ -71,7 +71,7 @@ ul{margin:6px 0 0;padding-left:20px}
 <tr><td>인코더 · 디코더</td><td>무작위 시작</td><td>바뀜</td></tr>
 <tr><td>c4</td><td>(c1, c2, c3)가 같은 기사끼리 순번</td><td>학습 끝난 뒤 계산</td></tr>
 </table></div>
-<div class="key"><b>새 기사(Validation · Test).</b> c2: 같은 카테고리 사건(개체 θ · 72시간)에 붙으면 그 사건의 C2, 없으면 새 사건이 되고 자기 카테고리 번호대 안에서 e5가 가장 가까운 C2 중심. c3: 인코더(e5 − 받은 C2의 중심)에 가장 가까운 학습된 C3.</div>
+<div class="key"><b>새 기사(Validation · Test).</b> c2: 같은 카테고리 사건의 개체 합집합과 유사도 ≥ θ이고 사건 마지막 기사부터 72시간 안이면 그 사건의 C2(여럿이면 유사도 최대, 같으면 번호 작은 사건), 없으면 새 사건이 되고 자기 카테고리 번호대 안에서 e5가 가장 가까운 C2 중심. &lt;UNK&gt; 카테고리는 &lt;UNK&gt; 새 사건끼리만 비교하고 128개 중심 전체에서 최근접. c3: 인코더(e5 − 받은 C2의 중심)에 가장 가까운 학습된 C3.</div>
 </div></section>
 
 <section class="band"><div class="wrap">

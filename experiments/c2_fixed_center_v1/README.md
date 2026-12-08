@@ -56,6 +56,42 @@ tail -12 ~/minji/c2_fixed_v1.log
 
 변형 폴더 이름: `a0p5_g0p5`, `a0p5_g1`, `a1_g0p5`, `a1_g1` (p = 소수점).
 
+## 1b단계: 새 기사(Validation · Test 전용 기사)의 사건과 C2
+
+`build_c2.py` 다음에 돌린다. RQ-VAE 체크포인트를 고를 때 Validation 전용 기사의 C2가 필요해서 RQ-VAE 학습 전에 만든다.
+
+### 규칙 (기본안 A: 사건 개체 합집합)
+
+새 기사를 `published_time` 순서(같으면 article_id 순)로 하나씩 본다.
+
+1. 후보 사건 = 같은 카테고리의 사건 중 `0 ≤ 기사 시각 − 사건 마지막 기사 시각 ≤ 72시간` 이고, IDF 가중 Jaccard(기사 개체, **사건 개체 합집합**) ≥ 0.3 인 사건. Train 사건과 앞서 만든 새 사건을 모두 포함한다.
+2. 후보가 있으면 Jaccard가 가장 큰 사건에 붙인다. 같으면 사건 번호가 작은 쪽. 그 사건의 개체 합집합과 마지막 시각을 갱신하고, **C2는 사건의 C2를 그대로 따른다.**
+3. 후보가 없으면 새 사건을 만든다. 새 사건의 C2는 그 카테고리 번호대 안에서 e5와 가장 가까운 C2 중심(유클리드 거리, 같으면 작은 번호)으로 정하고 이후 고정한다.
+4. `<UNK>` 카테고리(Train에 없는 카테고리): `<UNK>` 새 사건끼리만 비교한다. C2는 128개 중심 전체에서 가장 가까운 것.
+5. 코사인 대체 규칙은 쓰지 않는다. 사건 합치기 · 앞 기사 재배정은 하지 않는다.
+
+앞 기사 배정은 뒤 기사에 영향을 받지 않는다(미래 정보 없음). 기사마다 따로 비교하는 방식(B)은 필요할 때만 Validation에서 비교 실험으로 본다.
+
+### AWS 실행
+
+```bash
+cd ~/minji/SID_Project
+python experiments/c2_fixed_center_v1/assign_new_articles.py --input-dir data/output/fixedcluster_v1/exports/rqvae_inputs --c2-root data/output/c2_fixed_v1 > ~/minji/c2_new_articles.log 2>&1
+tail -20 ~/minji/c2_new_articles.log
+```
+
+- 마지막 줄이 `NEW_ARTICLE_C2_COMPLETE` 이면 끝. 이미 결과 파일이 있으면 쓰지 않고 멈춘다.
+- 로그의 `번호대 위반 0` 을 확인한다.
+
+### 출력
+
+| 파일 | 내용 |
+|---|---|
+| `shared/new_article_events.parquet` | 새 기사별 사건 번호, 붙은 방식(`train_event` · `new_event_first` · `new_event_joined`), Jaccard, 후보 수, 처리 순서 |
+| `shared/new_events_summary.json` | 방식별 기사 수, 새 사건 수, 새 기사를 받은 Train 사건 수, `<UNK>` · 개체 없는 기사 수, 규칙, 입력 해시 |
+| `a<α>_g<γ>/new_article_c2.parquet` | 새 기사별 C2, C2 주인 카테고리, 중심까지 거리² |
+| `a<α>_g<γ>/new_article_c2_summary.json` | 방식별 수, 번호대 위반 수, 쓴 C2 수, 새 사건 첫 기사의 중심까지 거리² 평균 |
+
 ## 확인한 것 (이 세션, 가짜 데이터)
 
 - k_c 배정: 실제 데이터 카테고리 수요로 미리 계산해 둔 4벌 표와 모든 카테고리가 같음
@@ -63,3 +99,4 @@ tail -12 ~/minji/c2_fixed_v1.log
 - 규칙 확인: 기존 사건 번호를 일부러 틀리게 주면 멈추고 출력 폴더를 만들지 않음
 - 잔차 = e5 − 중심, 번호대 안에 C2, 중심 = 사건 z 의 W 가중 평균, 모든 사건이 자기 카테고리 안 가장 가까운 중심에 붙음
 - 출력 폴더가 있으면 멈춤
+- 1b단계: 규칙 A를 따로 전수 구현한 결과와 사건 번호가 같음, 뒤 기사를 빼도 앞 기사 배정이 같음, 다른 카테고리 사건에 붙지 않음, 새 사건 C2 상속 · 가장 가까운 중심 · 번호대 확인, 경계 사례(합집합 희석 0.267 → 새 사건, 정확히 0.3 → 붙음, 72시간 → 붙음 / 72시간 + 1초 → 안 붙음, 미래 사건 제외, 동점 → 작은 번호, 개체 없는 기사 → 각자 새 사건)
