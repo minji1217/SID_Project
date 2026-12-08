@@ -1,0 +1,167 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>uniq 손실 설명</title><style>
+:root{--ink:#14181f;--mute:#5b6577;--line:#e3e6eb;--card:#f4f6f9;--k:#1f3f99;--ok:#0b7a5f;--bad:#c4561c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Pretendard",sans-serif;word-break:keep-all;overflow-x:clip}
+.band{padding:clamp(22px,4vw,44px) max(4vw,16px)}.wrap{max-width:1150px;margin:0 auto}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.2;margin:0 0 12px}h2{font-size:clamp(20px,2.4vw,26px);margin:0 0 10px}
+section{border-top:1px solid var(--line)}
+.lead{font-size:17px;max-width:62em;margin:0}
+.key{background:#eef3fd;border-left:4px solid var(--k);border-radius:8px;padding:12px 16px;margin:14px 0}
+figure{margin:14px 0 18px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.figin{background:#fff;border-radius:8px;padding:10px;overflow-x:auto}.figin svg{min-width:720px}
+svg{display:block;width:100%;height:auto}svg text{font-family:inherit}
+figcaption{font-size:15px;color:var(--mute);margin-top:10px}figcaption b{color:var(--ink)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin:10px 0 18px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:640px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#f3f4f7}tr:last-child td{border-bottom:0}
+code{background:#f1f3f6;border-radius:4px;padding:1px 5px;font-size:14px}
+.note{font-size:14px;color:var(--mute)}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+ol li,ul li{margin:4px 0}
+</style></head><body>
+<div class="band"><div class="wrap">
+<h1>uniq 손실: 기존에는 어떻게 작동했고, C2 고정에서는 왜 약해졌나</h1>
+<p class="lead"><b>결론:</b> 같은 uniq 손실 식을 그대로 썼지만, C2 고정 구조에서는 손실에 넣는 z가 "C2 중심을 뺀 잔차"라서 벌점이 잘 생기지 않는다. 그래서 충돌이 남는다(Train 충돌률 54~63%, 기존 약 8.5%). 벌점을 <b>방향(cos)</b>이 아니라 <b>코드</b> 기준으로 주고, 약 1에폭마다 만드는 <b>충돌표</b>로 벌점 대상을 정하면 배치를 바꾸지 않고 고칠 수 있다.</p>
+</div></div>
+
+<section class="band"><div class="wrap">
+<h2>1. uniq 손실이 하는 일 (식은 기존과 같다)</h2>
+<ol>
+<li>한 배치(256개) 안에서 (c1, c2, c3)가 똑같은 기사 쌍(= 충돌 쌍)을 찾는다.</li>
+<li>그 두 기사의 z0 방향 유사도 cos를 잰다.</li>
+<li>cos가 <b>margin 0.5보다 크면</b> 그만큼 벌점: <code>max(0, cos − 0.5)</code>. 충돌 쌍 평균을 내고 가중치 0.05를 곱해 전체 손실에 더한다.</li>
+<li>충돌 쌍이 없거나, 있어도 cos ≤ 0.5이면 벌점은 0이다.</li>
+</ol>
+<div class="key">손실은 "두 기사를 <b>다른 코드</b>로 보내라"가 아니라 "두 기사의 z0 <b>방향</b>을 60°(cos 0.5) 넘게 벌려라"만 요구한다. 방향이 벌어지면 다른 코드로 갈 <i>가능성</i>이 커질 뿐이다.</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>2. 기존 H와 C2 고정: 같은 식, 다른 결과</h2>
+<figure><div class="figin"><svg viewBox="0 0 1100 430" role="img" aria-label="기존 구조와 C2 고정 구조에서 uniq 손실 비교">
+<text x="20" y="28" font-size="16" font-weight="800" fill="#14181f">기존 H: z0 = 인코더 출력 h (C1 · C2 성분이 그대로 들어 있음)</text>
+<g transform="translate(20,40)">
+<rect x="0" y="0" width="520" height="340" rx="10" fill="#f8f9fb" stroke="#e3e6eb"/>
+<circle cx="40" cy="300" r="4" fill="#5b6577"/><text x="22" y="324" font-size="12.5" fill="#5b6577">원점</text>
+<line x1="40" y1="300" x2="380" y2="120" stroke="#1f3f99" stroke-width="3"/>
+<text x="150" y="178" font-size="13" fill="#1f3f99" font-weight="700" transform="rotate(-28 150 178)">Q1 + Q2 (같은 c1 · c2 = 공통 성분)</text>
+<path d="M330,40 L430,250" stroke="#c9ced8" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="436" y="246" font-size="12" fill="#8a93a6">c3 경계</text>
+<line x1="40" y1="300" x2="392" y2="92" stroke="#257de0" stroke-width="1.5" stroke-dasharray="4 3"/>
+<line x1="40" y1="300" x2="400" y2="140" stroke="#f47230" stroke-width="1.5" stroke-dasharray="4 3"/>
+<circle cx="392" cy="92" r="7" fill="#257de0" stroke="#fff" stroke-width="2"/><text x="402" y="88" font-size="14" font-weight="700" fill="#257de0">a</text>
+<circle cx="400" cy="140" r="7" fill="#f47230" stroke="#fff" stroke-width="2"/><text x="410" y="144" font-size="14" font-weight="700" fill="#f47230">b</text>
+<path d="M404,150 Q430,200 456,206" fill="none" stroke="#c4561c" stroke-width="2.2" marker-end="url(#ar)"/>
+<circle cx="462" cy="208" r="7" fill="none" stroke="#f47230" stroke-width="2" stroke-dasharray="3 2"/>
+<text x="300" y="272" font-size="13" fill="#14181f">(c1, c2, c3) 같음 · cos(a, b) = 0.99</text>
+<text x="300" y="292" font-size="13" fill="#0b7a5f" font-weight="700">cos &gt; 0.5 → 벌점 0.49 → b를 밀어냄</text>
+<text x="300" y="312" font-size="13" fill="#14181f">→ c3(또는 c2) 경계를 넘어 충돌이 풀림</text>
+</g>
+<text x="580" y="28" font-size="16" font-weight="800" fill="#14181f">C2 고정: z0 = 인코더(e5 − C2 중심) (공통 성분을 이미 뺐음)</text>
+<g transform="translate(560,40)">
+<rect x="0" y="0" width="520" height="340" rx="10" fill="#f8f9fb" stroke="#e3e6eb"/>
+<g transform="translate(-10,0)">
+<path d="M219.0,233.2 L267.1,166.5 L219.4,108.9 L148.1,106.1 L103.9,182.0 L156.9,231.0Z" fill="#e8eefb" stroke="none"/>
+<path d="M219.0,233.2 L267.1,166.5 L219.4,108.9 L148.1,106.1 L103.9,182.0 L156.9,231.0Z" fill="none" stroke="#c9ced8" stroke-width="1.2"/><path d="M330.0,162.8 L330.0,20.0 L255.0,20.0 L219.4,108.9 L267.1,166.5Z" fill="none" stroke="#c9ced8" stroke-width="1.2"/><path d="M258.8,320.0 L330.0,320.0 L330.0,162.8 L267.1,166.5 L219.0,233.2Z" fill="none" stroke="#c9ced8" stroke-width="1.2"/><path d="M105.0,20.0 L30.0,20.0 L30.0,190.7 L103.9,182.0 L148.1,106.1Z" fill="none" stroke="#c9ced8" stroke-width="1.2"/><path d="M30.0,320.0 L122.3,320.0 L156.9,231.0 L103.9,182.0 L30.0,190.7Z" fill="none" stroke="#c9ced8" stroke-width="1.2"/><path d="M255.0,20.0 L105.0,20.0 L148.1,106.1 L219.4,108.9Z" fill="none" stroke="#c9ced8" stroke-width="1.2"/><path d="M122.3,320.0 L258.8,320.0 L219.0,233.2 L156.9,231.0Z" fill="none" stroke="#c9ced8" stroke-width="1.2"/>
+<rect x="178.7" y="161.2" width="12" height="12" fill="#fff" stroke="#1f3f99" stroke-width="2.4" transform="rotate(45 184.7 167.2)"/><rect x="277.1" y="79.6" width="12" height="12" fill="#fff" stroke="#8a93a6" stroke-width="2.4" transform="rotate(45 283.1 85.6)"/><rect x="286.5" y="239.0" width="12" height="12" fill="#fff" stroke="#8a93a6" stroke-width="2.4" transform="rotate(45 292.5 245.0)"/><rect x="70.9" y="98.4" width="12" height="12" fill="#fff" stroke="#8a93a6" stroke-width="2.4" transform="rotate(45 76.9 104.4)"/><rect x="89.6" y="257.8" width="12" height="12" fill="#fff" stroke="#8a93a6" stroke-width="2.4" transform="rotate(45 95.6 263.8)"/><rect x="183.4" y="42.1" width="12" height="12" fill="#fff" stroke="#8a93a6" stroke-width="2.4" transform="rotate(45 189.4 48.1)"/><rect x="174.0" y="290.6" width="12" height="12" fill="#fff" stroke="#8a93a6" stroke-width="2.4" transform="rotate(45 180.0 296.6)"/>
+<circle cx="180" cy="170" r="3.5" fill="#5b6577"/>
+<line x1="180" y1="170" x2="215.6" y2="141.9" stroke="#257de0" stroke-width="1.6" stroke-dasharray="4 3"/><circle cx="215.6" cy="141.9" r="7" fill="#257de0" stroke="#fff" stroke-width="2"/><text x="226.6" y="146.9" font-size="14" font-weight="700" fill="#257de0">a</text><line x1="180" y1="170" x2="210.0" y2="198.1" stroke="#f47230" stroke-width="1.6" stroke-dasharray="4 3"/><circle cx="210.0" cy="198.1" r="7" fill="#f47230" stroke="#fff" stroke-width="2"/><text x="221.0" y="203.1" font-size="14" font-weight="700" fill="#f47230">b</text>
+</g>
+<text x="350" y="64" font-size="13" fill="#14181f">◇ = C3 코드</text>
+<text x="350" y="84" font-size="13" fill="#1f3f99">파란 칸 = 가운데 코드가</text>
+<text x="350" y="104" font-size="13" fill="#1f3f99">가장 가까운 영역 (a · b 둘 다)</text>
+<text x="350" y="196" font-size="13" fill="#14181f">(c1, c2, c3) 같음</text>
+<text x="350" y="216" font-size="13" fill="#14181f">cos(a, b) = 0.15</text>
+<text x="350" y="236" font-size="13" fill="#c4561c" font-weight="700">cos &lt; 0.5 → 벌점 0</text>
+<text x="350" y="256" font-size="13" fill="#c4561c" font-weight="700">→ 아무도 안 밀림</text>
+<text x="350" y="276" font-size="13" fill="#14181f">→ 충돌이 그대로 남음</text>
+</g>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#c4561c"/></marker>
+<marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#1f3f99"/></marker></defs>
+<text x="20" y="410" font-size="13" fill="#5b6577">개념 그림(2차원, 설명용 숫자). 실제 z는 128차원이다. 같은 손실 식인데, 무엇을 z0로 넣느냐에 따라 벌점이 생기기도 하고 안 생기기도 한다.</text>
+</svg></div>
+<figcaption><b>기존 H는 z0 = 인코더 출력 h를 쓴다.</b> h에는 같은 c1 · c2가 공유하는 큰 성분(Q1 + Q2)이 들어 있어, 같은 묶음 기사끼리는 cos가 1에 가깝다. 그래서 충돌하면 거의 항상 벌점이 생기고, b가 밀려 c3(또는 c2) 경계를 넘는다. <b>C2 고정은 z0 = 인코더(e5 − C2 중심)를 쓴다.</b> 공통 성분을 이미 뺐기 때문에 z0는 원점 근처에 여러 방향으로 흩어진다. 같은 코드를 받아도 cos가 0.5보다 작은 경우가 많고, 그러면 벌점이 0이라 아무도 밀리지 않는다.</figcaption></figure>
+<div class="tbl"><table>
+<tr><th></th><th>기존 H</th><th>C2 고정 (지금)</th></tr>
+<tr><td>uniq에 넣는 z0</td><td>인코더 출력 h (e5를 그대로 줄인 것)</td><td>인코더(e5 − C2 중심) (잔차를 줄인 것)</td></tr>
+<tr><td>충돌 쌍의 cos</td><td>공통 성분 때문에 높다 → 벌점이 자주 생김</td><td>공통 성분이 빠져 낮을 수 있다 → 벌점 0이 많음 (추정, 아래 확인 방법)</td></tr>
+<tr><td>밀렸을 때 바뀔 수 있는 번호</td><td>c2 또는 c3 (둘 다 학습)</td><td>c3만 (c2는 고정)</td></tr>
+<tr><td>Train 충돌률</td><td>약 8.5%</td><td>54% (변형 1) · 63% (변형 2)</td></tr>
+</table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>3. 지금 구조에서 생기는 문제 네 가지</h2>
+<div class="tbl"><table>
+<tr><th>문제</th><th>내용</th><th>근거</th></tr>
+<tr><td class="bad">① 방향 기준</td><td>cos가 0.5 밑이면 벌점 0. 같은 코드를 받아도 손실이 "충돌 없음"처럼 보인다.</td><td>손실 식 (기존 코드 그대로)</td></tr>
+<tr><td class="bad">② 잔차 z0</td><td>C2 중심을 뺀 z0는 같은 묶음끼리도 방향이 제각각이라 ①이 자주 일어난다.</td><td>구조 차이 (추정, 확인 필요)</td></tr>
+<tr><td class="bad">③ 쌍이 적음</td><td>무작위 배치 256개에 충돌 쌍은 평균 약 5쌍. 손실이 작동할 기회가 적다.</td><td>충돌 쌍 8,942개 × (256개 쌍 수 ÷ 10,419개 쌍 수) ≈ 5.4</td></tr>
+<tr><td class="bad">④ 힘이 약하고 코드북은 못 움직임</td><td>가중치 0.05 (복원 1, 코드북 0.25보다 작음). 그리고 z0만 밀고 C3 코드 위치는 안 바꾼다.</td><td>설정 · 손실 식</td></tr>
+</table></div>
+<p class="note">학습 기록에서 uniq 손실 값이 내내 작았던 것은 ①~③과 맞는다. 오래 학습할수록 충돌이 늘어난 것(30 epoch 54% → 390 epoch 61%)도, uniq가 그 흐름을 막지 못했다는 뜻이다.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>4. 어떻게 바꾸면 되나</h2>
+<figure><div class="figin"><svg viewBox="0 0 1100 420" role="img" aria-label="고치는 방법 두 가지">
+<text x="20" y="28" font-size="16" font-weight="800" fill="#14181f">고치기 ①: 벌점을 '방향'이 아니라 '코드'로 준다</text>
+<g transform="translate(20,40)">
+<rect x="0" y="0" width="520" height="340" rx="10" fill="#f8f9fb" stroke="#e3e6eb"/>
+<g transform="translate(-10,0)">
+<path d="M219.0,233.2 L267.1,166.5 L219.4,108.9 L148.1,106.1 L103.9,182.0 L156.9,231.0Z" fill="#e8eefb"/>
+<path d="M258.8,320.0 L330.0,320.0 L330.0,162.8 L267.1,166.5 L219.0,233.2Z" fill="#fdeee6"/>
+<path d="M219.0,233.2 L267.1,166.5 L219.4,108.9 L148.1,106.1 L103.9,182.0 L156.9,231.0Z" fill="none" stroke="#c9ced8" stroke-width="1.2"/><path d="M330.0,162.8 L330.0,20.0 L255.0,20.0 L219.4,108.9 L267.1,166.5Z" fill="none" stroke="#c9ced8" stroke-width="1.2"/><path d="M258.8,320.0 L330.0,320.0 L330.0,162.8 L267.1,166.5 L219.0,233.2Z" fill="none" stroke="#c9ced8" stroke-width="1.2"/><path d="M105.0,20.0 L30.0,20.0 L30.0,190.7 L103.9,182.0 L148.1,106.1Z" fill="none" stroke="#c9ced8" stroke-width="1.2"/><path d="M30.0,320.0 L122.3,320.0 L156.9,231.0 L103.9,182.0 L30.0,190.7Z" fill="none" stroke="#c9ced8" stroke-width="1.2"/><path d="M255.0,20.0 L105.0,20.0 L148.1,106.1 L219.4,108.9Z" fill="none" stroke="#c9ced8" stroke-width="1.2"/><path d="M122.3,320.0 L258.8,320.0 L219.0,233.2 L156.9,231.0Z" fill="none" stroke="#c9ced8" stroke-width="1.2"/>
+<rect x="178.7" y="161.2" width="12" height="12" fill="#fff" stroke="#1f3f99" stroke-width="2.4" transform="rotate(45 184.7 167.2)"/><rect x="277.1" y="79.6" width="12" height="12" fill="#fff" stroke="#8a93a6" stroke-width="2.4" transform="rotate(45 283.1 85.6)"/><rect x="286.5" y="239.0" width="12" height="12" fill="#fff" stroke="#1f3f99" stroke-width="2.4" transform="rotate(45 292.5 245.0)"/><rect x="70.9" y="98.4" width="12" height="12" fill="#fff" stroke="#8a93a6" stroke-width="2.4" transform="rotate(45 76.9 104.4)"/><rect x="89.6" y="257.8" width="12" height="12" fill="#fff" stroke="#8a93a6" stroke-width="2.4" transform="rotate(45 95.6 263.8)"/><rect x="183.4" y="42.1" width="12" height="12" fill="#fff" stroke="#8a93a6" stroke-width="2.4" transform="rotate(45 189.4 48.1)"/><rect x="174.0" y="290.6" width="12" height="12" fill="#fff" stroke="#8a93a6" stroke-width="2.4" transform="rotate(45 180.0 296.6)"/>
+<line x1="210.0" y1="198.1" x2="184.7" y2="167.2" stroke="#1f3f99" stroke-width="1.5"/>
+<line x1="210.0" y1="198.1" x2="292.5" y2="245.0" stroke="#c4561c" stroke-width="1.5" stroke-dasharray="4 3"/>
+<circle cx="215.6" cy="141.9" r="7" fill="#257de0" stroke="#fff" stroke-width="2"/><text x="226.6" y="146.9" font-size="14" font-weight="700" fill="#257de0">a</text><circle cx="210.0" cy="198.1" r="7" fill="#f47230" stroke="#fff" stroke-width="2"/><text x="221.0" y="203.1" font-size="14" font-weight="700" fill="#f47230">b</text>
+<path d="M216.0,204.1 L253.1,221.2" stroke="#c4561c" stroke-width="2.4" marker-end="url(#ar3)"/>
+<circle cx="261.1" cy="227.2" r="7" stroke-dasharray="3 2" fill="none" stroke="#f47230" stroke-width="2"/><text x="272.1" y="232.2" font-size="14" font-weight="700" fill="#f47230">b′</text>
+</g>
+<text x="345" y="56" font-size="13" fill="#1f3f99">파란 칸: 지금 코드</text><text x="345" y="74" font-size="13" fill="#1f3f99">(a와 같은 코드)</text>
+<text x="345" y="98" font-size="13" fill="#c4561c">주황 칸: b의 두 번째로</text><text x="345" y="116" font-size="13" fill="#c4561c">가까운 코드</text>
+<text x="345" y="150" font-size="13" fill="#14181f">b → 지금 코드 거리² 0.18</text>
+<text x="345" y="170" font-size="13" fill="#14181f">b → 두 번째 코드 거리² 1.02</text>
+<text x="345" y="200" font-size="13" fill="#0b7a5f" font-weight="700">벌점 = max(0,</text><text x="345" y="218" font-size="13" fill="#0b7a5f" font-weight="700">두 번째 − (1−m)×지금)</text>
+<text x="345" y="240" font-size="13" fill="#0b7a5f" font-weight="700">→ 경계를 조금 넘을 때까지</text><text x="345" y="258" font-size="13" fill="#0b7a5f" font-weight="700">벌점이 남는다</text>
+<text x="345" y="290" font-size="13" fill="#14181f">b′: 다른 코드를 받음</text><text x="345" y="308" font-size="13" fill="#14181f">= 충돌 풀림</text>
+</g>
+<text x="580" y="28" font-size="16" font-weight="800" fill="#14181f">고치기 ②: 충돌표로 벌점 대상을 정한다 (배치는 그대로)</text>
+<g transform="translate(560,40)">
+<rect x="0" y="0" width="520" height="340" rx="10" fill="#f8f9fb" stroke="#e3e6eb"/>
+<text x="20" y="32" font-size="14" font-weight="700" fill="#14181f">1. 약 1에폭마다: Train 10,419개 전체 → 인코더 → 충돌표</text>
+<rect x="20" y="46" width="480" height="22" fill="#eef0f4"/><text x="30" y="62" font-size="13" font-weight="700" fill="#14181f">기사</text><text x="90" y="62" font-size="13" font-weight="700" fill="#14181f">SID</text><text x="200" y="62" font-size="13" font-weight="700" fill="#14181f">상태</text><text x="400" y="62" font-size="13" font-weight="700" fill="#14181f">벌점 대상</text><rect x="20" y="68" width="480" height="22" fill="#fff" stroke="#e3e6eb"/><text x="30" y="84" font-size="13" fill="#14181f" font-weight="700">A</text><text x="90" y="84" font-size="13" fill="#14181f">(3, 17, 42)</text><text x="200" y="84" font-size="13" fill="#14181f">대표 · 코드에 가장 가까움</text><text x="400" y="84" font-size="13" font-weight="700" fill="#14181f">아니요</text><rect x="20" y="90" width="480" height="22" fill="#fff" stroke="#e3e6eb"/><text x="30" y="106" font-size="13" fill="#14181f" font-weight="700">B</text><text x="90" y="106" font-size="13" fill="#14181f">(3, 17, 42)</text><text x="200" y="106" font-size="13" fill="#14181f">겹침</text><text x="400" y="106" font-size="13" font-weight="700" fill="#c4561c">예</text><rect x="20" y="112" width="480" height="22" fill="#fff" stroke="#e3e6eb"/><text x="30" y="128" font-size="13" fill="#14181f" font-weight="700">C</text><text x="90" y="128" font-size="13" fill="#14181f">(3, 17, 42)</text><text x="200" y="128" font-size="13" fill="#14181f">겹침</text><text x="400" y="128" font-size="13" font-weight="700" fill="#c4561c">예</text><rect x="20" y="134" width="480" height="22" fill="#fff" stroke="#e3e6eb"/><text x="30" y="150" font-size="13" fill="#14181f" font-weight="700">D</text><text x="90" y="150" font-size="13" fill="#14181f">(5, 2, 9)</text><text x="200" y="150" font-size="13" fill="#14181f">혼자</text><text x="400" y="150" font-size="13" font-weight="700" fill="#14181f">아니요</text>
+<text x="20" y="182" font-size="14" font-weight="700" fill="#14181f">2. 학습: 평소처럼 무작위 256개 배치</text>
+<circle cx="34" cy="208" r="9" fill="#c9ced8"/><circle cx="64" cy="208" r="9" fill="#c9ced8"/><circle cx="94" cy="208" r="9" fill="#c9ced8"/><circle cx="124" cy="208" r="9" fill="#c9ced8"/><circle cx="154" cy="208" r="9" fill="#c9ced8"/><circle cx="184" cy="208" r="9" fill="#f47230"/><text x="184" y="212" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">B</text><circle cx="214" cy="208" r="9" fill="#c9ced8"/><circle cx="244" cy="208" r="9" fill="#c9ced8"/><circle cx="274" cy="208" r="9" fill="#c9ced8"/><circle cx="304" cy="208" r="9" fill="#c9ced8"/><circle cx="334" cy="208" r="9" fill="#c9ced8"/><circle cx="364" cy="208" r="9" fill="#5b6577"/><text x="364" y="212" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">D</text><circle cx="394" cy="208" r="9" fill="#c9ced8"/><circle cx="424" cy="208" r="9" fill="#c9ced8"/><circle cx="454" cy="208" r="9" fill="#c9ced8"/><circle cx="484" cy="208" r="9" fill="#c9ced8"/>
+<text x="20" y="242" font-size="13" fill="#c4561c" font-weight="700">B가 들어오면 표를 보고 B 혼자 벌점 (A · C가 같은 배치에 없어도 됨)</text>
+<text x="20" y="262" font-size="13" fill="#14181f">D는 벌점 없음 · 이미 다른 코드로 옮긴 기사도 바로 벌점 멈춤</text>
+<text x="20" y="298" font-size="14" font-weight="700" fill="#14181f">3. 다음 에폭: 표를 새로 만든다</text>
+<text x="20" y="320" font-size="13" fill="#0b7a5f" font-weight="700">충돌이 풀린 기사는 대상에서 빠지고, 새로 겹친 기사는 들어온다</text>
+</g>
+<defs><marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#c4561c"/></marker></defs>
+<text x="20" y="405" font-size="13" fill="#5b6577">① 그림은 개념용 2차원 예시. ② 그림의 SID와 점 16개는 설명용이다 (실제 배치는 256개).</text>
+</svg></div>
+<figcaption><b>① 코드 기준 벌점:</b> 충돌 쌍 중 한 기사(b)에 대해 "두 번째로 가까운 코드까지 거리² − (1 − m) × 지금 코드까지 거리²"가 0보다 크면 벌점을 준다 (두 번째 거리²로 나눠 크기를 맞춤, m = 0.1). 예시 b는 (1.02 − 0.9 × 0.18) ÷ 1.02 ≈ 0.84. 벌점을 줄이려면 b가 두 번째 코드 쪽으로 움직여야 하고, 두 번째 코드가 지금 코드보다 10% 이상 가까워져야 0이 된다. b가 경계를 넘어 다른 코드를 받을 때까지 벌점이 남으므로, 방향만 벌리고 끝나는 일이 없다. <b>② 충돌표:</b> 기존 cos 벌점은 두 기사를 비교하므로 짝이 같은 배치에 있어야 했다(배치당 약 5쌍). 코드 기준 벌점은 기사 하나씩 계산되므로, 약 1에폭마다 Train 전체의 SID를 구해 "겹쳤고 대표가 아닌 기사"를 표시해 두면 된다. 배치는 기존과 같은 무작위 256개라 배치 쏠림이 없고, 겹친 기사가 배치에 들어올 때마다 벌점을 받는다. 표를 만드는 비용은 에폭마다 인코더를 한 번 더 통과시키는 정도다.</figcaption></figure>
+<div class="tbl"><table>
+<tr><th>방법</th><th>바뀌는 것</th><th>기대 효과</th><th>주의</th></tr>
+<tr><td><b>① 코드 기준 벌점</b></td><td>uniq 손실 식 (새 코드)</td><td>충돌을 직접 줄임</td><td>복원이 조금 나빠질 수 있다. m · 가중치를 정해야 함</td></tr>
+<tr><td><b>② 충돌표</b> (①과 함께)</td><td>벌점 대상을 정하는 방식 (배치는 그대로)</td><td>짝이 같은 배치에 없어도 겹친 기사마다 벌점</td><td>표는 약 1에폭마다 갱신되므로 그 사이 새로 생긴 충돌은 다음 표에서 잡힘</td></tr>
+<tr><td>C2 묶음 배치</td><td>배치 뽑는 방식</td><td>배치 안 충돌 쌍이 늘어남</td><td>한 배치가 한쪽 주제에 쏠려 학습이 흔들릴 수 있음 → 쓰지 않음</td></tr>
+<tr><td>③ 기존 식 그대로, margin ↓ · 가중치 ↑</td><td>설정 값만</td><td>가장 간단</td><td>①의 근본 문제(방향 기준)는 그대로</td></tr>
+<tr><td>④ z0를 C2 중심과 함께 비교</td><td>uniq에 넣는 z0</td><td>기존 H처럼 벌점이 생기게 함</td><td>c2가 고정이라 결국 c3만 움직임. 효과 불확실</td></tr>
+</table></div>
+<div class="key"><b>추천:</b> ① 코드 기준 벌점 + ② 충돌표를 같이 쓰고, 배치는 기존 그대로 둔다. 바꾸면 RQ-VAE부터 다시 학습해야 하고(변형 하나에 RQ-VAE 약 8분, 전체 약 1시간), 기존 H와 학습 방식이 달라지므로 "C2 고정 + 새 uniq"로 따로 이름을 붙여 비교한다.</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>5. 아직 확인 안 한 것과 확인 방법</h2>
+<ul>
+<li><b>②(잔차 z0라서 cos가 낮다)는 추정이다.</b> 학습된 모델로 Train 충돌 쌍의 cos를 직접 재면 확인된다. 대부분 0.5 아래라면 이 설명이 맞다.</li>
+<li>기존 H의 충돌 쌍 cos도 같이 재서 비교하면 더 확실하다.</li>
+<li>uniq 손실 값 자체는 학습 기록(metrics_validation.csv의 uniq 열)에서 바로 볼 수 있다.</li>
+<li><b>새 uniq의 효과는 RQ-VAE만으로 먼저 판단한다.</b> 변형 하나로 RQ-VAE를 다시 학습해 Train 충돌률(지금 54%)이 얼마나 내려가는지, 복원 손실이 얼마나 나빠지는지를 본다. 충돌이 크게 줄 때만 Transformer까지 돌린다.</li>
+</ul>
+<p class="note">그림 1 · 3은 2차원 설명용 예시(숫자는 그림 속 점으로 계산)이고, 충돌률 · 충돌 쌍 수 · 설정 값은 실제 결과와 실험 설정이다.</p>
+</div></section>
+</body></html>
