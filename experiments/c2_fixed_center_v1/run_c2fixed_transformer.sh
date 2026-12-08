@@ -83,6 +83,12 @@ json.dump(s, open(f"{out}/val_summary.json", "w"), indent=2)
 print(f"   Validation 앞 절반 Top-1 {s['validation_top1']:.4%} (best epoch {s['best_epoch']} / 마지막 {s['last_epoch']})")
 EOF
     finish_provenance "$OUT" 0
+    # 디스크 절약: 중간 epoch 체크포인트는 쓰지 않으므로 지운다 (best · final 은 남김). KEEP_EPOCH_CKPT=1 이면 남김
+    if [[ "${KEEP_EPOCH_CKPT:-0}" != "1" && -f "$OUT/checkpoint_best.pt" && -f "$OUT/val_summary.json" ]]; then
+        n_ck=$(find "$OUT" -maxdepth 1 -name "checkpoint_epoch_*.pt" | wc -l)
+        find "$OUT" -maxdepth 1 -name "checkpoint_epoch_*.pt" -delete
+        echo "   중간 epoch 체크포인트 ${n_ck}개 지움 (best · final 남김)"
+    fi
     echo "== 완료 (Test 는 하지 않음): $OUT"
 elif [[ "$PHASE" == "test" ]]; then
     CHOICE="${CHOICE_FILE:-$C2_ROOT/transformer/final_choice.txt}"
