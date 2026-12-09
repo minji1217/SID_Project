@@ -37,13 +37,18 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 .head { font-size:15px; font-weight:700; fill:#14181f; } .lbl { font-size:13.5px; fill:#14181f; } .sm { font-size:12px; } .m { fill:#5b6577; } .b { font-weight:700; }
 .box { fill:#fff; stroke:#cfd5de; stroke-width:1.2; }
 .arr { stroke:#5b6577; stroke-width:2; fill:none; }
+.flow { display:flex; align-items:stretch; gap:8px; }
+.fb { flex:1; background:#fff; border:1.2px solid #cfd5de; border-radius:10px; padding:10px 12px; text-align:center; display:flex; flex-direction:column; gap:2px; }
+.fb b { font-size:15px; } .fb span { color:var(--muted); font-size:13.5px; } .fb small { color:var(--muted); font-size:12px; }
+.fa { align-self:center; color:var(--muted); font-size:20px; }
+@media (max-width:600px) { .flow { flex-direction:column; } .fa { transform:rotate(90deg); } }
 </style></head><body>
 <svg width="0" height="0" style="position:absolute"><defs>
 <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#5b6577"/></marker>
 </defs></svg>
 <main>
 <h1>12월 3일 질문 정리</h1>
-<p class="sub">교수님 질문 대비용 · 카테고리 비율, TIGER 입력, 모델별 입력 텍스트, 개체(ner_clusters) 출처, 데이터 규모(Q9, 12/7 추가) · 숫자는 seed 42 · 123 · 2026 평균 Top-1(%), 실험 H · R 순서</p>
+<p class="sub">교수님 질문 대비용 · 카테고리 비율, TIGER 입력, 모델별 입력 텍스트, 개체(ner_clusters) 출처, 데이터 규모(Q9, 12/7 추가), 모델별 설정 · 행 수(Q10 · Q11, 12/9 추가) · 숫자는 seed 42 · 123 · 2026 평균 Top-1(%), 실험 H · R 순서</p>
 
 <div class="ans">
 <b>한눈에 보기</b>
@@ -59,6 +64,8 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 <tr><td>Q7 개체 정규화는 제목·부제목 기반인가?</td><td><span class="no">아니요.</span> 텍스트를 읽지 않고, EB-NeRD가 준 <b>개체 컬럼을 정리만</b> 했다.</td></tr>
 <tr><td>Q8 ner_clusters는 제목 + 부제목에서 뽑았나?</td><td><span class="no">아니요(데이터로 추정).</span> <b>본문까지 포함한 글 전체</b>에서 뽑은 것으로 보인다. 개체의 82%가 본문에만 보인다.</td></tr>
 <tr><td>Q9 카테고리 · 서브카테고리 · 개체는 몇 개?</td><td>카테고리는 <b>26종</b>, Train 기사에는 <b>24개</b>가 나와서 c1은 24 + &lt;UNK&gt; = <b>25</b>. Train 기사의 고유 개체는 <b>30,943개</b>(그중 흔한 개체 48개는 사건 계산에서 뺌). 서브카테고리는 Train <b>151개</b> · Validation <b>146개</b>.</td></tr>
+<tr><td>Q10 모델별 설정은 어떻게 정했나?</td><td>H · R은 <b>RQ-VAE 이름</b>이다. 추천 모델은 한 번 고른 lr · dropout을 다른 후보에도 <b>그대로</b> 썼다. C2 고정 후보에서 다시 그리드한 것은 <b>우리 Transformer(튜닝 후)</b>뿐이다.</td></tr>
+<tr><td>Q11 test 행 수는 왜 다른가?</td><td>후보는 정답 + 오답 4개의 <b>SID가 모두 달라야</b> 해서, SID가 다르면 빠지는 행도 다르다. H 122,680 · R 122,573 · C2 고정 122,524 (차이 0.13% 이내).</td></tr>
 </table></div>
 </div>
 
@@ -68,6 +75,7 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 <a href="#q4">Q4 ~ Q6 · 입력 텍스트<span>SID · NRMS · EB-NeRD · MIND</span></a>
 <a href="#q7">Q7 · Q8 · 개체<span>정규화, ner_clusters 출처</span></a>
 <a href="#q9">Q9 · 데이터 규모<span>Train · Validation의 카테고리 · 개체 · 사건 수</span></a>
+<a href="#q10">Q10 · Q11 · 설정과 행 수<span>RQ-VAE · 추천 모델 설정, test 행 수 차이</span></a>
 <a href="#unk">확인 못 한 것<span>추정과 확인을 구분</span></a>
 </div>
 
@@ -495,6 +503,59 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 <li>서브카테고리는 c1 아래의 편집 분류라, C2를 만들 때 쓰지는 않는다. 다만 서브카테고리가 144개(마지막 기준)라 C2 128칸과 규모가 비슷하다. 편집 분류 정도의 세밀함이라는 뜻이다.</li>
 </ul></div>
 
+<!-- ============================ Q10 · Q11 ============================ -->
+<h2 id="q10">Q10. 모델별 설정은 어떻게 정했나? (RQ-VAE · 추천 모델 구분, 12/9 추가)</h2>
+<p class="ask">"H · R · V1은 다 V1 설정을 쓰는 거고, C2 고정은 새로 그리드한 거고, NAML · NRMS는?"</p>
+<div class="ans"><b class="big">H · R은 RQ-VAE(SID 만드는 쪽) 이름이다. 추천 모델은 설정을 한 번 골라 두고 다른 후보 파일에도 그대로 썼다.</b> C2 고정 후보에서 다시 그리드를 한 것은 우리 Transformer(튜닝 후) 하나뿐이다. NAML · NRMS는 SID를 쓰지 않고, 어떤 후보 파일로 학습 · 평가했는지만 다르다.</div>
+
+<div class="fig">
+<div class="flow">
+<div class="fb"><b>① RQ-VAE</b><span>기사 → SID (C1, C2, C3)</span><small>H · R · C2 고정</small></div>
+<div class="fa">→</div>
+<div class="fb"><b>② 후보 파일</b><span>정답 1 + 오답 4, SID 모두 다름</span><small>SID마다 파일이 다르다</small></div>
+<div class="fa">→</div>
+<div class="fb"><b>③ 추천 모델</b><span>Transformer · NAML · NRMS</span><small>SID는 Transformer만 씀</small></div>
+</div>
+<p class="cap"><b>"NAML H"</b> = H SID로 만든 후보 파일로 학습 · 평가한 NAML. NAML 모델 자체는 H든 R이든 같다.</p>
+</div>
+
+<h3>RQ-VAE (SID 만드는 쪽)</h3>
+<div class="tbl"><table style="min-width:620px">
+<tr><th style="width:16%">이름</th><th>C2 만드는 법</th><th>설정은 어떻게 정했나</th><th class="n">test 행</th></tr>
+<tr><td><b>H</b></td><td>C2 코드북 시작점 = 사건별 평균 (인코더 출력 h). 그 뒤 RQ-VAE 학습</td><td>V1과 같은 RQ-VAE 설정. 다시 탐색하지 않음</td><td class="n">122,680</td></tr>
+<tr><td><b>R</b></td><td>H와 같고, 시작점만 카테고리를 뺀 잔차 평균</td><td>H와 같음</td><td class="n">122,573</td></tr>
+<tr class="hl"><td><b>C2 고정</b></td><td>C2 = 카테고리별 가중 KMeans로 정하고 고정 (가중치 (1 + 클릭)<sup>α</sup>, 칸 수 k<sub>c</sub> ∝ D<sub>c</sub><sup>γ</sup>). RQ-VAE는 남은 잔차로 C3만 학습</td><td><b>C2 설정 9개</b>(α · γ · C2 개수)를 비교해 Validation Top-1로 고름 → <b>α 0.5 · γ 1 · C2 128개</b></td><td class="n">122,524</td></tr>
+</table></div>
+
+<h3>추천 모델 (후보 파일별 lr · dropout → test Top-1, seed 3개 평균)</h3>
+<div class="tbl"><table style="min-width:760px">
+<tr><th style="width:15%">추천 모델</th><th style="width:22%">설정 정한 곳</th><th>H 후보</th><th>R 후보</th><th>C2 고정 후보</th></tr>
+<tr class="hl"><td><b>우리 Transformer</b> (SID 사용)</td><td>V1 때 6단계 · 84개 설정 탐색</td><td>5e-5 · 0 → 27.67%</td><td>5e-5 · 0 (그대로) → 27.51%</td><td><b>튜닝 전</b>: 5e-5 · 0 (그대로) → 28.87%<br><b>튜닝 후</b>: C2 고정 후보로 다시 그리드 12개 (lr 3 × dropout 4) → 5e-5 · 0.2 → 28.83%</td></tr>
+<tr><td><b>NAML</b></td><td>H 후보로 그리드 9개 (lr 3 × dropout 3)</td><td>2e-4 · 0.3 → 29.31%</td><td>2e-4 · 0.3 (그대로) → 28.95%</td><td>아직 안 돌림</td></tr>
+<tr><td><b>NRMS 제목+부제목</b></td><td>H 후보로 그리드 9개 (따로)</td><td>2e-4 · 0.1 → 26.40%</td><td>2e-4 · 0.1 (그대로) → 26.22%</td><td>아직 안 돌림</td></tr>
+<tr><td><b>NRMS 제목</b></td><td>H 후보로 그리드 9개 (따로)</td><td>2e-4 · 0.2 → 25.06%</td><td>2e-4 · 0.2 (그대로) → 24.74%</td><td>아직 안 돌림</td></tr>
+</table></div>
+<ul>
+<li><b>그리드는 모두 같은 규칙</b>: seed 42로 설정들을 돌려 Validation Top-1이 가장 높은 것을 고르고, 그 설정으로 seed 123 · 2026을 더 돌렸다. lr 후보는 5e-5 · 1e-4 · 2e-4. dropout 후보는 NAML · NRMS 0.1 · 0.2 · 0.3, 우리 Transformer 0 · 0.1 · 0.2 · 0.3.</li>
+<li><b>NRMS 두 가지의 dropout이 다른 이유</b>: 입력(제목만 / 제목 + 부제목 30단어)이 달라 그리드를 따로 돌렸고, Validation에서 가장 좋은 값이 서로 달랐다.</li>
+<li><b>"그대로"</b> = 그 후보 파일에서 다시 탐색하지 않고 H(또는 V1)에서 고른 값을 썼다는 뜻.</li>
+</ul>
+<div class="interp"><span class="tag t-int">비교할 때</span>NAML · NRMS를 C2 고정 후보로 돌리면(H 설정 그대로), 조건이 같은 쌍은 <b>C2 고정 · 튜닝 전</b>(둘 다 C2 후보에서 따로 탐색 안 함)이다. 튜닝 후는 C2 후보에서 직접 그리드를 했으니 조금 유리하다. 다만 튜닝 전 28.87% · 튜닝 후 28.83%로 거의 같다.</div>
+
+<h2 id="q11">Q11. test 행 수는 왜 모델마다 다른가? (12/9 추가)</h2>
+<div class="ans"><b class="big">후보 파일을 SID로 거르기 때문이다.</b> 후보는 "정답 1개 + 오답 4개의 SID(C1, C2, C3)가 모두 달라야 한다"는 규칙으로 만든다. 정답과 SID가 같은 오답은 빼고, 오답끼리 SID가 같으면 하나만 남긴다. 남은 오답이 4개 미만이면 그 행을 뺀다. 같은 기사라도 RQ-VAE마다 붙는 SID가 달라서, 빠지는 행 수도 달라진다.</div>
+<div class="tbl"><table>
+<tr><th>후보 파일</th><th class="n">test 행</th><th class="n">H와 차이</th></tr>
+<tr><td>H</td><td class="n">122,680</td><td class="n">—</td></tr>
+<tr><td>R</td><td class="n">122,573</td><td class="n">−107 (0.09%)</td></tr>
+<tr><td>C2 고정</td><td class="n">122,524</td><td class="n">−156 (0.13%)</td></tr>
+</table></div>
+<ul>
+<li>NAML · NRMS는 SID를 쓰지 않지만, 같은 행으로 비교하려고 H · R 후보 파일로 학습 · 평가했다. 그래서 NAML · NRMS의 행 수도 H 122,680 · R 122,573이다.</li>
+<li><b>한쪽 후보에 모두 맞추기는 어렵다.</b> 예를 들어 C2 고정 모델을 H 후보로 평가하면, 한 행 안에서 정답과 오답의 C2 고정 SID가 같아질 수 있다. SID가 같으면 점수가 같아져 구분할 수 없다. 그래서 SID를 안 쓰는 NAML · NRMS를 C2 고정 후보로 옮겨 돌리는 쪽이 쉽다.</li>
+<li>세 SID 모두에서 겹치지 않는 오답만 남긴 <b>공통 후보</b>를 새로 만들 수도 있다. 대신 모든 모델을 다시 돌려야 하고 후보 규칙도 바뀐다.</li>
+</ul>
+
 <!-- ============================ 확인 못 한 것 ============================ -->
 <h2 id="unk">확인한 것과 추정한 것</h2>
 <div class="tbl"><table>
@@ -509,6 +570,7 @@ svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Got
 <tr><td>공식 NRMS에서 부제목이 길면 제목이 잘림</td><td><span class="tag t-ex">코드 구조로 추정</span></td><td>부제목을 먼저 이어 붙이고 30토큰에서 자르는 구조다. 실제로 얼마나 잘리는지는 재지 않았다.</td></tr>
 <tr><td>카테고리 26종, Train 24개 + &lt;UNK&gt; = c1 25 · Train 기사 10,419 · 고유 개체 30,943 · 사건 9,794</td><td><span class="tag" style="background:#e3f5ea;color:#1d7a4c">확인</span></td><td>전처리 산출물 정리(category_mapping, entity_idf, event_master 행 수)</td></tr>
 <tr><td>서브카테고리 151 · 146, Validation 카테고리 25 · 개체 32,263 (새 개체 5,511), 카테고리별 기사 · 클릭</td><td><span class="tag" style="background:#e3f5ea;color:#1d7a4c">확인</span></td><td>12/7 AWS 집계(원본 파일). 기사 수가 전처리와 3~7개 다르다(필터 일부 생략)</td></tr>
+<tr><td>모델별 lr · dropout과 정한 방법 (Q10)</td><td><span class="tag" style="background:#e3f5ea;color:#1d7a4c">확인</span></td><td>결과 폴더 설정 파일 · 그리드 코드 · v2 결과 보고서, C2 고정 튜닝 결과(12/9)</td></tr>
 <tr><td>SID에 본문을 안 쓴 이유</td><td><span class="tag t-unk">모름</span></td><td>코드 · 문서에 이유가 적혀 있지 않다.</td></tr>
 <tr><td>ner_clusters를 만든 NER 도구</td><td><span class="tag t-unk">모름</span></td><td>공식 문서를 못 열었다.</td></tr>
 <tr><td>사건 신호가 약한 이유 = 정보원 차이</td><td><span class="tag t-unk">가설</span></td><td>검증하지 않았다.</td></tr>

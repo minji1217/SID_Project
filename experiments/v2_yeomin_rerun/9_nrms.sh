@@ -9,6 +9,7 @@
 #   2) 덴마크어 fastText:  mkdir -p ~/minji/fasttext && wget -c -P ~/minji/fasttext https://dl.fbaipublicfiles.com/fasttext/vectors-crawl/cc.da.300.vec.gz
 #
 #   RUN   h(기본) | r | v1   어느 실험의 1pos4neg 행을 쓸지 (NRMS 는 SID 를 안 쓴다)
+#         c2fixed_<변형>_s<seed> (예: c2fixed_a0p5_g1_s42)  C2 고정 SID 로 만든 후보 = $PRE/experiments/<RUN>/ (12/9)
 #   TEXT  title(기본, 제목만) | title_subtitle (제목 + 부제목, 30단어까지. 교수님 12/3)
 #         title_subtitle 결과는 이름 끝에 _ts 가 붙은 폴더에 따로 생긴다 (제목만 결과는 그대로)
 #   LR · DROPOUT  둘 다 주면 그리드 없이 이 설정 하나만 seed 42 · 123 · 2026 으로 돈다 (예: H 에서 고른 설정을 R 행에).
@@ -41,7 +42,11 @@ case "$RUN" in
     h|r) E="$PRE/experiments/${EXP_PREFIX}${RUN}"
         TRAIN="$E/candidate_1pos4neg_shuffled/train_sequences_1pos4neg.parquet"
         VAL="$E/split/validation_sequences_1pos4neg_half.parquet"; TEST="$E/split/test_sequences_1pos4neg.parquet" ;;
-    *) die "RUN 은 h, r, v1" ;;
+    c2fixed_*|c2tune_*) E="$PRE/experiments/$RUN"   # C2 고정 SID 로 만든 후보 (같은 스크립트 · 같은 규칙 · 같은 seed)
+        [[ -d "$E" ]] || die "후보 폴더가 없습니다: $E"
+        TRAIN="$E/candidate_1pos4neg_shuffled/train_sequences_1pos4neg.parquet"
+        VAL="$E/split/validation_sequences_1pos4neg_half.parquet"; TEST="$E/split/test_sequences_1pos4neg.parquet" ;;
+    *) die "RUN 은 h, r, v1, c2fixed_<변형>_s<seed>" ;;
 esac
 T="$REPO_ROOT/experiments/nrms_recommenders_v1"
 DATA="$V2/nrms/mind_${RUN}${TS}${LIMIT:+_limit$LIMIT}"

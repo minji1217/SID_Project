@@ -9,6 +9,7 @@
 #   TEXT=b (12/4 이전 방식)          제목 칸 = 제목, 본문 칸 = 부제목 + 본문 (앞 50단어)          → 폴더 이름 그대로
 #
 #   RUN   h(기본) | r | v1   어느 실험의 1pos4neg 행을 쓸지 (NAML 은 SID 를 안 쓴다)
+#         c2fixed_<변형>_s<seed> (예: c2fixed_a0p5_g1_s42)  C2 고정 SID 로 만든 후보 = $PRE/experiments/<RUN>/ (12/9)
 #   SUBCAT  하위 카테고리 칸에 넣을 것 (EB-NeRD 는 기사마다 0~5개, 넓은 → 좁은 순서)
 #           last  (기본, 12/4 저녁 결정) 마지막 = 가장 좁은 분류. MIND 하위 카테고리와 뜻이 같다 → 폴더 끝에 _sublast
 #           first (12/4 저녁 이전 방식) 첫 번째 = 가장 넓은 분류 → 폴더 이름 그대로
@@ -52,7 +53,11 @@ case "$RUN" in
     h|r) E="$PRE/experiments/${EXP_PREFIX}${RUN}"
         TRAIN="$E/candidate_1pos4neg_shuffled/train_sequences_1pos4neg.parquet"
         VAL="$E/split/validation_sequences_1pos4neg_half.parquet"; TEST="$E/split/test_sequences_1pos4neg.parquet" ;;
-    *) die "RUN 은 h, r, v1" ;;
+    c2fixed_*|c2tune_*) E="$PRE/experiments/$RUN"   # C2 고정 SID 로 만든 후보 (같은 스크립트 · 같은 규칙 · 같은 seed)
+        [[ -d "$E" ]] || die "후보 폴더가 없습니다: $E"
+        TRAIN="$E/candidate_1pos4neg_shuffled/train_sequences_1pos4neg.parquet"
+        VAL="$E/split/validation_sequences_1pos4neg_half.parquet"; TEST="$E/split/test_sequences_1pos4neg.parquet" ;;
+    *) die "RUN 은 h, r, v1, c2fixed_<변형>_s<seed>" ;;
 esac
 T="$REPO_ROOT/experiments/nrms_recommenders_v1"
 DATA="$V2/naml/mind_${RUN}${TX}${SC}${BS}${LIMIT:+_limit$LIMIT}"
