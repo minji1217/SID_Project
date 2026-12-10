@@ -66,6 +66,7 @@ CUDA_VISIBLE_DEVICES=0 nohup bash experiments/llm_entity_fill_v1/run_regenerate.
 - `diagnose_filled_popularity.py` (읽기만, 학습 없음): "채운 기사를 모델이 더 자주 고르게 됐다" 해석 확인. 채운 기사의 정답 비율, 모델이 채운 기사를 1등으로 고른 비율, 채운 기사가 속한 SID 묶음의 Train 정답 비율.
 - `diagnose_entity_counts.py` (읽기만, 학습 없음): 데이터셋 NER 개체와 LLM 개체 비교. 기사당 개체 수, 이상한 모양의 개체 (1~2글자 · 숫자 · 소문자 시작 · 긴 이름 · 같은 이름 여러 종류) 예시, 원래 · 채운 기사별 사건 묶임 비율.
 - `diagnose_old_article_effect.py` (읽기만, 학습 없음): 채운 기사가 덜 클릭되는 것이 "개체 없음" 때문인지 "옛 기사" 때문인지. Test 후보를 Train/새 기사 × 원래/채운 × 기사 나이로 나눠 정답 비율과 모델이 1등으로 고른 비율.
+- `diagnose_filled_sid_codes.py` (읽기만, 학습 없음): 모델이 채운 새 기사를 왜 과하게 고르는지. 단계별(c1 · c2 · c3) 점수 차이, 코드의 Train 정답 비율 · 크기 · 채운 기사 비율, 가장 과하게 고른 코드 10개와 기사 제목.
 - 결과: `data/output/llm_entity_fill_v1/regen/` (raw · pre · c2 · regen_compare.json · regen_summary.json),
   RQ-VAE 는 `data/output/rqvae/llmfill_a0p5_g1_lu0.05_m0.5_s42/`. 로그 `~/minji/llmfill_regen_logs/`.
 
@@ -83,4 +84,5 @@ python experiments/llm_entity_fill_v1/tests/test_diagnose_drop_offline.py   # te
 python experiments/llm_entity_fill_v1/tests/test_diagnose_popularity_offline.py   # 채운 기사 인기 진단
 python experiments/llm_entity_fill_v1/tests/test_diagnose_entity_counts_offline.py   # NER · LLM 개체 수 · 모양
 python experiments/llm_entity_fill_v1/tests/test_diagnose_old_effect_offline.py   # 옛 기사 효과
+python experiments/llm_entity_fill_v1/tests/test_diagnose_sid_codes_offline.py   # 채운 새 기사 SID 코드
 ```
