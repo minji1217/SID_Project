@@ -224,7 +224,7 @@ def main() -> int:
         "targets_matched_new": sum(ln[x] is not None for x in nt),
         "non_target_link_changed": sum(lo[x] != ln[x] for x in nk)}
     r = res["new_articles"]
-    print(f"   보고  새 기사 {r['n']:,}: 기존 사건에 붙음 {r['matched_old']:,} → {r['matched_new']:,}"
+    print(f"   보고  새 기사 {r['n']:,}: 앞서 나온 사건(Train 또는 먼저 나온 새 기사)에 붙음 {r['matched_old']:,} → {r['matched_new']:,}"
           f" · 대상 {r['targets']:,} 중 {r['targets_matched_old']:,} → {r['targets_matched_new']:,}"
           f" · 대상 아닌 새 기사 중 붙는 곳이 바뀐 기사 {r['non_target_link_changed']:,}")
 
