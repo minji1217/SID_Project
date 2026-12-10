@@ -49,6 +49,21 @@ p1 결과는 `quality_<모델>/` 에 있다.
 | quality_report.md / .json | 채점 결과 · 비용 어림 |
 | per_article.parquet · link_pairs.parquet | 기사별 차이 · 사건 연결 짝 |
 
+## 3단계 실행 (AWS, 2단계 fetch 가 끝난 뒤)
+```bash
+cd ~/minji/SID_tune
+# 먼저 전처리 · C2 · 비교까지만 (GPU 학습 전에 무엇이 바뀌었는지 확인)
+STOP_AFTER=compare CUDA_VISIBLE_DEVICES=0 nohup bash experiments/llm_entity_fill_v1/run_regenerate.sh > ~/minji/llmfill_regen.log 2>&1 &
+# 확인 후 나머지 (끝난 단계는 건너뜀): RQ-VAE → SID → 후보 → Transformer seed 3개 → Test
+CUDA_VISIBLE_DEVICES=0 nohup bash experiments/llm_entity_fill_v1/run_regenerate.sh > ~/minji/llmfill_regen2.log 2>&1 &
+```
+- `build_augmented_articles.py`: 원문 복사본 `regen/raw/articles.parquet` (원본은 읽기만). 원래 개체는 그대로 두고 LLM 개체를 덧붙인다.
+  표기는 원래 NER 에 맞춘다: `a-b` → `a - b`, 끝의 `'s` 뺌. 끝 마침표 · 이름 가운데 아포스트로피는 그대로 (개수만 기록).
+- 전처리는 `SID_ARTICLES_PATH` 로 이 복사본을 읽는다 (없으면 기존과 똑같이 `data/raw/articles.parquet`).
+- `compare_regen.py`: 기사 목록 · 임베딩이 같은지 확인하고, 변환표 · 흔한 개체 · 사건 · 새 기사 연결이 얼마나 바뀌었는지 보고한다.
+- 결과: `data/output/llm_entity_fill_v1/regen/` (raw · pre · c2 · regen_compare.json · regen_summary.json),
+  RQ-VAE 는 `data/output/rqvae/llmfill_a0p5_g1_lu0.05_m0.5_s42/`. 로그 `~/minji/llmfill_regen_logs/`.
+
 ## 보고서에서 볼 것
 - **사건 연결 (전부 줄)**: "LLM 만 연결(잘못 연결)" 이 적어야 한다. 틀린 개체가 남의 사건을 묶는 쪽이 더 위험하다.
 - **사건 비교용 개체 정밀도 (LLM 개체 전부)**: 흔한 개체를 뺀 개체 기준. 재생성에서 실제로 사건 묶기에 쓰이는 값이다.
@@ -58,4 +73,5 @@ p1 결과는 `quality_<모델>/` 에 있다.
 ## 점검
 ```bash
 python experiments/llm_entity_fill_v1/tests/test_offline.py   # API 없이 가짜 데이터로 전체 흐름 확인
+python experiments/llm_entity_fill_v1/tests/test_regen_offline.py   # 원문 복사본 · 전처리가 복사본을 읽는지
 ```

@@ -26,7 +26,9 @@ OUTPUT_DIR = Path(
 
 
 # 원본 파일 경로
-ARTICLES_PATH = RAW_DIR / "articles.parquet"
+# SID_ARTICLES_PATH 환경변수가 있으면 그 기사 파일을 쓴다 (TODO1: LLM 개체를 넣은 복사본).
+# 없으면 기존과 똑같이 data/raw/articles.parquet.
+ARTICLES_PATH = Path(os.environ.get("SID_ARTICLES_PATH", str(RAW_DIR / "articles.parquet")))
 
 TRAIN_BEHAVIORS_PATH = RAW_DIR / "train" / "behaviors.parquet"
 TRAIN_HISTORY_PATH = RAW_DIR / "train" / "history.parquet"

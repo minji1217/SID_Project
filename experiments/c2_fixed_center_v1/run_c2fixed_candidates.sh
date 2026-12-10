@@ -9,7 +9,7 @@
 #   C2_VARIANT  (필수),  SEED  RQ-VAE seed 기본 42
 #   SID_PATH    기본 <C2_ROOT>/sid/<변형>_s<SEED>/article_semantic_ids.parquet
 #   EXP         기본 c2fixed_<변형>_s<SEED>  → 결과 $PRE/experiments/$EXP/ (이미 있으면 멈춤)
-#   OLD_EXP     비교할 기존 실험, 기본 v2_h
+#   OLD_EXP     비교할 기존 실험, 기본 v2_h   (OLD_DIR 로 폴더를 직접 줄 수도 있음)
 #   C2_ROOT 기본 <repo>/data/output/c2_fixed_v1,  PRE_DIR · YM_DIR · PYTHON 은 common.sh 와 같음
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -21,7 +21,7 @@ C2_ROOT="$(realpath -m "${C2_ROOT:-$REPO_ROOT/data/output/c2_fixed_v1}")"
 SID="$(realpath -m "${SID_PATH:-$C2_ROOT/sid/${C2_VARIANT}_s${SEED}/article_semantic_ids.parquet}")"
 EXP="${EXP:-c2fixed_${C2_VARIANT}_s${SEED}}"
 E="$PRE/experiments/$EXP"
-OLD="$PRE/experiments/${OLD_EXP:-v2_h}"
+OLD="$(realpath -m "${OLD_DIR:-$PRE/experiments/${OLD_EXP:-v2_h}}")"   # OLD_DIR: 다른 전처리 폴더의 실험과 비교할 때
 export SID_OUTPUT_DIR="$PRE"
 
 echo "== 4-1 시퀀스·1pos4neg·섞기·split: C2 $C2_VARIANT · SID $SID → $E"

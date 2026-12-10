@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* VOICE work: 연구 계획서, TODO2 결과 페이지와 같은 시각 언어
-   IDEA 실험 설계 노트: 결론 → 왜 → 개념을 한 단계씩 → 다시 만들 때의 변화 → 결정 → 순서 → 품질 테스트 → 정할 것
+   IDEA 실험 설계 노트: 결론 → 왜 → 개념을 한 단계씩 → 다시 만들 때의 변화 → 결정 → 순서 → 품질 테스트 → 1단계 결과 → 정할 것
    PICTURE 표기 세 개가 키 하나로 모이는 흐름, 그리고 변환표가 바뀌는 과정 네 칸
    COLOUR 흰 바탕, 남색 #2a4d7a가 추천 · 이번 실험, 주황 #c4581f는 문제가 생기는 곳
    TYPE IBM Plex Sans KR + IBM Plex Mono(키 · 숫자)
@@ -130,11 +130,28 @@ td.rec{color:var(--accent);font-weight:700}
 .p12 i{font-family:var(--mono);font-style:normal;font-size:.86em;color:#3b4658}
 .p12 td:first-child{white-space:nowrap;font-weight:500}
 @media(max-width:560px){.p12 td:first-child{white-space:normal}table.cases tr.grp{padding:0;border:0}table.cases tr.grp td{padding:6px 12px}}
+/* 9 · 결과 */
+.ch{display:inline-block;font-family:var(--mono);font-size:12.5px;line-height:1.4;padding:2px 8px;border-radius:6px;margin:2px 2px 2px 0;border:1px solid transparent;overflow-wrap:anywhere}
+.c-real{background:#dff3ec;color:#0b6b52}
+.c-type{background:var(--accsoft);color:var(--accent)}
+.c-surf{background:#fff1d6;color:#7a5000}
+.c-q{background:var(--soft);color:var(--muted);border-color:var(--line)}
+.c-err{background:var(--negsoft);color:var(--neg)}
+.c-gold{background:#fff;color:var(--fg);border-color:#c9ced8}
+.c-noise{background:#fff;color:var(--muted);border:1px dashed #b9bfca;text-decoration:line-through}
+.legend{font-size:13px;line-height:2}
+.arts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.art{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.art .at{font-weight:700;font-size:15px;margin-bottom:4px}
+.art .al{font-size:12.5px;color:var(--muted);margin-top:4px}
+.art .an{font-size:14px;border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+@media(max-width:860px){.arts{grid-template-columns:1fr}}
+@media(max-width:560px){table.cases td.n{text-align:left;white-space:normal}}
 </style></head>
 <body><main>
 
 <header style="display:flex;flex-direction:column;gap:16px">
-<p class="meta">12/10 랩미팅 TODO1 · 계획서 · 1단계(품질 테스트) 진행 중</p>
+<p class="meta">12/10 랩미팅 TODO1 · 계획서 · 1단계(품질 테스트) 끝, 2단계 준비</p>
 <h1>개체가 빈 기사 약 3,050개를 LLM으로 채우고, 전처리부터 다시 돌려 비교한다</h1>
 <p class="lead">사건 묶기는 기사 속 개체(사람 · 조직 · 장소 이름)가 겹치는지로만 판단한다. 개체가 없는 기사는 늘 혼자 사건이 된다. 이 기사들에 LLM으로 개체를 채우고, <b>LLM 개체도 원래 개체와 똑같이</b> 다룬다. 채운 원문으로 같은 전처리를 처음부터 다시 돌려 표기 통일 변환표 · IDF · 흔한 개체 목록 · 사건을 새로 만들고, 같은 설정으로 학습해 28.87%와 비교한다.</p>
 <div class="kpis">
@@ -364,10 +381,10 @@ td.rec{color:var(--accent);font-weight:700}
 <h3 style="margin-top:6px">무엇을 보고 판단하나</h3>
 <div class="tw"><table>
 <tr><th>단계</th><th>지표</th><th>뜻</th><th class="n">지금</th></tr>
-<tr><td>1</td><td>정밀도</td><td>LLM이 뽑은 것 중 원래 있던 개체 비율. 가장 중요하다 (틀린 개체가 엉뚱한 사건을 묶는다)</td><td class="n">–</td></tr>
-<tr><td>1</td><td>재현율</td><td>원래 개체 중 LLM이 찾은 비율</td><td class="n">–</td></tr>
-<tr><td>1</td><td>목록 일치율</td><td>뽑은 이름 중 기존 개체 목록과 맞는 비율. 낮으면 다시 셀 때 새 표기가 많이 섞인다</td><td class="n">–</td></tr>
-<tr><td>1</td><td>사건 일치</td><td>원래 개체로 묶인 쌍과 LLM 개체로 묶인 쌍이 얼마나 같은지</td><td class="n">–</td></tr>
+<tr><td>1</td><td>정밀도</td><td>LLM이 뽑은 것 중 원래 있던 개체 비율. 틀린 개체가 엉뚱한 사건을 묶는다 (사건 비교용, p2)</td><td class="n">57.9%</td></tr>
+<tr><td>1</td><td>재현율</td><td>원래 개체 중 LLM이 찾은 비율 (p2)</td><td class="n">69.7%</td></tr>
+<tr><td>1</td><td>목록 일치율</td><td>뽑은 이름 중 기존 개체 목록과 맞는 비율. 낮으면 다시 셀 때 새 표기가 많이 섞인다</td><td class="n">79.6%</td></tr>
+<tr><td>1</td><td>사건 일치</td><td>원래 개체로 묶인 쌍과 LLM 개체로 묶인 쌍이 얼마나 같은지. 연결 정밀도 / 재현율 (p2)</td><td class="n">0.75 / 0.46</td></tr>
 <tr><td>3</td><td>기존 기사 중 바뀐 기사</td><td>LLM이 손대지 않았는데 개체 키 · 사건이 바뀐 Train 기사 수 (5번의 부작용 크기)</td><td class="n">0</td></tr>
 <tr><td>3</td><td>새 기사가 새 사건이 되는 비율</td><td>낮을수록 기존 사건에 많이 붙음</td><td class="n">96.1%</td></tr>
 <tr><td>3</td><td>새 기사 중 붙은 기사</td><td>Train 사건 + 앞서 생긴 새 사건</td><td class="n">106</td></tr>
@@ -511,7 +528,7 @@ Body: FC København vandt søndag 3-1 over Brøndby IF. Mads Holm blev matchvind
 <h3>p1과 p2는 무엇이 다른가</h3>
 <p>두 번 모두 <b>같은 기사 300개 · 같은 모델(Haiku 5.5) · 같은 채점</b>이다. 다른 것은 지시문과 예시다. 영어는 실제로 보내는 문장이다 <span class="real">실제 코드</span>.</p>
 <div class="tw"><table class="cases p12">
-<tr><th>항목</th><th>p1 (이미 300개 보냄)</th><th>p2 (이번에 보낼 것)</th><th>바꾼 이유 · 기대 효과</th></tr>
+<tr><th>항목</th><th>p1</th><th>p2</th><th>바꾼 이유 · 기대 효과</th></tr>
 <tr class="grp"><td colspan="4">같은 것</td></tr>
 <tr><td>시험 기사</td><td data-l="p1">개체 있는 Train 300개 (seed 42)</td><td data-l="p2">같은 300개</td><td data-l="이유">같은 시험지라야 공정하게 비교된다</td></tr>
 <tr><td>모델 · 설정</td><td data-l="p1">Haiku 5.5 · Batch · effort low · JSON 형식 고정</td><td data-l="p2">같음</td><td data-l="이유">–</td></tr>
@@ -537,8 +554,8 @@ Body: FC København vandt søndag 3-1 over Brøndby IF. Mads Holm blev matchvind
 <tr><td>같은 카테고리 후보가 모자라면</td><td data-l="p1">전체 후보에서 2개</td><td data-l="p2">같은 카테고리를 다 쓰고, 모자란 만큼 다른 카테고리에서</td><td data-l="이유">300개 중 9개가 해당 <span class="real">AWS 실제 값</span></td></tr>
 <tr class="grp"><td colspan="4">비용 · 저장</td></tr>
 <tr><td>캐시</td><td data-l="p1">지시문 + 예시까지 (카테고리 안에서 같음)</td><td data-l="p2">지시문만 (예시가 기사마다 다름)</td><td data-l="이유">Haiku에서는 300개 기준 몇 센트 차이</td></tr>
-<tr><td>요청 하나 길이</td><td data-l="p1">평균 약 4,000토큰 <span class="real">AWS 실제 값</span></td><td data-l="p2">약 6,000토큰 (어림)</td><td data-l="이유">예시가 3개 늘어난 만큼</td></tr>
-<tr><td>300개 비용</td><td data-l="p1">약 $0.06~0.1</td><td data-l="p2">약 $0.1 (어림)</td><td data-l="이유">–</td></tr>
+<tr><td>요청 하나 길이</td><td data-l="p1">평균 약 4,000토큰 <span class="real">AWS 실제 값</span></td><td data-l="p2">평균 약 6,700토큰 <span class="real">AWS 실제 값</span></td><td data-l="이유">예시가 3개 늘어난 만큼</td></tr>
+<tr><td>300개 비용</td><td data-l="p1">$0.05 <span class="real">AWS 실제 값</span></td><td data-l="p2">$0.11 <span class="real">AWS 실제 값</span></td><td data-l="이유">–</td></tr>
 <tr><td>결과 폴더</td><td data-l="p1"><code>quality_claude-haiku-5-5</code></td><td data-l="p2"><code>quality_claude-haiku-5-5_p2_ex5</code></td><td data-l="이유">따로 저장해서 덮어쓰지 않는다</td></tr>
 </table></div>
 <p>정리하면 p2는 p1에 <b>틀린 개체를 줄이는 장치</b>를 더한 것이다. 우리에게 가장 위험한 "잘못 묶음"을 줄이는 방향이라 p2가 나을 것으로 본다 (가정). 대신 애매한 개체를 빼므로 재현율은 조금 내려갈 수 있다. 최종 판단은 두 보고서의 숫자로 한다. 지시문과 예시를 함께 바꿨으므로 차이가 둘 중 무엇 때문인지는 나누지 않는다. 목적은 원인 분석이 아니라 전체를 채울 설정을 고르는 것이다.</p>
@@ -580,15 +597,132 @@ Body: FC København vandt søndag 3-1 over Brøndby IF. Mads Holm blev matchvind
 </section>
 
 <section>
-<p class="sec-no">9 · 정할 것</p>
-<h2>여섯 가지. 정했거나 추천하는 것을 첫째로 적었다</h2>
+<p class="sec-no">9 · 1단계 결과</p>
+<h2>Haiku p2로 충분하다. "LLM만 있는 개체"는 대부분 원래 NER이 놓친 진짜 개체이거나, 적는 방식만 다른 것이다</h2>
+<p>p1과 p2를 같은 300개로 돌려 채점했다. 그다음 정밀도가 왜 58%로 낮은지 기사를 직접 열어 확인했고, 원래 NER이 이름을 어떤 모양으로 적는지 세었다. 아래 숫자와 개체 이름은 모두 AWS에서 나온 실제 값이다 <span class="real">AWS 실제 값</span>. 분류는 직접 읽고 판단한 것이다.</p>
+<div class="kpis">
+<div class="kpi"><b>57.9%</b><span>p2 정밀도 (사건 비교용, LLM 개체 전부)</span></div>
+<div class="kpi"><b>69.7%</b><span>p2 재현율</span></div>
+<div class="kpi us"><b>8</b><span>p2 잘못 연결 (p1은 10)</span></div>
+<div class="kpi"><b>$0.11</b><span>p2 300개 실제 비용 (p1은 $0.05)</span></div>
+</div>
+
+<h3>① p1과 p2 숫자: 개체는 거의 같고, 사건 연결은 p2가 조금 낫다</h3>
+<div class="tw"><table class="cases">
+<tr><th>지표</th><th class="n">p1</th><th class="n">p2</th><th>읽는 법</th></tr>
+<tr><td data-l="지표">정밀도 · 사건 비교용, LLM 개체 전부</td><td class="n" data-l="p1">58.6%</td><td class="n" data-l="p2">57.9%</td><td data-l="읽는 법">같다 (흔들림 범위)</td></tr>
+<tr><td data-l="지표">재현율 · 사건 비교용</td><td class="n" data-l="p1">69.7%</td><td class="n" data-l="p2">69.7%</td><td data-l="읽는 법">같다</td></tr>
+<tr><td data-l="지표">정밀도 · 종류까지 같아야 맞음</td><td class="n" data-l="p1">61.8%</td><td class="n" data-l="p2">61.1%</td><td data-l="읽는 법">같다</td></tr>
+<tr><td data-l="지표">정밀도 · 이름만 비교</td><td class="n" data-l="p1">68.0%</td><td class="n" data-l="p2">66.9%</td><td data-l="읽는 법">종류를 무시하면 약 6% 오른다 → 종류만 다른 경우가 꽤 있다</td></tr>
+<tr><td data-l="지표">LLM 개수 / 원래 개수 (종류까지)</td><td class="n" data-l="p1">3,384 / 2,949</td><td class="n" data-l="p2">3,424 / 2,949</td><td data-l="읽는 법">LLM이 원래보다 약 16% 더 많이 찾는다</td></tr>
+<tr><td data-l="지표">목록 일치율</td><td class="n" data-l="p1">80.1%</td><td class="n" data-l="p2">79.6%</td><td data-l="읽는 법">LLM 개체의 약 20%는 Train에 없는 표기</td></tr>
+<tr><td data-l="지표">사건 연결: 맞음 · 놓침 · <b>잘못 연결</b></td><td class="n" data-l="p1">21 · 31 · <b>10</b></td><td class="n" data-l="p2">24 · 28 · <b>8</b></td><td data-l="읽는 법">p2가 조금 낫다. 다만 짝이 있는 기사가 32개뿐이라 2~3개 차이는 우연일 수 있다</td></tr>
+<tr><td data-l="지표">연결 정밀도 / 재현율</td><td class="n" data-l="p1">0.68 / 0.40</td><td class="n" data-l="p2">0.75 / 0.46</td><td data-l="읽는 법">위와 같음</td></tr>
+<tr><td data-l="지표">요청 하나 입력 토큰 (평균)</td><td class="n" data-l="p1">약 4,000</td><td class="n" data-l="p2">약 6,700</td><td data-l="읽는 법">예시가 2개 → 5개</td></tr>
+</table></div>
+<p>지시문을 고쳐도 정밀도가 그대로였다. 그렇다면 58%의 원인은 "LLM이 지어낸 개체"가 아닐 가능성이 크다. 그래서 무엇이 "틀림"으로 세어졌는지 직접 열어 봤다.</p>
+
+<h3>② 정밀도 58%의 속: 무작위 기사 12개에서 "LLM만 있는 개체" 51개를 하나씩 분류</h3>
+<p>채점에서 "LLM만 있는 개체"는 LLM은 냈는데 원래 NER에는 없어서 틀림으로 세어진 것이다. 하지만 정답(원래 NER)도 완벽하지 않다.</p>
+<div class="tw"><table class="cases">
+<tr><th>분류</th><th class="n">개수</th><th>실제 예</th><th>채점에서는</th></tr>
+<tr><td data-l="분류"><span class="ch c-real">진짜 개체, 원래 NER이 놓침</span></td><td class="n" data-l="개수">33 (65%)</td><td data-l="실제 예"><code>LOC::usa</code> · <code>ORG::fed</code> · <code>LOC::new zealand</code> · <code>PER::jimmy carter</code> · 우크라이나 기사의 지명 7개</td><td data-l="채점에서는">틀림 (실제로는 맞음)</td></tr>
+<tr><td data-l="분류"><span class="ch c-type">종류만 다름</span></td><td class="n" data-l="개수">10 (20%)</td><td data-l="실제 예"><code>brøndby</code> · <code>randers</code>: 원래 LOC, LLM ORG (축구 구단이라 LLM 쪽이 맞음) · <code>det hvide hus</code> ORG ↔ LOC</td><td data-l="채점에서는">틀림 (애매)</td></tr>
+<tr><td data-l="분류"><span class="ch c-surf">적는 모양만 다름</span></td><td class="n" data-l="개수">7 (14%)</td><td data-l="실제 예"><code>martinsen - kønigsfeldt</code> ↔ <code>martinsen-kønigsfeldt</code> · <code>christie</code> ↔ <code>christie's</code> · <code>anders storgaards</code> ↔ <code>anders storgaard</code></td><td data-l="채점에서는">틀림 (같은 대상)</td></tr>
+<tr><td data-l="분류"><span class="ch c-q">애매함</span></td><td class="n" data-l="개수">1 (2%)</td><td data-l="실제 예"><code>PER::thomsen</code>: 성만 따로 한 번 더</td><td data-l="채점에서는">틀림</td></tr>
+<tr><td data-l="분류"><span class="ch c-err">명백히 지어낸 개체</span></td><td class="n" data-l="개수">0</td><td data-l="실제 예">–</td><td data-l="채점에서는">–</td></tr>
+</table></div>
+<p class="note">정답 쪽에도 잘린 조각이 섞여 있다. 예: <code>PER::roll</code> · <code>PROD::i</code> · <code>PROD::let</code> (Tina Turner 기사) · <code>LOC::hus</code> · <code>ORG::ku</code> · <code>ORG::ft</code> · <code>LOC::nazi</code>. LLM이 이런 조각을 안 내면 재현율에서 "놓침"으로 세어진다. 그래서 정밀도 · 재현율 모두 실제 품질보다 낮게 나온다.</p>
+
+<h3>③ 실제 기사로 보기</h3>
+<p class="legend"><span class="ch c-real">진짜 개체 (NER이 놓침)</span> <span class="ch c-type">종류만 다름</span> <span class="ch c-surf">적는 모양만 다름</span> <span class="ch c-q">애매함</span> <span class="ch c-err">LLM 실수</span> <span class="ch c-gold">원래 NER에만 있음</span> <span class="ch c-noise">원래 NER의 잘린 조각</span></p>
+<div class="arts">
+<div class="art"><p class="at">"Mike slås i Ukraine: Putins danske mareridt"</p>
+<p class="al">원래 NER에만</p><p><span class="ch c-gold">MISC::russerne</span></p>
+<p class="al">LLM에만</p><p><span class="ch c-real">LOC::ukraine</span> <span class="ch c-real">LOC::rusland</span> <span class="ch c-real">LOC::donbas</span> <span class="ch c-real">LOC::irpin</span> <span class="ch c-real">LOC::kiyv</span> <span class="ch c-real">LOC::afghanistan</span> <span class="ch c-real">LOC::helmand</span> <span class="ch c-real">MISC::amerikanere</span></p>
+<p class="an">원래 NER은 이 기사에서 지명을 하나도 못 잡았다. LLM은 다 잡았지만 채점에서는 8개 모두 "틀림"이다.</p></div>
+
+<div class="art"><p class="at">"Raser efter VAR-dom: - Det er pisse-frustrerende"</p>
+<p class="al">원래 NER에만</p><p><span class="ch c-gold">LOC::brøndby</span> <span class="ch c-gold">LOC::randers</span> <span class="ch c-gold">ORG::superligaen</span></p>
+<p class="al">LLM에만</p><p><span class="ch c-type">ORG::brøndby</span> <span class="ch c-type">ORG::randers</span> <span class="ch c-type">EVENT::superligaen</span></p>
+<p class="an">이름은 셋 다 같고 종류만 다르다. 키가 <code>종류::이름</code>이라 다른 키가 된다. 구단은 조직이라 LLM 쪽이 맞지만, 다른 기사의 NER이 <code>LOC::brøndby</code>로 적혀 있으면 서로 겹치지 않는다.</p></div>
+
+<div class="art"><p class="at">"Knaldet: Kæmpe bøde for ulovligt byggeri"</p>
+<p class="al">원래 NER에만</p><p><span class="ch c-gold">LOC::rudersdal kommune</span> <span class="ch c-gold">ORG::tiger of sweden</span> <span class="ch c-gold">PER::emilie martinsen - kønigsfeldt</span> <span class="ch c-gold">PROD::strandridergården</span></p>
+<p class="al">LLM에만</p><p><span class="ch c-real">LOC::marselisborg slot</span> <span class="ch c-real">LOC::strandvejen</span> <span class="ch c-real">PER::evers thomsen</span> <span class="ch c-real">PER::kjeld thomsen</span> <span class="ch c-type">ORG::rudersdal kommune</span> <span class="ch c-type">PROD::tiger of sweden</span> <span class="ch c-surf">PER::emilie martinsen-kønigsfeldt</span> <span class="ch c-q">PER::thomsen</span></p>
+<p class="an">같은 사람인데 NER은 하이픈을 띄워 <code>martinsen - kønigsfeldt</code>, LLM은 글 그대로 <code>martinsen-kønigsfeldt</code>로 적었다. LLM은 <code>strandridergården</code>을 놓쳤다.</p></div>
+
+<div class="art"><p class="at">"Tina Turner er død"</p>
+<p class="al">원래 NER에만</p><p><span class="ch c-noise">PER::roll</span> <span class="ch c-noise">PROD::i</span> <span class="ch c-noise">PROD::let</span> <span class="ch c-noise">PROD::together</span> <span class="ch c-gold">PROD::river deep mountain high</span></p>
+<p class="al">LLM에만</p><p><span class="ch c-real">PER::tina turner</span> <span class="ch c-real">PROD::proud mary</span> <span class="ch c-real">PROD::what's love got to do with it</span> <span class="ch c-real">PROD::let's stay together</span> <span class="ch c-real">MISC::amerikanske</span> <span class="ch c-real">MISC::schweizisk</span> <span class="ch c-surf">PROD::river deep - mountain high</span></p>
+<p class="an">NER은 아포스트로피에서 이름을 자른다. "rock 'n' roll"은 <code>roll</code>, "Let's Stay Together"는 <code>let</code>과 <code>together</code>가 됐다. 아래 ⑤에서 센 "NER 이름에 아포스트로피 0개"와 같은 현상이다.</p></div>
+
+<div class="art"><p class="at">"MF kritiserer 'mobbekultur': Svinede selv modstander til"</p>
+<p class="al">원래 NER에만</p><p><span class="ch c-gold">ORG::borgen</span> <span class="ch c-gold">PROD::slotsholmen</span> <span class="ch c-gold">ORG::alt</span> <span class="ch c-gold">PER::anders storgaards</span> <span class="ch c-gold">ORG::twitter</span> <span class="ch c-gold">ORG::ft</span> <span class="ch c-gold">ORG::ku</span></p>
+<p class="al">LLM에만</p><p><span class="ch c-real">LOC::christiansborg</span> <span class="ch c-type">LOC::borgen</span> <span class="ch c-type">MISC::slotsholmen</span> <span class="ch c-surf">ORG::alt.</span> <span class="ch c-surf">PER::anders storgaard</span></p>
+<p class="an">정당 이름 <code>alt</code>와 <code>alt.</code>는 끝의 점만 다르다. 사람 이름은 소유격 -s만 다르다. LLM은 <code>twitter</code>와 약어 <code>ft</code> · <code>ku</code>를 놓쳤다.</p></div>
+
+<div class="art"><p class="at">"Jimmy Carter modtager hospicebehandling"</p>
+<p class="al">원래 NER에만</p><p><span class="ch c-gold">ORG::det hvide hus</span> <span class="ch c-gold">ORG::usa</span> <span class="ch c-gold">PROD::nobels fredspris</span></p>
+<p class="al">LLM에만</p><p><span class="ch c-real">PER::jimmy carter</span> <span class="ch c-real">PER::rosalynn carter</span> <span class="ch c-real">MISC::iranske</span> <span class="ch c-type">LOC::det hvide hus</span> <span class="ch c-err">EVENT::nobels fredspris</span> <span class="ch c-err">MISC::nobels fredspris</span></p>
+<p class="an">LLM이 노벨 평화상 하나에 종류를 두 개 붙였다. "종류는 하나"라는 지시를 어긴 실수다. 같은 이름이라 잘못된 기사를 묶지는 않는다.</p></div>
+</div>
+
+<h3>④ 그래서 내린 판단</h3>
+<ul>
+<li><b>p2 · Haiku로 전체를 채운다.</b> 개체 수준은 p1과 같고, 사건 연결은 조금 낫다. 틀린 개체를 줄이는 규칙도 들어 있다.</li>
+<li><b>Opus는 시험하지 않는다.</b> 남은 차이는 대부분 원래 NER의 습관(종류 붙이기, 이름 자르는 방식)과 맞지 않아서 생긴다. 모델을 바꿔도 줄어들 문제가 아니다.</li>
+<li><b>남은 문제는 다른 기사와 짝이 맞는지다 (연결 재현율 0.46).</b> 키가 <code>종류::이름</code>이라, 맞는 개체를 뽑아도 종류나 적는 모양이 다르면 다른 기사와 겹치지 않는다. 적는 모양은 아래 ⑤처럼 코드로 맞출 수 있다. 종류 차이는 남는다.</li>
+</ul>
+
+<h3>⑤ 원래 NER은 이름을 어떤 모양으로 적나 (원문 기사 전체의 이름 146,813개를 세었다)</h3>
+<div class="tw"><table class="cases">
+<tr><th>확인한 것</th><th class="n">개수</th><th>뜻</th></tr>
+<tr><td data-l="확인한 것">하이픈이 들어간 이름</td><td class="n" data-l="개수">1,699</td><td data-l="뜻">–</td></tr>
+<tr><td data-l="확인한 것">· 띄운 하이픈 <code>a - b</code></td><td class="n" data-l="개수">1,691</td><td data-l="뜻">NER은 하이픈을 <b>항상 띄워</b> 적는다. 나머지 8개는 끝에 하이픈이 달린 조각으로 보인다 (추정)</td></tr>
+<tr><td data-l="확인한 것">· 붙은 하이픈 <code>a-b</code></td><td class="n" data-l="개수">0</td><td data-l="뜻">붙여 쓴 것은 하나도 없다</td></tr>
+<tr><td data-l="확인한 것">아포스트로피(')가 들어간 이름</td><td class="n" data-l="개수">0</td><td data-l="뜻">NER은 아포스트로피에서 이름을 자른다. <code>Christie's</code> → <code>christie</code></td></tr>
+<tr><td data-l="확인한 것">끝이 점(.)인 이름</td><td class="n" data-l="개수">159</td><td data-l="뜻">드물지만 NER에도 있다 → 손대지 않는다</td></tr>
+</table></div>
+<p>그래서 3단계에서 LLM 개체를 원문에 넣을 때 <b>NER과 같은 모양으로 바꿔서</b> 넣는다. LLM 개체를 따로 다루는 게 아니라 같은 표기 방식으로 맞추는 것이라, 그다음은 원래 개체와 똑같은 전처리를 거친다.</p>
+<div class="tw"><table class="cases">
+<tr><th>규칙</th><th>LLM이 적은 것</th><th>원문에 넣을 모양</th></tr>
+<tr><td data-l="규칙">하이픈 띄우기</td><td data-l="LLM이 적은 것"><code>Emilie Martinsen-Kønigsfeldt</code></td><td data-l="원문에 넣을 모양"><code>Emilie Martinsen - Kønigsfeldt</code></td></tr>
+<tr><td data-l="규칙">끝의 <code>'s</code> 떼기</td><td data-l="LLM이 적은 것"><code>Christie's</code></td><td data-l="원문에 넣을 모양"><code>Christie</code></td></tr>
+<tr><td data-l="규칙">끝의 점</td><td data-l="LLM이 적은 것"><code>Alt.</code></td><td data-l="원문에 넣을 모양">그대로</td></tr>
+<tr><td data-l="규칙">이름 가운데 아포스트로피</td><td data-l="LLM이 적은 것"><code>Let's Stay Together</code></td><td data-l="원문에 넣을 모양">그대로 (NER이 자르는 방식이 일정하지 않아 따라 하지 않음. 드묾)</td></tr>
+</table></div>
+<p class="note">LLM 응답 원문은 그대로 저장해 두고, 원문에 넣는 순간에만 바꾼다. 바뀐 개수는 따로 세어 남긴다. 하이픈이 들어간 이름은 전체의 약 1%라 효과는 작다. 그래서 품질 테스트를 다시 하지는 않는다.</p>
+
+<h3>⑥ 왜 프롬프트가 아니라 코드로 맞추나</h3>
+<div class="tw"><table class="cases">
+<tr><th></th><th>프롬프트에 "하이픈은 띄우고 's는 떼라"를 넣기</th><th class="rec">코드로 바꾸기 (택함)</th></tr>
+<tr><td data-l="">지켜지는 정도</td><td data-l="프롬프트에 "하이픈은 띄우고 's는 떼라"를 넣기">대부분 지키지만 가끔 놓친다. 결국 코드로 다시 확인해야 한다</td><td class="rec" data-l="코드로 바꾸기 (택함)">항상 100%</td></tr>
+<tr><td data-l="">다시 시험</td><td data-l="프롬프트에 "하이픈은 띄우고 's는 떼라"를 넣기">p3가 되어 300개를 다시 시험해야 한다. 다른 행동도 같이 바뀌었는지 봐야 한다</td><td class="rec" data-l="코드로 바꾸기 (택함)">필요 없다</td></tr>
+<tr><td data-l="">나중에 규칙을 바꾸면</td><td data-l="프롬프트에 "하이픈은 띄우고 's는 떼라"를 넣기">API를 다시 불러야 한다</td><td class="rec" data-l="코드로 바꾸기 (택함)">저장한 응답에 다시 적용 (무료)</td></tr>
+<tr><td data-l="">다른 규칙과 충돌</td><td data-l="프롬프트에 "하이픈은 띄우고 's는 떼라"를 넣기">규칙 2 "적힌 그대로, 소유격 -s와 하이픈까지"와 부딪친다. 덴마크어 소유격(<code>Storgaards</code>)까지 헷갈릴 수 있다</td><td class="rec" data-l="코드로 바꾸기 (택함)">충돌 없음</td></tr>
+</table></div>
+<p>NER의 <code>a - b</code>와 "아포스트로피 없음"은 뜻의 문제가 아니라, NER 도구가 단어를 자르는 방식이 남긴 흔적이다. 이런 기계적인 모양 맞추기는 코드가 더 정확하다. LLM에게는 "글에 있는 이름을 찾는 일"만 맡긴다. 실제로 p2 예시의 정답은 NER 그대로라 이미 <code>a - b</code> 모양이었는데도, LLM은 규칙 2를 따라 글에 적힌 <code>a-b</code>를 썼다.</p>
+
+<h3>⑦ 다음</h3>
+<div class="plan">
+<div class="pl"><span class="no">2단계</span><h3>전체 약 3,050개 채우기</h3><ul><li>p2 · Haiku · 기사마다 예시 5개</li><li>약 $1.1 (p2 실제 비용으로 어림)</li><li>응답 원문은 그대로 저장</li></ul></div>
+<div class="pl"><span class="no">3단계 준비</span><h3>원문에 넣기</h3><ul><li>개체가 없던 기사: LLM 개체만</li><li>흔한 개체만 있던 기사: 원래 + LLM</li><li>⑤의 표기 맞추기 적용, 바뀐 개수 기록</li></ul></div>
+<div class="pl"><span class="no">3단계</span><h3>전처리부터 다시</h3><ul><li>변환표 · IDF · 흔한 개체 · 사건 새로 만들기</li><li>C2 → RQ-VAE → SID → Transformer</li><li>28.87%와 비교, 기존 기사가 바뀐 수도 함께 보고</li></ul></div>
+</div>
+</section>
+
+<section>
+<p class="sec-no">10 · 정할 것</p>
+<h2>일곱 가지. 정했거나 추천하는 것을 첫째로 적었다</h2>
 <div class="tw"><table>
 <tr><th>항목</th><th>추천</th><th>다른 선택</th></tr>
 <tr><td>변환표 · IDF · 흔한 개체</td><td class="rec">다시 만들기 (방법 ①, 결정됨)</td><td>지금 것 고정 (방법 ②, 참고 실험)</td></tr>
 <tr><td>목록에 없는 LLM 개체</td><td class="rec">그대로 사용 (다시 세면 정식 개체)</td><td>버리고 개수만 기록 (방법 ②에서만)</td></tr>
 <tr><td>예시 기사</td><td class="rec">같은 카테고리에서 기사마다 새로 5개 · 72시간 안 기사 제외</td><td>카테고리마다 같은 2개 (p1 방식)</td></tr>
 <tr><td>프롬프트</td><td class="rec">p2 (틀린 개체를 줄이는 규칙 추가)</td><td>p1</td></tr>
-<tr><td>모델</td><td class="rec">Haiku 5.5 먼저 · 300개 약 $0.1, 전체 약 $1~1.5 (어림값)</td><td>품질이 부족하면 Opus 5.5 · 300개 약 $3, 전체 $25~40</td></tr>
+<tr><td>모델</td><td class="rec">Haiku 5.5 · p2 (결정됨). 300개 실제 $0.11, 전체 약 $1.1</td><td>Opus 5.5 · 시험하지 않음 (9번 ④)</td></tr>
+<tr><td>LLM 개체 표기</td><td class="rec">원문에 넣을 때 코드로 NER 모양에 맞춤 (하이픈 띄우기, 끝의 's 떼기)</td><td>프롬프트에 명시 (p3)</td></tr>
 <tr><td>실행 위치</td><td class="rec">AWS · API 키는 <code>export</code>로만 넣음</td><td>–</td></tr>
 </table></div>
 <p class="meta">비용은 어림값이고, 1단계 테스트의 실제 토큰 사용량으로 다시 계산한다.</p>
