@@ -109,10 +109,10 @@ th{font-weight:500;color:var(--muted);font-size:14px;white-space:nowrap}
   <div class="panel">
     <h2 style="font-size:18px">지금 진행 중 (12.10)</h2>
     <ul class="now">
-      <li><span class="tag run">AWS 실행 중</span><b>TODO2</b> RQ-VAE부터 공개 TIGER 코드, 설정은 모두 우리 것. RQ-VAE · SID · 후보 끝, TIGER seed 3개 학습 중(18:30쯤 끝)</li>
+      <li><span class="tag done">끝남</span><b>TODO2</b> RQ-VAE부터 공개 TIGER 코드, 설정은 모두 우리 것. test Top-1 20.27 ± 0.27% (C2 고정 SID의 TIGER 21.53%보다 −1.26%)</li>
       <li><span class="tag">준비 전</span><b>TODO1</b> 개체가 없는 기사(Train 21.7%)에 LLM으로 개체 붙이기. 고정 C2 튜닝 전 설정에서</li>
-      <li><span class="tag">미룸</span>새 기사 배정 기준을 유사도 0.1로 낮추는 실험</li>
-      <li><span class="tag">결과 정리 전</span>히스토리 5 실험 (12.07 시작)</li>
+      <li><span class="tag done">결과 있음</span>새 기사 배정 기준 0.1 (12.08 실행): test 27.88%, 0.3보다 −0.99%. 다시 돌리는 건 미룸</li>
+      <li><span class="tag done">끝남</span>히스토리 5: 모든 모델이 0.7 ~ 2.4% 내려감 (우리 H 27.67 → 25.53%)</li>
       <li><span class="tag done">정리함</span>AWS 디스크 1.9GB → 7.7GB (시험 후보, 튜닝 C2 변형 후보, NRMS · NAML 가중치 삭제. 결과 숫자는 그대로)</li>
     </ul>
   </div>
@@ -961,8 +961,22 @@ NAML이 우리 H보다 +1.64% 높다. NAML은 카테고리 · 본문을 입력�
 ## 히스토리 5 실험 체인 시작
 #### 설정
 history를 50 → 5로 줄여 27개 실행. history 50개 이상 사용자: Train 10,142명(67%), Val 9,715명(63%). 5개 이하: 179 / 195명.
-#### 결과
-결과 정리 전.
+#### 결과 (test Top-1, seed 3개)
+| 모델 | history 50 | history 5 | 차이 |
+|---|---|---|---|
+| 우리 V1 | 26.57 | 24.64 | −1.93% |
+| 우리 H | 27.67 | 25.53 | −2.15% |
+| 우리 R | 27.51 | 25.40 | −2.11% |
+| NRMS 제목 H | 25.06 | 23.90 | −1.16% |
+| NRMS 제목 R | 24.74 | 24.06 | −0.68% |
+| NRMS 제목 + 부제목 H | 26.40 | 24.04 | −2.36% |
+| NRMS 제목 + 부제목 R | 26.22 | 24.07 | −2.15% |
+| NAML H | 29.31 | 26.98 | −2.34% |
+| NAML R | 28.95 | 26.90 | −2.06% |
+
+NAML H history 5는 seed별 25.17 / 28.36 / 27.40으로 흔들림이 크다(± 1.63).
+#### 고찰
+모든 모델이 history를 줄이면 내려간다. 순서(NAML > 우리 > NRMS)는 그대로다. 사용자 기록이 길수록 도움이 된다.
 </script></article>
 
 <article class="entry" data-d="12.07" data-w="교수님 답변"><script type="text/md">
@@ -1013,7 +1027,7 @@ history를 50 → 5로 줄여 27개 실행. history 50개 이상 사용자: Trai
 #### 규칙 A 경계 시험
 유사도 0.267 → 새 사건, 0.3 → 붙음, 72시간 → 붙음, 72시간 + 1초 → 안 붙음, 동점 → 작은 id. 모두 통과.
 #### 결과
-새 기사 배정: 붙음 106 / 새 사건 2,635 / 784 / UNK 1 (분류는 확인 필요). C2 종류 63 ~ 95개 사용.
+새 기사 2,741개 중 Train 사건에 붙음 25, 앞서 생긴 새 사건에 붙음 81(합 106), 새 사건 2,635개(96.1%), UNK 1. 개체가 없는 기사 784개는 모두 새 사건(2,635개 안에 포함). C2 종류 63 ~ 95개 사용.
 #### 점검
 구현 전 7가지 점검(P1 ~ P7)을 표로 정리. P4에서 메모리 문제를 찾아 고침.
 </script></article>
@@ -1041,11 +1055,19 @@ H(27.67%)보다 +1.20% 올라 NAML과 거의 같은 수준. 단 후보 파일이
 </script></article>
 
 <article class="entry" data-d="12.08" data-w=""><script type="text/md">
-## 고유성 손실 다시 보기, 유사도 0.1 스크립트
+## 고유성 손실 다시 보기, 새 기사 배정 기준 0.1
 #### 고유성 손실
-H z0와 C2 고정을 비교. 같은 SID 쌍 8,942개, 59.8%, 코사인 중앙값 0.457, 손실 0.0575, batch당 5.4쌍, |q3| 0.298. 충돌률 54% → 61%(문서마다 54.06% / 62.7%로 달라 확인 필요). 코드 기반 벌점(m 0.1), 자유 모드, λ 0.05 안을 정리. 결과 없음.
-#### 유사도 0.1
-새 기사 배정 기준을 0.3 → 0.1로 낮추는 스크립트만 준비. 결과 없음(12.10 미룸).
+H z0와 C2 고정을 비교. 같은 SID 쌍 8,942개, 59.8%, 코사인 중앙값 0.457, 손실 0.0575, batch당 5.4쌍, |q3| 0.298. Train 충돌률은 학습 중 30 epoch 54% → 390 epoch 61%로 늘었고, 최종 SID는 62.7%(기존 H 약 8.5%). 잰 시점이 달라 숫자가 다르다. 코드 기반 벌점(m 0.1), 자유 모드, λ 0.05 안을 정리. 결과 없음.
+#### 배정 기준 0.1 (α0.5 · γ1 · 128, 나머지 같은 설정)
+| seed | validation | test | AUC |
+|---|---|---|---|
+| 42 | 26.90 | 27.57 | 0.5803 |
+| 123 | 27.06 | 28.41 | 0.5870 |
+| 2026 | 27.43 | 27.65 | 0.5856 |
+| 평균 (0.1) | 27.13 ± 0.27 | **27.88 ± 0.46** | 0.5843 |
+| 비교 (0.3) | 27.94 ± 0.45 | 28.87 ± 0.20 | 0.6022 |
+
+기준을 낮추면 validation −0.81%, test −0.99%. 유사도가 낮은 사건에 억지로 붙이면 오히려 손해다(11.23 코사인 구간 결과와 같은 방향).
 </script></article>
 
 <article class="entry" data-d="12.08 – 12.09" data-w="튜닝"><script type="text/md">
@@ -1114,7 +1136,7 @@ C2 고정 SID에서도 무작위(20%)를 조금 넘는 수준. c1만으로 채�
 <article class="entry" data-d="12.10" data-w="진단"><script type="text/md">
 ## 새 기사 사건 배정 진단
 #### 결과
-- 새 사건이 된 이유: 1,720 / 784 / 131 (분류는 확인 필요)
+- 새 사건 2,635개가 된 이유: 유사도 0.3 미만 1,720 / 개체 없음 784 / 72시간 안 같은 카테고리 사건 없음 131
 - 유사도 0.3 미만 그룹의 80%는 0.1 미만, 53%는 겹치는 개체 0개
 - 기준을 낮췄을 때 새 사건 비율: 94.4 / 92.3 / 89.4 / 85.1%
 - 시간 때문에 막힌 것 268개(Train 사건 245개, 유사도 중앙값 0.425). 34%는 사건보다 먼저 나온 기사, 44%는 2주 넘게 떨어짐
@@ -1140,17 +1162,17 @@ C2 고정 SID에서도 무작위(20%)를 조금 넘는 수준. c1만으로 채�
 1. **TODO1** 개체가 없는 기사(Train · validation 전용)에 LLM으로 개체 붙이기. 고정 C2 튜닝 전 상태(α0.5 · γ1 · 128, Transformer V1 lr 5e-5, dropout 0)에서. 개체는 기존 개체 사전과 같은 덴마크어 표기로
 2. **TODO2** 오리지널 TIGER(우리 설정): RQ-VAE와 TIGER 모델 모두 공개 코드, 설정은 우리 것. 1pos4neg는 우리 코드와 규칙으로 새 SID에서 다시 만듦. 코드북 25 · 128 · 512, 고유성 손실 없음. TIGER만 돌림
 #### 미룸
-새 기사 배정 기준을 0.1로 낮추는 실험.
+새 기사 배정 기준을 0.1로 낮추는 실험. (12.08에 이미 돌린 결과는 있음: test 27.88%, 0.3보다 −0.99%)
 #### 다음
 TODO2를 먼저 AWS에서 돌리고(아래), TODO1은 LLM · API 키 · 실행 위치를 정한 뒤 시작.
 </script></article>
 
 
 <article class="entry" id="todo2">
-  <div class="date"><span class="d">12.10</span><span class="w">AWS 실행 중</span></div>
+  <div class="date"><span class="d">12.10</span><span class="w">17:33 – 18:29</span></div>
   <div class="body">
     <h2>TODO2: SID부터 추천까지 공개 TIGER 구조, 설정은 우리 것</h2>
-    <span class="status run">AWS 실행 중 · ①②③ 완료, ④ TIGER seed 42 학습 중 (18:30쯤 끝)</span>
+    <span class="status run">완료 · 56분 (RQ-VAE 77초, TIGER seed당 약 16분)</span>
     <div class="row"><b>목적</b><div><p>카테고리 · 사건 정보 없이 e5만으로 학습한 SID에서 TIGER가 얼마나 하는지 본다.</p></div></div>
     <div class="row"><b>흐름</b><div>
       <div class="flow">
@@ -1202,21 +1224,48 @@ TODO2를 먼저 AWS에서 돌리고(아래), TODO1은 LLM · API 키 · 실행 �
     <div class="row"><b>후보</b><div>
       <p>③ 완료(17:35 – 17:40, 점검 통과). 새 SID로 다시 만든 1pos4neg: validation 122,621행, test 122,741행(C2 고정 후보는 122,524행이라 행이 조금 다름).</p>
     </div></div>
+    <div class="row"><b>최종</b><div>
+      <p>④ TIGER seed 3개, test (122,741행):</p>
+      <div class="tw"><table>
+        <tr><th>seed</th><th>Top-1</th><th>AUC</th><th>MRR</th><th>nDCG@5</th></tr>
+        <tr><td>42</td><td>20.43%</td><td>0.5106</td><td>0.4628</td><td>0.5945</td></tr>
+        <tr><td>123</td><td>19.95%</td><td>0.4997</td><td>0.4567</td><td>0.5897</td></tr>
+        <tr><td>2026</td><td>20.41%</td><td>0.5056</td><td>0.4610</td><td>0.5931</td></tr>
+        <tr><td><b>평균</b></td><td><b>20.27 ± 0.27%</b></td><td>0.5053</td><td>0.4602</td><td>0.5924</td></tr>
+      </table></div>
+      <p>같은 TIGER(우리 V1 설정)와 비교: C2 고정 SID 21.53%, H 20.19%, R 20.63%, V1 20.42%. 무작위 20%.</p>
+      <p class="meta">후보 파일은 새 SID로 다시 만들어서 C2 고정 후보(122,524행)와 행이 조금 다르다. 그래서 차이는 참고로만 본다.</p>
+    </div></div>
     <div class="row"><b>중간</b><div>
-      <p>④ TIGER seed 42 (17:40 시작, epoch당 약 139초). validation:</p>
+      <p>seed 42 학습 중 validation (epoch당 약 139초):</p>
       <div class="tw"><table>
         <tr><th>epoch</th><th>val Top-1</th><th>AUC</th></tr>
         <tr><td>1</td><td><b>18.54%</b> (best)</td><td>0.491</td></tr>
         <tr><td>2</td><td>17.81%</td><td>0.482</td></tr>
         <tr><td>3</td><td>17.63%</td><td>0.479</td></tr>
       </table></div>
-      <p class="meta">자리별 맞힘 c1 .28, c2 .035, c3 .048. 무작위(20%)와 C2 고정 TIGER validation(약 20.2%)보다 낮다. train에서 본 SID를 더 높게 보는 탓으로 추정(확정 아님, 학습 끝나면 나오는 진단으로 확인).</p>
+      <p class="meta">자리별 맞힘 c1 .28, c2 .035, c3 .048. 무작위(20%)와 C2 고정 TIGER validation(약 20.2%)보다 낮다. 아래 진단으로 원인을 확인했다.</p>
+    </div></div>
+    <div class="row"><b>진단</b><div>
+      <p>후보가 train 정답(클릭)에 나온 적 있는 비율. train 정답 233,403개, 고유 기사 1,883개.</p>
+      <div class="tw"><table>
+        <tr><th></th><th>기사가 train 정답에 있음</th><th>(c1, c2, c3)가 있음</th><th>(c1, c2)가 있음</th></tr>
+        <tr><td>validation 정답</td><td>7.8%</td><td>14.3%</td><td>88.1%</td></tr>
+        <tr><td>validation 오답</td><td>21.4%</td><td>27.2%</td><td>89.7%</td></tr>
+        <tr><td>test 정답</td><td>1.7%</td><td>7.5%</td><td>88.7%</td></tr>
+        <tr><td>test 오답</td><td>12.2%</td><td>17.2%</td><td>91.8%</td></tr>
+      </table></div>
+      <p class="meta">오답이 정답보다 train에서 본 기사 · SID인 경우가 훨씬 많다. TIGER는 train에서 생성해 본 SID에 높은 확률을 주므로 오답을 고르게 되고, 그래서 무작위보다 낮아진다. 10월 EventC2 · 11월 공개 TIGER와 같은 원인이다.</p>
     </div></div>
     <div class="row"><b>고찰</b><div><ul>
       <li>c1 코드 25개 중 6개만 쓰였다. 공개 코드에는 안 쓰이는 코드를 다시 살리는 장치가 없어 학습하며 6개로 몰렸다. 공개 코드를 그대로 쓴다는 조건에 맞는 결과라 그대로 진행</li>
       <li>c1이 카테고리와 절반 정도만 맞는다(순도 약 51%)</li>
     </ul></div></div>
-    <div class="row"><b>다음</b><div><p>TIGER seed 3개가 끝나면 test Top-1을 C2 고정 후보의 TIGER(21.53%)와 비교한다.</p></div></div>
+    <div class="row"><b>결론</b><div><ul>
+      <li>RQ-VAE까지 공개 코드로 바꿔도 TIGER는 무작위(20%) 수준. 공개 RQ-VAE SID(20.27%)는 C2 고정 SID(21.53%)보다 1.26% 낮다</li>
+      <li>c1이 6개 코드로 몰리고 카테고리와 절반만 맞아서, 카테고리 · 사건을 넣은 SID보다 정보가 적다</li>
+      <li>SID를 바꿔도 TIGER는 20 ~ 21.5%에 머문다. 차이를 만드는 건 학습 방식(정답 생성 대 후보 비교)이다</li>
+    </ul></div></div>
   </div>
 </article>
 
