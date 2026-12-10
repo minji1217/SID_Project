@@ -50,11 +50,13 @@ h3{font-size:16.5px;margin:20px 0 8px}
   h2{break-after:avoid}
   .pb{break-before:page}
   #tip{display:none}
+  .pb th,.pb td{padding:6px 10px}
+  .pb h3{margin:14px 0 6px}
 }
 </style></head><body>
 <header><div class="wrap">
 <h1>C2 고정 구조 튜닝 결과</h1>
-<p class="sub">EB-NeRD · 히스토리 50 · test 기준 · seed 3개(42, 123, 2026) 평균 · 설정은 Validation Top-1로만 고름 · 작성 2026-12-10</p>
+<p class="sub">EB-NeRD · 히스토리 50 · test 기준 · seed 3개(42, 123, 2026) 평균 · 설정은 seed 42 Validation Top-1로 고름 · 작성 2026-12-10</p>
 <div class="tiles">
 <div class="tile"><div class="v">28.87%</div><div class="l">튜닝 전 test Top-1 (± 0.20)<br>α 0.5 · γ 1 · C2 128개 · lr 5e-5 · dropout 0</div></div>
 <div class="tile"><div class="v">28.83%</div><div class="l">튜닝 후 test Top-1 (± 0.04)<br>α 0.5 · γ 1 · C2 128개 · lr 5e-5 · dropout 0.2</div></div>
@@ -70,12 +72,13 @@ h3{font-size:16.5px;margin:20px 0 8px}
 <tr><th></th><th>C2 설정</th><th>Transformer 설정</th><th>어떻게 정했나</th></tr>
 <tr><td><b>튜닝 전</b></td><td>α 0.5 · γ 1 · C2 128개</td><td>lr 5e-5 · dropout 0 (처음 설정 V1)</td><td>C2 4개 중 Validation 1등. Transformer는 튜닝하지 않음</td></tr><tr class="hl"><td><b>튜닝 후</b></td><td>α 0.5 · γ 1 · C2 128개 (그대로)</td><td><b>lr 5e-5 · dropout 0.2</b></td><td>C2 9개 → Transformer 12개, 각각 Validation 1등</td></tr>
 </table></div>
-<p class="sum" style="font-size:14px;color:var(--muted)">α: 사건 무게에 클릭 수를 반영하는 정도 (W = Σ(1 + 클릭)<sup>α</sup>). γ: 큰 카테고리에 C2를 더 주는 정도 (카테고리별 C2 개수 ∝ 무게 합<sup>γ</sup>). C2 개수: 전체 C2 코드 수.</p>
+<p class="sum" style="font-size:13px;color:var(--muted)">α: 사건 무게에 클릭 수를 얼마나 반영할지. 사건 무게 W = Σ(1 + 클릭)<sup>α</sup> (사건 안 기사마다 더함). α = 0이면 클릭 수를 무시하고 기사 수만 세고, 클수록 클릭이 많은 사건이 무거워져 KMeans 중심을 더 끌어당긴다. γ: 카테고리마다 C2를 몇 개 줄지. 카테고리별 C2 개수 ∝ (카테고리 무게 합)<sup>γ</sup>. γ = 0이면 모든 카테고리에 같은 개수, γ = 1이면 무게에 비례, 1보다 크면 큰 카테고리에 더 몰아준다. C2 개수: 모든 카테고리를 합친 C2 코드 수(128 또는 256).</p>
 </div></section>
 
 <section class="band"><div class="wrap">
 <h2>② 어떻게 튜닝했나</h2>
 <p class="sum">기존 C2 실험에서 가장 좋았던 값(α 0.5, γ 1)이 후보 범위의 끝이라 범위를 넓혔고, NAML · NRMS처럼 Transformer의 lr · dropout도 튜닝했다.</p>
+<div class="key" style="margin:0 0 14px"><b>설정 고르는 공통 규칙 (모든 실험 같음):</b> 설정 후보는 모두 <b>seed 42</b> 하나로 학습하고, <b>Validation Top-1이 가장 높은 설정</b>을 고른다. 그다음 <b>고른 설정 하나만</b> seed 123 · 2026으로 더 학습해 seed 3개(42 · 123 · 2026) 평균을 낸다. C2 설정 9개, Transformer 12개, NAML · NRMS 그리드 9개 모두 이 규칙이고, 이 보고서의 test 값은 모두 고른 설정의 seed 3개 평균이다. seed는 모델 학습 seed이고 후보 파일은 바뀌지 않는다. <span style="color:var(--muted)">C2 설정만 "1 · 2등 차이가 0.5% 미만이면 두 설정을 seed 3개 평균으로 다시 비교"를 미리 정해 두었는데, 차이가 0.60%라 쓰이지 않았다.</span></div>
 <figure><div class="figin"><svg viewBox="0 0 1100 150" style="min-width:760px" role="img" aria-label="튜닝 순서">
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#8a93a6"/></marker></defs>
 <rect x="10" y="30" width="240" height="64" rx="8" fill="#f8f9fb" stroke="#c9ced8" stroke-width="1.5"/><text x="130.0" y="58.0" font-size="14" text-anchor="middle" font-weight="400" fill="#14181f">1. C2 설정 9개</text><text x="130.0" y="77.0" font-size="12" text-anchor="middle" fill="#5b6577">Transformer는 튜닝 전 설정</text>
@@ -83,7 +86,7 @@ h3{font-size:16.5px;margin:20px 0 8px}
 <rect x="570" y="30" width="240" height="64" rx="8" fill="#f8f9fb" stroke="#c9ced8" stroke-width="1.5"/><text x="690.0" y="58.0" font-size="14" text-anchor="middle" font-weight="400" fill="#14181f">3. 고른 설정 seed 3개</text><text x="690.0" y="77.0" font-size="12" text-anchor="middle" fill="#5b6577">42 · 123 · 2026</text>
 <rect x="850" y="30" width="240" height="64" rx="8" fill="#eef3fd" stroke="#1f3f99" stroke-width="1.5"/><text x="970.0" y="58.0" font-size="14" text-anchor="middle" font-weight="700" fill="#14181f">4. Test 한 번</text><text x="970.0" y="77.0" font-size="12" text-anchor="middle" fill="#5b6577">고른 설정만</text>
 <line x1="250" y1="62" x2="288" y2="62" stroke="#8a93a6" stroke-width="1.6" marker-end="url(#ah)"/><line x1="530" y1="62" x2="568" y2="62" stroke="#8a93a6" stroke-width="1.6" marker-end="url(#ah)"/><line x1="810" y1="62" x2="848" y2="62" stroke="#8a93a6" stroke-width="1.6" marker-end="url(#ah)"/>
-<text x="10" y="128" font-size="12.5" fill="#5b6577">1 · 2는 seed 42 Validation Top-1이 가장 높은 것을 고른다 (1 · 2등 차이가 0.5% 미만이면 seed 3개 평균으로). Test는 고르는 데 쓰지 않는다.</text>
+<text x="10" y="128" font-size="12.5" fill="#5b6577">1 · 2는 seed 42 Validation Top-1 1등을 고른다 (1만: 1 · 2등 차이가 0.5% 미만이면 seed 3개 평균으로). Test는 고르는 데 쓰지 않는다.</text>
 </svg></div></figure>
 </div></section>
 
@@ -363,12 +366,100 @@ h3{font-size:16.5px;margin:20px 0 8px}
 <section class="band"><div class="wrap">
 <h2>⑦ 같은 C2 고정 후보로 비교 (test, 12/10)</h2>
 <p class="sum">NAML · NRMS도 C2 고정 후보 파일(Train · Validation · test 122,524행)로 다시 학습 · 평가했다. 설정은 R 때와 같이 H에서 고른 lr · dropout 그대로, seed 3개. 짝이 되는 우리 모델은 Transformer도 그대로 둔 <b>튜닝 전</b>이다.</p>
+<div class="legend"><span><i class="sw" style="background:#7fa7e8"></i>우리 (튜닝 전)</span><span><i class="sw" style="background:#00b894"></i>NAML</span><span><i class="sw" style="background:#f47230"></i>NRMS</span><span>○ 빈 원 = H 후보 · ● 채운 점 = C2 고정 후보 (같은 122,524행)</span></div>
+<figure><div class="figin"><svg viewBox="0 0 1100 270" style="min-width:760px" role="img" aria-label="같은 C2 고정 후보에서 모델별 test Top-1">
+<line x1="200.0" y1="20" x2="200.0" y2="230" stroke="#eceef2"/>
+<text x="200.0" y="248" font-size="12" fill="#5b6577" text-anchor="middle">24.0%</text>
+<line x1="250.0" y1="20" x2="250.0" y2="230" stroke="#eceef2"/>
+<text x="250.0" y="248" font-size="12" fill="#5b6577" text-anchor="middle">24.5%</text>
+<line x1="300.0" y1="20" x2="300.0" y2="230" stroke="#eceef2"/>
+<text x="300.0" y="248" font-size="12" fill="#5b6577" text-anchor="middle">25.0%</text>
+<line x1="350.0" y1="20" x2="350.0" y2="230" stroke="#eceef2"/>
+<text x="350.0" y="248" font-size="12" fill="#5b6577" text-anchor="middle">25.5%</text>
+<line x1="400.0" y1="20" x2="400.0" y2="230" stroke="#eceef2"/>
+<text x="400.0" y="248" font-size="12" fill="#5b6577" text-anchor="middle">26.0%</text>
+<line x1="450.0" y1="20" x2="450.0" y2="230" stroke="#eceef2"/>
+<text x="450.0" y="248" font-size="12" fill="#5b6577" text-anchor="middle">26.5%</text>
+<line x1="500.0" y1="20" x2="500.0" y2="230" stroke="#eceef2"/>
+<text x="500.0" y="248" font-size="12" fill="#5b6577" text-anchor="middle">27.0%</text>
+<line x1="550.0" y1="20" x2="550.0" y2="230" stroke="#eceef2"/>
+<text x="550.0" y="248" font-size="12" fill="#5b6577" text-anchor="middle">27.5%</text>
+<line x1="600.0" y1="20" x2="600.0" y2="230" stroke="#eceef2"/>
+<text x="600.0" y="248" font-size="12" fill="#5b6577" text-anchor="middle">28.0%</text>
+<line x1="650.0" y1="20" x2="650.0" y2="230" stroke="#eceef2"/>
+<text x="650.0" y="248" font-size="12" fill="#5b6577" text-anchor="middle">28.5%</text>
+<line x1="700.0" y1="20" x2="700.0" y2="230" stroke="#eceef2"/>
+<text x="700.0" y="248" font-size="12" fill="#5b6577" text-anchor="middle">29.0%</text>
+<line x1="750.0" y1="20" x2="750.0" y2="230" stroke="#eceef2"/>
+<text x="750.0" y="248" font-size="12" fill="#5b6577" text-anchor="middle">29.5%</text>
+<line x1="800.0" y1="20" x2="800.0" y2="230" stroke="#eceef2"/>
+<text x="800.0" y="248" font-size="12" fill="#5b6577" text-anchor="middle">30.0%</text>
+<line x1="850.0" y1="20" x2="850.0" y2="230" stroke="#eceef2"/>
+<text x="850.0" y="248" font-size="12" fill="#5b6577" text-anchor="middle">30.5%</text>
+<text x="184" y="60.0" font-size="13.5" font-weight="400" fill="#14181f" text-anchor="end">NAML</text>
+<line x1="731.0" y1="55.0" x2="737.3" y2="55.0" stroke="#b6bdc9" stroke-width="2" stroke-dasharray="4 3"/>
+<g class="hit" data-tip="NAML · H 후보: 29.31%"><circle cx="731.0" cy="55.0" r="12" fill="transparent"/><circle cx="731.0" cy="55.0" r="6.5" fill="#fff" stroke="#00b894" stroke-width="2.5"/></g>
+<line x1="697.3" y1="55.0" x2="777.4" y2="55.0" stroke="#00b894" stroke-width="2.5"/>
+<line x1="697.3" y1="49.0" x2="697.3" y2="61.0" stroke="#00b894" stroke-width="2"/>
+<line x1="777.4" y1="49.0" x2="777.4" y2="61.0" stroke="#00b894" stroke-width="2"/>
+<g class="hit" data-tip="NAML · C2 고정 seed 42: 29.45%"><circle cx="745.0" cy="41.0" r="9" fill="transparent"/><circle cx="745.0" cy="41.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NAML · C2 고정 seed 123: 29.73%"><circle cx="773.0" cy="41.0" r="9" fill="transparent"/><circle cx="773.0" cy="41.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NAML · C2 고정 seed 2026: 28.94%"><circle cx="694.0" cy="41.0" r="9" fill="transparent"/><circle cx="694.0" cy="41.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NAML · C2 고정: 평균 29.37% ± 0.40"><circle cx="737.3" cy="55.0" r="13" fill="transparent"/><circle cx="737.3" cy="55.0" r="8" fill="#00b894" stroke="#fff" stroke-width="2"/></g>
+<text x="866" y="60.0" font-size="13.5" font-weight="400" fill="#14181f">29.37% ± 0.40<tspan fill="#5b6577" font-weight="400">  (H 대비 +0.06%)</tspan></text>
+<rect x="8" y="83.0" width="1084" height="44" rx="8" fill="#f3f7fe"/>
+<text x="184" y="110.0" font-size="13.5" font-weight="700" fill="#14181f" text-anchor="end">우리 · 튜닝 전</text>
+<line x1="567.0" y1="105.0" x2="687.4" y2="105.0" stroke="#b6bdc9" stroke-width="2" stroke-dasharray="4 3"/>
+<g class="hit" data-tip="우리 · 튜닝 전 · H 후보: 27.67%"><circle cx="567.0" cy="105.0" r="12" fill="transparent"/><circle cx="567.0" cy="105.0" r="6.5" fill="#fff" stroke="#7fa7e8" stroke-width="2.5"/></g>
+<line x1="667.3" y1="105.0" x2="707.4" y2="105.0" stroke="#7fa7e8" stroke-width="2.5"/>
+<line x1="667.3" y1="99.0" x2="667.3" y2="111.0" stroke="#7fa7e8" stroke-width="2"/>
+<line x1="707.4" y1="99.0" x2="707.4" y2="111.0" stroke="#7fa7e8" stroke-width="2"/>
+<g class="hit" data-tip="우리 · 튜닝 전 · C2 고정 seed 42: 28.65%"><circle cx="665.1" cy="91.0" r="9" fill="transparent"/><circle cx="665.1" cy="91.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="우리 · 튜닝 전 · C2 고정 seed 123: 29.04%"><circle cx="704.2" cy="91.0" r="9" fill="transparent"/><circle cx="704.2" cy="91.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="우리 · 튜닝 전 · C2 고정 seed 2026: 28.93%"><circle cx="692.7" cy="91.0" r="9" fill="transparent"/><circle cx="692.7" cy="91.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="우리 · 튜닝 전 · C2 고정: 평균 28.87% ± 0.20"><circle cx="687.4" cy="105.0" r="13" fill="transparent"/><circle cx="687.4" cy="105.0" r="8" fill="#7fa7e8" stroke="#fff" stroke-width="2"/></g>
+<text x="866" y="110.0" font-size="13.5" font-weight="700" fill="#14181f">28.87% ± 0.20<tspan fill="#5b6577" font-weight="400">  (H 대비 +1.20%)</tspan></text>
+<text x="184" y="160.0" font-size="13.5" font-weight="400" fill="#14181f" text-anchor="end">NRMS 제목+부제목</text>
+<line x1="440.0" y1="155.0" x2="424.0" y2="155.0" stroke="#b6bdc9" stroke-width="2" stroke-dasharray="4 3"/>
+<g class="hit" data-tip="NRMS 제목+부제목 · H 후보: 26.40%"><circle cx="440.0" cy="155.0" r="12" fill="transparent"/><circle cx="440.0" cy="155.0" r="6.5" fill="#fff" stroke="#f47230" stroke-width="2.5"/></g>
+<line x1="397.1" y1="155.0" x2="450.9" y2="155.0" stroke="#f47230" stroke-width="2.5"/>
+<line x1="397.1" y1="149.0" x2="397.1" y2="161.0" stroke="#f47230" stroke-width="2"/>
+<line x1="450.9" y1="149.0" x2="450.9" y2="161.0" stroke="#f47230" stroke-width="2"/>
+<g class="hit" data-tip="NRMS 제목+부제목 · C2 고정 seed 42: 26.00%"><circle cx="400.0" cy="141.0" r="9" fill="transparent"/><circle cx="400.0" cy="141.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NRMS 제목+부제목 · C2 고정 seed 123: 26.19%"><circle cx="419.0" cy="141.0" r="9" fill="transparent"/><circle cx="419.0" cy="141.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NRMS 제목+부제목 · C2 고정 seed 2026: 26.53%"><circle cx="453.0" cy="141.0" r="9" fill="transparent"/><circle cx="453.0" cy="141.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NRMS 제목+부제목 · C2 고정: 평균 26.24% ± 0.27"><circle cx="424.0" cy="155.0" r="13" fill="transparent"/><circle cx="424.0" cy="155.0" r="8" fill="#f47230" stroke="#fff" stroke-width="2"/></g>
+<text x="866" y="160.0" font-size="13.5" font-weight="400" fill="#14181f">26.24% ± 0.27<tspan fill="#5b6577" font-weight="400">  (H 대비 -0.16%)</tspan></text>
+<text x="184" y="210.0" font-size="13.5" font-weight="400" fill="#14181f" text-anchor="end">NRMS 제목</text>
+<line x1="306.0" y1="205.0" x2="271.3" y2="205.0" stroke="#b6bdc9" stroke-width="2" stroke-dasharray="4 3"/>
+<g class="hit" data-tip="NRMS 제목 · H 후보: 25.06%"><circle cx="306.0" cy="205.0" r="12" fill="transparent"/><circle cx="306.0" cy="205.0" r="6.5" fill="#fff" stroke="#f47230" stroke-width="2.5"/></g>
+<line x1="228.9" y1="205.0" x2="313.8" y2="205.0" stroke="#f47230" stroke-width="2.5"/>
+<line x1="228.9" y1="199.0" x2="228.9" y2="211.0" stroke="#f47230" stroke-width="2"/>
+<line x1="313.8" y1="199.0" x2="313.8" y2="211.0" stroke="#f47230" stroke-width="2"/>
+<g class="hit" data-tip="NRMS 제목 · C2 고정 seed 42: 24.84%"><circle cx="284.0" cy="191.0" r="9" fill="transparent"/><circle cx="284.0" cy="191.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NRMS 제목 · C2 고정 seed 123: 24.24%"><circle cx="224.0" cy="191.0" r="9" fill="transparent"/><circle cx="224.0" cy="191.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NRMS 제목 · C2 고정 seed 2026: 25.06%"><circle cx="306.0" cy="191.0" r="9" fill="transparent"/><circle cx="306.0" cy="191.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NRMS 제목 · C2 고정: 평균 24.71% ± 0.42"><circle cx="271.3" cy="205.0" r="13" fill="transparent"/><circle cx="271.3" cy="205.0" r="8" fill="#f47230" stroke="#fff" stroke-width="2"/></g>
+<text x="866" y="210.0" font-size="13.5" font-weight="400" fill="#14181f">24.71% ± 0.42<tspan fill="#5b6577" font-weight="400">  (H 대비 -0.35%)</tspan></text>
+</svg></div>
+<figcaption><b>같은 행으로 비교: NAML 29.37% &gt; 우리 28.87% &gt; NRMS.</b> 큰 점 = seed 3개 평균, 옆 선 = ± 표준편차, 작은 회색 점 = seed 하나, 빈 원 = 같은 모델의 H 후보 값. 후보 파일을 H → C2 고정으로 바꾸면 우리는 +1.20% 올랐고 NAML은 거의 그대로, NRMS는 조금 내려갔다. 가로축은 24% ~ 30.5%만 보여 준다. TIGER(21.5%)는 축 밖이라 표에만 넣었다.</figcaption></figure>
 <div class="tbl"><table style="min-width:860px">
 <tr><th>모델</th><th class="n">H 후보</th><th class="n">R 후보</th><th class="n">C2 고정 후보</th><th class="n">C2 고정 seed별 (42 / 123 / 2026)</th><th class="n">C2 고정 Validation</th><th class="n">C2 고정 − H</th></tr>
-<tr class=hl><td><b>우리 · C2 고정 튜닝 전</b><br><span style="color:#5b6577;font-size:12.5px">lr 5e-5 · dropout 0 (V1 값) · H · R 칸은 기존 SID</span></td><td class="n">27.67%</td><td class="n">27.51%</td><td class="n"><b>28.87%</b> ± 0.20</td><td class="n">28.65 / 29.04 / 28.93</td><td class="n">27.94%</td><td class="n"><b>+1.20%</b></td></tr><tr><td>NAML<br><span style="color:#5b6577;font-size:12.5px">lr 2e-4 · dropout 0.3 (H에서 고른 값)</span></td><td class="n">29.31%</td><td class="n">28.95%</td><td class="n">29.37% ± 0.40</td><td class="n">29.45 / 29.73 / 28.94</td><td class="n">27.94%</td><td class="n">+0.06%</td></tr><tr><td>NRMS 제목+부제목<br><span style="color:#5b6577;font-size:12.5px">lr 2e-4 · dropout 0.1 (H에서 고른 값)</span></td><td class="n">26.40%</td><td class="n">26.22%</td><td class="n">26.24% ± 0.27</td><td class="n">26.00 / 26.19 / 26.53</td><td class="n">25.74%</td><td class="n">-0.16%</td></tr><tr><td>NRMS 제목<br><span style="color:#5b6577;font-size:12.5px">lr 2e-4 · dropout 0.2 (H에서 고른 값)</span></td><td class="n">25.06%</td><td class="n">24.74%</td><td class="n">24.71% ± 0.42</td><td class="n">24.84 / 24.24 / 25.06</td><td class="n">25.40%</td><td class="n">-0.35%</td></tr>
+<tr class=hl><td><b>우리 · C2 고정 튜닝 전</b><br><span style="color:#5b6577;font-size:12.5px">lr 5e-5 · dropout 0 (V1 값) · H · R 칸은 기존 SID</span></td><td class="n">27.67%</td><td class="n">27.51%</td><td class="n"><b>28.87%</b> ± 0.20</td><td class="n">28.65 / 29.04 / 28.93</td><td class="n">27.94%</td><td class="n"><b>+1.20%</b></td></tr><tr><td>NAML<br><span style="color:#5b6577;font-size:12.5px">lr 2e-4 · dropout 0.3 (H에서 고른 값)</span></td><td class="n">29.31%</td><td class="n">28.95%</td><td class="n">29.37% ± 0.40</td><td class="n">29.45 / 29.73 / 28.94</td><td class="n">27.94%</td><td class="n">+0.06%</td></tr><tr><td>NRMS 제목+부제목<br><span style="color:#5b6577;font-size:12.5px">lr 2e-4 · dropout 0.1 (H에서 고른 값)</span></td><td class="n">26.40%</td><td class="n">26.22%</td><td class="n">26.24% ± 0.27</td><td class="n">26.00 / 26.19 / 26.53</td><td class="n">25.74%</td><td class="n">-0.16%</td></tr><tr><td>NRMS 제목<br><span style="color:#5b6577;font-size:12.5px">lr 2e-4 · dropout 0.2 (H에서 고른 값)</span></td><td class="n">25.06%</td><td class="n">24.74%</td><td class="n">24.71% ± 0.42</td><td class="n">24.84 / 24.24 / 25.06</td><td class="n">25.40%</td><td class="n">-0.35%</td></tr><tr><td>TIGER<br><span style="color:#5b6577;font-size:12.5px">우리 Transformer V1 설정 그대로 (v1)</span></td><td class="n">20.19%</td><td class="n">20.63%</td><td class="n">21.53% ± 0.29</td><td class="n">21.50 / 21.83 / 21.26</td><td class="n">20.22%</td><td class="n">+1.34%</td></tr>
 </table></div>
 <div class="key"><b>같은 행으로 비교한 차이:</b> 우리(튜닝 전) 28.87% vs NAML 29.37% → -0.50%. H 후보 대비 C2 고정 후보에서 우리는 +1.20%, NAML은 +0.06% 변했고, NRMS는 H보다 조금 낮았다(R과 비슷). 후보 파일만 바뀐 효과는 모델마다 다르다.</div>
-<p class="sum" style="margin-top:12px"><b>TIGER</b>(정답 SID를 생성하도록 학습)도 같은 C2 고정 후보로 돌리는 중이다(우리 Transformer와 똑같은 설정, seed 3개). 참고로 H · R 후보에서는 우리 Transformer 설정으로 20.19% · 20.63%, 공개 구현 설정(seed 42)으로 17.30% · 17.77%였다(무작위 20%).</p>
+<h3>TIGER (같은 C2 고정 후보, 우리 Transformer V1 설정 그대로, seed 3개)</h3>
+<p class="sum">TIGER는 정답 SID를 c1 → c2 → c3 차례로 생성하도록 학습하고, 후보 점수는 생성 확률이다. 같은 SID · 같은 122,524행 · 같은 Transformer 크기와 lr인데, 우리 모델(오답 4개와 비교해서 학습)과 학습 방식만 다르다.</p>
+<div class="tbl"><table style="min-width:720px">
+<tr><th>seed</th><th class="n">best epoch</th><th class="n">Validation</th><th class="n">test Top-1</th><th class="n">AUC</th><th class="n">MRR</th><th class="n">nDCG@5</th><th class="n">c1만 / c1+c2 까지</th><th class="n">c3 맞힘</th></tr>
+<tr><td>42</td><td class="n">1</td><td class="n">20.19%</td><td class="n">21.50%</td><td class="n">0.5263</td><td class="n">0.4733</td><td class="n">0.6027</td><td class="n">26.05% / 25.29%</td><td class="n">1.0%</td></tr><tr><td>123</td><td class="n">1</td><td class="n">20.40%</td><td class="n">21.83%</td><td class="n">0.5329</td><td class="n">0.4773</td><td class="n">0.6058</td><td class="n">25.85% / 25.85%</td><td class="n">1.2%</td></tr><tr><td>2026</td><td class="n">1</td><td class="n">20.06%</td><td class="n">21.26%</td><td class="n">0.5233</td><td class="n">0.4709</td><td class="n">0.6008</td><td class="n">25.26% / 24.89%</td><td class="n">1.1%</td></tr><tr class="hl"><td><b>평균</b></td><td class="n"></td><td class="n">20.22%</td><td class="n"><b>21.53%</b> ± 0.29</td><td class="n">0.5275</td><td class="n">0.4738</td><td class="n">0.6031</td><td class="n">25.72% / 25.34%</td><td class="n">1.1%</td></tr>
+</table></div>
+<div class="key"><b>TIGER는 C2 고정 후보에서 21.53% ± 0.29로, 무작위(20%)보다 조금 높은 수준이다.</b> H · R 후보(20.19% · 20.63%)보다 약 1%  높지만, 우리 모델(28.87%)보다 -7.34% 낮다.
+<ul style="margin:6px 0 0">
+<li><b>Validation은 epoch 1이 가장 좋고 그 뒤로 계속 내려갔다</b>(세 seed 모두 epoch 1 → 6에서 약 20.2% → 18.5%). 정답 SID 생성 손실은 계속 줄지만, 후보를 고르는 능력은 오히려 나빠졌다.</li>
+<li><b>c3가 점수를 깎는다.</b> c1까지만 점수를 내면 약 25.7%, c1+c2까지 약 25.3%인데 c3까지 더하면 21.5%로 떨어진다. c3 토큰을 맞힌 비율이 약 1%라 c3 확률은 거의 잡음이다.</li>
+<li>공개 구현 설정(ref)은 H · R · V1에서만 참고로 돌렸다(17.30% · 17.77% · 16.69%). C2 고정에서는 돌리지 않았다.</li>
+</ul></div>
 </div></section>
 
 <section class="band"><div class="wrap">
@@ -378,6 +469,7 @@ h3{font-size:16.5px;margin:20px 0 8px}
 <li><b>어느 값을 쓸지:</b> 미리 정한 규칙(Validation으로 고름)대로면 튜닝 후(lr 5e-5 · dropout 0.2, 28.83% ± 0.04)다. 튜닝 전(lr 5e-5 · dropout 0, 28.87% ± 0.20)과 차이가 seed 흔들림 안이라 어느 쪽을 써도 결론은 같다.</li>
 <li><b>설정 탓이 아님:</b> C2 범위를 넓히고 Transformer를 NAML · NRMS와 같은 범위로 튜닝해도 약 28.8 ~ 28.9%에 머물렀다. NAML과의 남은 차이는 하이퍼파라미터보다 입력 정보나 모델 구조에서 온다고 볼 수 있다.</li>
 <li><b>NAML과의 차이:</b> H 후보의 NAML(29.31%)과 비교하면 0.44% 낮았다. 같은 C2 고정 후보(같은 122,524행)에서는 NAML이 29.37%라서 차이가 0.50%다. NAML 자체의 seed 흔들림(± 0.40)과 비슷한 크기다. Validation 평균은 우리 27.94% · NAML 27.94%로 거의 같고, test에서만 차이가 났다.</li>
+<li><b>TIGER:</b> 같은 SID · 같은 행 · 같은 Transformer 설정으로 21.53% ± 0.29였다. 우리 모델보다 7.34% 낮다. 오답과 비교하며 배우는 우리 학습 방식이 정답 SID만 생성하도록 배우는 방식보다 후보 고르기에 훨씬 유리하다.</li>
 </ul>
 </div></section>
 
@@ -391,8 +483,9 @@ h3{font-size:16.5px;margin:20px 0 8px}
 <tr><td><b>V1</b></td><td>— (기준)</td><td>이때 설정을 정함 (아래 표)</td><td class="n">122,668</td></tr>
 <tr><td><b>H</b></td><td><span class="tag same">같음</span>V1 RQ-VAE 설정 전부</td><td>전처리(사건 묶음)를 새로 함. C2 코드북 시작점 = Train 사건별 평균(인코더 출력 h), 그 뒤 RQ-VAE 학습</td><td class="n">122,680</td></tr>
 <tr><td><b>R</b></td><td><span class="tag same">같음</span>V1 RQ-VAE 설정 전부</td><td>H와 같고, C2 시작점만 카테고리를 뺀 잔차(r1) 평균</td><td class="n">122,573</td></tr>
-<tr class="hl"><td><b>C2 고정</b></td><td><span class="tag same">같음</span>V1 숫자 설정 전부</td><td><span class="tag chg">구조</span>C2를 학습 전에 고정(카테고리별 클릭 가중 KMeans), RQ-VAE는 남은 부분으로 C3만 학습<br><span class="tag chg">새 설정</span>C2 설정 9개(α · γ · C2 개수)를 seed 42 Validation으로 비교 → <b>α 0.5 · γ 1 · C2 128개</b></td><td class="n">122,524</td></tr>
+<tr class="hl"><td><b>C2 고정</b></td><td><span class="tag same">같음</span>V1 숫자 설정 전부</td><td><span class="tag chg">구조</span>C2를 학습 전에 고정(카테고리별 클릭 가중 KMeans), RQ-VAE는 남은 부분으로 C3만 학습<br><span class="tag chg">튜닝 전</span>C2 개수는 128로 두고 α {0.5, 1} × γ {0.5, 1} 4개를 seed 42 Validation으로 비교 → <b>α 0.5 · γ 1</b><br><span class="tag chg">튜닝 후</span>범위를 넓혀 α 0 · 0.25, γ 1.5, C2 개수 256을 더한 9개를 seed 42 Validation으로 비교 → 같은 <b>α 0.5 · γ 1 · C2 128개</b> (2등과 0.60% 차이)<br><span class="smt">두 번 모두 공통 규칙대로 seed 42 Validation 1등을 고르고, 고른 설정만 seed 3개로 다시 돌렸다.</span></td><td class="n">122,524</td></tr>
 </table></div>
+<p class="smt" style="margin:-4px 0 12px">α: 사건 무게에 클릭 수를 얼마나 반영할지. 사건 무게 W = Σ(1 + 클릭)<sup>α</sup> (사건 안 기사마다 더함). α = 0이면 클릭 수를 무시하고 기사 수만 세고, 클수록 클릭이 많은 사건이 무거워져 KMeans 중심을 더 끌어당긴다. γ: 카테고리마다 C2를 몇 개 줄지. 카테고리별 C2 개수 ∝ (카테고리 무게 합)<sup>γ</sup>. γ = 0이면 모든 카테고리에 같은 개수, γ = 1이면 무게에 비례, 1보다 크면 큰 카테고리에 더 몰아준다. C2 개수: 모든 카테고리를 합친 C2 코드 수(128 또는 256).</p>
 <div class="two">
 <div class="tbl"><table style="min-width:0">
 <tr><th style="width:28%">V1 RQ-VAE 설정</th><th>값 (H · R · C2 고정 모두 같음)</th></tr>
@@ -418,9 +511,9 @@ h3{font-size:16.5px;margin:20px 0 8px}
 <tr><td><b>NAML</b><br><span class="smt">Microsoft Recommenders</span></td><td>단어 벡터(fastText 300) · 제목 칸 = 제목 + 부제목 30단어 · 본문 앞 50단어 · 카테고리 · 하위 카테고리(마지막)</td><td>공개 MIND 예제 설정: CNN 400 · window 3 · history 50 · 오답 4 · Adam · batch 32 · 5 epoch</td><td>H 후보로 9개 그리드 (lr 5e-5 · 1e-4 · 2e-4 × dropout 0.1 · 0.2 · 0.3) → <b>2e-4 · 0.3</b>. R · C2 고정은 그대로</td></tr>
 <tr><td><b>NRMS 제목+부제목</b></td><td>단어 벡터(fastText 300) · 제목 + 부제목 30단어</td><td>공개 MIND 예제 설정: head 20 × 20 · history 50 · 오답 4 · Adam · batch 32 · 5 epoch</td><td>같은 9개 그리드 → <b>2e-4 · 0.1</b>. R · C2 고정은 그대로</td></tr>
 <tr><td><b>NRMS 제목</b></td><td>단어 벡터(fastText 300) · 제목 30단어</td><td>NRMS 제목+부제목과 같음</td><td>같은 9개 그리드 → <b>2e-4 · 0.2</b>. R · C2 고정은 그대로</td></tr>
-<tr><td><b>TIGER</b><br><span class="smt">공개 구현</span></td><td>우리와 같은 SID (c1 · c2 · c3)</td><td>T5 인코더–디코더, 정답 SID를 c1 → c2 → c3 차례로 생성하도록 학습, 후보 점수 = 생성 확률<br><b>v1 (주 결과)</b>: 우리 Transformer V1 설정과 똑같이 (2 + 2층 · d256 · head 8 · d_ff 1024 · dropout 0 · AdamW 5e-5 · batch 128 · history 50 · 최대 30 epoch, patience 5) · seed 3개<br><b>ref (참고, H · R · V1만)</b>: 공개 구현 설정 (4 + 4층 · d384 · head 6 · AdamW 1e-3 · batch 640 · history 20) · seed 42</td><td>새로 고르지 않음. v1 설정을 모든 후보 파일에 그대로</td></tr>
+<tr><td><b>TIGER</b><br><span class="smt">공개 구현</span></td><td>우리와 같은 SID (c1 · c2 · c3)</td><td>T5 인코더–디코더, 정답 SID를 c1 → c2 → c3 차례로 생성하도록 학습, 후보 점수 = 생성 확률<br><b>v1 (주 결과)</b>: 우리 Transformer V1 설정과 똑같이 (2 + 2층 · d256 · head 8 · d_ff 1024 · dropout 0 · AdamW 5e-5 · batch 128 · history 50 · 최대 30 epoch, patience 5) · V1 · H · R · C2 고정 모두 seed 3개<br><b>ref (참고, H · R · V1만)</b>: 공개 구현 설정 (4 + 4층 · d384 · head 6 · AdamW 1e-3 · batch 640 · history 20) · seed 42</td><td>새로 고르지 않음. v1 설정을 모든 후보 파일에 그대로</td></tr>
 </table></div>
-<p class="smt">공통: Validation = 원래 validation 주간의 앞 절반(설정 · epoch 고르기), test = 뒤 절반(마지막에 한 번). 후보 = 정답 1 + 오답 4, 다섯 개의 SID(c1, c2, c3)가 모두 다름, 오답 추첨은 seed 42로 한 번만. 모델 학습 seed는 42 · 123 · 2026.</p>
+<p class="smt">공통: 설정은 모두 seed 42 Validation Top-1 1등으로 고르고, 고른 설정만 seed 3개로 다시 돌려 평균을 낸다. Validation = 원래 validation 주간의 앞 절반(설정 · epoch 고르기), test = 뒤 절반(마지막에 한 번). 후보 = 정답 1 + 오답 4, 다섯 개의 SID(c1, c2, c3)가 모두 다름, 오답 추첨은 seed 42로 한 번만. 모델 학습 seed는 42 · 123 · 2026.</p>
 </div></section>
 <div id="tip"></div>
 <script>

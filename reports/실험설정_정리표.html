@@ -34,9 +34,10 @@ ul { padding-left:20px; margin:6px 0; } li { margin:3px 0; }
 <tr><td><b>V1</b></td><td>— (기준)</td><td>이때 설정을 정함 (아래 표)</td><td class="n">122,668</td></tr>
 <tr><td><b>H</b></td><td><span class="tag same">같음</span> V1 RQ-VAE 설정 전부</td><td>전처리(사건 묶음)를 새로 함. C2 코드북 시작점 = Train 사건별 평균 (인코더 출력 h), 그 뒤 학습</td><td class="n">122,680</td></tr>
 <tr><td><b>R</b></td><td><span class="tag same">같음</span> V1 RQ-VAE 설정 전부</td><td>H와 같고, C2 시작점만 카테고리를 뺀 잔차(r1) 평균</td><td class="n">122,573</td></tr>
-<tr class="hl"><td><b>C2 고정</b></td><td><span class="tag same">같음</span> V1 숫자 설정 41개 전부</td><td><span class="tag chg">구조</span> C2를 학습 전에 고정(카테고리별 가중 KMeans), RQ-VAE는 남은 부분으로 C3만 학습<br><span class="tag chg">새 설정</span> C2 설정 9개(α · γ · C2 개수)를 seed 42 Validation으로 비교 → <b>α 0.5 · γ 1 · C2 128개</b></td><td class="n">122,524</td></tr>
+<tr class="hl"><td><b>C2 고정</b></td><td><span class="tag same">같음</span> V1 숫자 설정 41개 전부</td><td><span class="tag chg">구조</span> C2를 학습 전에 고정(카테고리별 가중 KMeans), RQ-VAE는 남은 부분으로 C3만 학습<br><span class="tag chg">튜닝 전</span> C2 개수는 128로 두고 α {0.5, 1} × γ {0.5, 1} 4개를 seed 42 Validation으로 비교 → <b>α 0.5 · γ 1</b><br><span class="tag chg">튜닝 후</span> 범위를 넓혀 α 0 · 0.25, γ 1.5, C2 개수 256을 더한 9개를 seed 42 Validation으로 비교 → 같은 <b>α 0.5 · γ 1 · C2 128개</b> (2등과 0.60% 차이)<br><span class="sm">두 번 모두 공통 규칙대로 seed 42 Validation 1등을 고르고, 고른 설정만 seed 3개로 다시 돌렸다.</span></td><td class="n">122,524</td></tr>
 </table></div>
 
+<p class="sm">α: 사건 무게에 클릭 수를 얼마나 반영할지. 사건 무게 W = Σ(1 + 클릭)<sup>α</sup> (사건 안 기사마다 더함). α = 0이면 클릭 수를 무시하고 기사 수만 세고, 클수록 클릭이 많은 사건이 무거워져 KMeans 중심을 더 끌어당긴다. γ: 카테고리마다 C2를 몇 개 줄지. 카테고리별 C2 개수 ∝ (카테고리 무게 합)<sup>γ</sup>. γ = 0이면 모든 카테고리에 같은 개수, γ = 1이면 무게에 비례, 1보다 크면 큰 카테고리에 더 몰아준다. C2 개수: 모든 카테고리를 합친 C2 코드 수(128 또는 256).</p>
 <h3>V1 RQ-VAE 설정 (H · R · C2 고정 모두 같음)</h3>
 <div class="tbl"><table style="min-width:620px">
 <tr><th style="width:30%">항목</th><th>값</th></tr>
@@ -77,7 +78,7 @@ ul { padding-left:20px; margin:6px 0; } li { margin:3px 0; }
 <tr><td><b>NAML</b></td><td>2e-4 · 0.3 (그리드로 고름)<br><b>29.31%</b> ± 0.49</td><td>H 값<br><b>28.95%</b> ± 0.53</td><td class="new">H 값<br><b>29.37%</b> ± 0.40</td></tr>
 <tr><td><b>NRMS 제목+부제목</b></td><td>2e-4 · 0.1 (그리드로 고름)<br><b>26.40%</b> ± 0.49</td><td>H 값<br><b>26.22%</b> ± 0.41</td><td class="new">H 값<br><b>26.24%</b> ± 0.27</td></tr>
 <tr><td><b>NRMS 제목</b></td><td>2e-4 · 0.2 (그리드로 고름)<br><b>25.06%</b> ± 0.21</td><td>H 값<br><b>24.74%</b> ± 0.49</td><td class="new">H 값<br><b>24.71%</b> ± 0.42</td></tr>
-<tr><td><b>TIGER</b><br><span class="sm">SID 사용</span></td><td>v1 설정 (V1 값)<br><b>20.19%</b> ± 0.17<br><span class="sm">ref 설정 (seed 42 하나): 17.30%</span></td><td>v1 설정<br><b>20.63%</b> ± 0.43<br><span class="sm">ref 설정 (seed 42 하나): 17.77%</span></td><td class="new">v1 설정 (seed 3개) · <span class="tag run">진행 중</span><br><span class="sm">14:29 시작, 약 15:25 끝</span></td></tr>
+<tr><td><b>TIGER</b><br><span class="sm">SID 사용</span></td><td>v1 설정 (V1 값)<br><b>20.19%</b> ± 0.17<br><span class="sm">ref 설정 (seed 42 하나): 17.30%</span></td><td>v1 설정<br><b>20.63%</b> ± 0.43<br><span class="sm">ref 설정 (seed 42 하나): 17.77%</span></td><td class="new">v1 설정<br><b>21.53%</b> ± 0.29<br><span class="sm">seed 42 / 123 / 2026: 21.50 / 21.83 / 21.26 · ref는 안 돌림</span></td></tr>
 </table></div>
 <p class="sm">주황 칸 = 12/10 새로 돌린 것. 우리 Transformer의 H · R 칸은 기존 SID(H · R)로 만든 결과다. NAML의 C2 고정 seed별 값: 29.45 / 29.73 / 28.94. NRMS의 C2 고정 seed별 값: 제목+부제목 26.00 / 26.19 / 26.53, 제목 24.84 / 24.24 / 25.06. TIGER v1 설정 seed별 값: H 20.09 / 20.09 / 20.39, R 21.13 / 20.41 / 20.35. TIGER ref 설정은 seed 42만 돌렸다: H 17.30%, R 17.77% (V1 16.69%, 무작위 20%보다 낮음). TIGER는 후보 중 고르기가 아니라 정답 SID를 생성하도록 학습해서 이 데이터에서는 무작위 수준이다.</p>
 
@@ -86,7 +87,7 @@ ul { padding-left:20px; margin:6px 0; } li { margin:3px 0; }
 <ul>
 <li><b>후보 파일</b>: 정답 1 + 오답 4, 다섯 개의 SID(c1, c2, c3)가 모두 다름. 오답 추첨은 seed 42로 한 번만 만든다. 모든 추천 모델이 같은 실험의 Train · Validation · test 파일을 쓴다 (자세한 과정: 1pos4neg 후보 만들기 정리).</li>
 <li><b>Validation / test</b>: Validation 폴더를 시간 순으로 반 나눔. 앞 절반 = Validation(설정 · epoch 고르기), 뒤 절반 = test(마지막에 한 번).</li>
-<li><b>그리드</b>: seed 42로 돌려 Validation Top-1 최고를 고르고, 그 설정으로 seed 123 · 2026을 더 돌린다.</li>
+<li><b>설정 고르기 (모든 실험 같음)</b>: 설정 후보는 모두 seed 42 하나로 학습해 Validation Top-1 1등을 고르고, 고른 설정 하나만 seed 123 · 2026을 더 돌려 seed 3개 평균을 낸다. C2 설정 · 우리 Transformer · NAML · NRMS 그리드 모두 같다.</li>
 <li><b>모델 학습 seed</b>: 42 · 123 · 2026. 후보 파일은 바뀌지 않고 모델 학습만 바뀐다.</li>
 </ul>
 
@@ -120,7 +121,7 @@ ul { padding-left:20px; margin:6px 0; } li { margin:3px 0; }
 <tr><td>NAML · H 그리드 한 칸</td><td>seed 1개</td><td class="n">4시간 53분</td><td class="n">—</td><td>12/5 ~ 12/6 · GPU 공유</td></tr>
 <tr><td>TIGER v1 설정 · H 후보</td><td>seed 1개</td><td class="n">16분</td><td class="n">—</td><td>11/26</td></tr>
 <tr><td>TIGER ref 설정 · H 후보</td><td>seed 1개</td><td class="n">20분</td><td class="n">—</td><td>11/23</td></tr>
-<tr><td>TIGER v1 설정 · C2 고정 후보</td><td>seed 3개</td><td class="n">약 55분 (예상)</td><td class="n">—</td><td>12/10 14:29 시작</td></tr>
+<tr><td>TIGER v1 설정 · C2 고정 후보</td><td>seed 3개</td><td class="n">49분</td><td class="n">약 16분</td><td>12/10 14:29 ~ 15:18</td></tr>
 <tr><td>RQ-VAE · C2 고정 (설정 하나)</td><td>학습 1번</td><td class="n" id="t_rq">약 8 ~ 9분</td><td class="n">—</td><td>12/8 ~ 12/9 튜닝</td></tr>
 <tr><td>우리 Transformer · C2 고정 (설정 하나)</td><td>학습 + Validation 1번</td><td class="n" id="t_tf">약 50분 ~ 1시간<br>(가장 길 때 1시간 42분)</td><td class="n">—</td><td>12/8 ~ 12/9 튜닝</td></tr>
 <tr><td>C2 고정 튜닝 전체 (설정 5개)</td><td>RQ-VAE + Transformer 5쌍 (중간에 멈춘 실행 포함)</td><td class="n">약 10시간 40분</td><td class="n">—</td><td>12/8 19:32 ~ 12/9 06:11</td></tr>
