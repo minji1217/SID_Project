@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TODO1 개체 채우기 계획</title>
-<meta name="claude:search" content="개체가 없는 뉴스 기사에 LLM으로 개체를 채우는 실험 계획서. 개체 표기 통일(v2 정규화)의 변환표가 무엇이고 Train 개체 수를 세어 어떻게 만들었는지, LLM 개체를 넣고 다시 만들 때 기존 기사에 생기는 변화를 예시와 표로 보이고, 다시 만들기로 정한 이유를 적는다. 품질 테스트 300개와 예시 기사를 고르는 방법, 실제 LLM 프롬프트, 채점 방법, 전체 실행과 재학습 순서와 판단 지표를 정리한 연구 계획 문서.">
+<meta name="claude:search" content="개체가 없는 뉴스 기사에 LLM으로 개체를 채우는 실험 계획서. 개체 표기 통일(v2 정규화)의 변환표가 무엇이고 Train 개체 수를 세어 어떻게 만들었는지, LLM 개체를 넣고 다시 만들 때 기존 기사에 생기는 변화를 예시와 표로 보이고, 다시 만들기로 정한 이유를 적는다. 품질 테스트 300개와 예시 기사를 고르는 방법, 실제 LLM 프롬프트, 채점 방법, 전체 실행과 재학습 순서와 판단 지표, 1단계 품질 테스트와 2 · 3단계(전체 채우기, 전처리 다시 만들기) 점검 결과를 정리한 연구 계획 문서.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* VOICE work: 연구 계획서, TODO2 결과 페이지와 같은 시각 언어
-   IDEA 실험 설계 노트: 결론 → 왜 → 개념을 한 단계씩 → 다시 만들 때의 변화 → 결정 → 순서 → 품질 테스트 → 1단계 결과 → 정할 것
+   IDEA 실험 설계 노트: 결론 → 왜 → 개념을 한 단계씩 → 다시 만들 때의 변화 → 결정 → 순서 → 품질 테스트 → 1단계 결과 → 2 · 3단계 점검 결과 → 정할 것
    PICTURE 표기 세 개가 키 하나로 모이는 흐름, 그리고 변환표가 바뀌는 과정 네 칸
    COLOUR 흰 바탕, 남색 #2a4d7a가 추천 · 이번 실험, 주황 #c4581f는 문제가 생기는 곳
    TYPE IBM Plex Sans KR + IBM Plex Mono(키 · 숫자)
@@ -151,7 +151,7 @@ td.rec{color:var(--accent);font-weight:700}
 <body><main>
 
 <header style="display:flex;flex-direction:column;gap:16px">
-<p class="meta">12/10 랩미팅 TODO1 · 계획서 · 1단계(품질 테스트) 끝, 2단계 준비</p>
+<p class="meta">12/10 랩미팅 TODO1 · 계획서 · 1단계 · 2단계 끝 · 3단계는 전처리와 비교 점검 끝, 학습 중</p>
 <h1>개체가 빈 기사 약 3,050개를 LLM으로 채우고, 전처리부터 다시 돌려 비교한다</h1>
 <p class="lead">사건 묶기는 기사 속 개체(사람 · 조직 · 장소 이름)가 겹치는지로만 판단한다. 개체가 없는 기사는 늘 혼자 사건이 된다. 이 기사들에 LLM으로 개체를 채우고, <b>LLM 개체도 원래 개체와 똑같이</b> 다룬다. 채운 원문으로 같은 전처리를 처음부터 다시 돌려 표기 통일 변환표 · IDF · 흔한 개체 목록 · 사건을 새로 만들고, 같은 설정으로 학습해 28.87%와 비교한다.</p>
 <div class="kpis">
@@ -713,7 +713,99 @@ Body: FC København vandt søndag 3-1 over Brøndby IF. Mads Holm blev matchvind
 </section>
 
 <section>
-<p class="sec-no">10 · 정할 것</p>
+<p class="sec-no">10 · 2단계 · 3단계 점검 결과</p>
+<h2>3,050개를 모두 채웠고, 대상 기사의 98%가 사건 비교에 쓸 개체를 얻었다. 그 대신 흔한 개체가 12개 늘어 원래 기사 일부도 바뀌었다</h2>
+<p>2단계(전체 채우기)가 끝났고, 3단계는 학습 전까지 끝냈다: 원문 복사본 만들기 → 전처리 처음부터 → C2 → 기존과 비교. 학습(RQ-VAE → SID → 후보 → Transformer seed 3개 → Test)은 지금 돌고 있다. 아래 숫자는 모두 AWS에서 나온 실제 값이다 <span class="real">AWS 실제 값</span>. "해석"이라고 적은 문장만 판단이다.</p>
+<div class="kpis">
+<div class="kpi"><b>3,050 / 3,050</b><span>LLM 응답 성공 (실패 0)</span></div>
+<div class="kpi"><b>$1.06</b><span>2단계 실제 비용 (어림 약 $1.1~1.3)</span></div>
+<div class="kpi us"><b>97.9%</b><span>대상 기사 중 사건 비교용 개체를 얻은 기사 (2,987개)</span></div>
+<div class="kpi us"><b>0 → 208</b><span>대상 기사 중 다른 기사와 같은 사건이 된 기사 (Train 176 + 새 기사 32)</span></div>
+</div>
+
+<div class="flow4">
+<div class="fs"><b>대상 3,050</b>사건 비교에 쓸 개체가 없던 기사<br><span class="meta">Train 2,266 · 새 기사 784</span></div>
+<div class="fs"><b>LLM 개체를 받음 3,006</b>넣은 개체 30,043개 (기사당 약 10개)<br><span class="meta">새 개체를 하나도 못 받음 44</span></div>
+<div class="fs"><b>사건 비교용 개체 있음 2,987</b>흔한 개체를 빼고도 남음<br><span class="meta">여전히 없음 63 (2.1%)</span></div>
+<div class="fs"><b>다른 기사와 연결 208</b>Train: 같은 사건 176 · 새 기사: 기존 사건에 붙음 32<br><span class="meta">나머지는 개체가 있어도 혼자 사건</span></div>
+</div>
+
+<h3>① 2단계: 전체 채우기</h3>
+<div class="tw"><table class="cases">
+<tr><th>항목</th><th class="n">값</th><th>읽는 법</th></tr>
+<tr><td data-l="항목">대상 기사</td><td class="n" data-l="값">3,050</td><td data-l="읽는 법">Train 개체 없음 2,184 · Train 흔한 개체만 82 · 새 기사 개체 없음 753 · 새 기사 흔한 개체만 31</td></tr>
+<tr><td data-l="항목">응답</td><td class="n" data-l="값">성공 3,050</td><td data-l="읽는 법">오류 · 취소 · 만료 · JSON 깨짐 모두 0. 다시 보낼 기사 없음</td></tr>
+<tr><td data-l="항목">토큰</td><td class="n" data-l="값">입력 17.1M · 출력 0.76M</td><td data-l="읽는 법">캐시 읽기 2.8M (지시문 부분). 기사 하나당 입력 약 6,500 · 출력 약 250</td></tr>
+<tr><td data-l="항목">비용</td><td class="n" data-l="값">$1.06</td><td data-l="읽는 법">입력 $0.86 + 출력 $0.19 + 캐시 $0.01. 품질 테스트 때 어림($1.1)과 거의 같다</td></tr>
+</table></div>
+
+<h3>② 원문 복사본에 넣기: 표기를 원래 NER 모양으로 맞춘 개수</h3>
+<p>원본 원문 파일은 그대로 두고, 복사본의 대상 기사 개체 목록 끝에 LLM 개체를 추가했다. 원래 개체와 같은 이름(대소문자 · 공백 무시)은 한 번만 남겼다.</p>
+<div class="tw"><table class="cases">
+<tr><th>처리</th><th class="n">개수</th><th>예</th></tr>
+<tr><td data-l="처리">원래 개체와 겹쳐서 뺌</td><td class="n" data-l="개수">164</td><td data-l="예">흔한 개체만 있던 기사에서 LLM도 <code>Danmark</code>를 낸 경우 <span class="ex">설명용 예시</span></td></tr>
+<tr><td data-l="처리">하이픈 띄움</td><td class="n" data-l="개수">916</td><td data-l="예"><code>Coca-Cola</code> → <code>Coca - Cola</code> <span class="ex">설명용 예시</span></td></tr>
+<tr><td data-l="처리">끝의 's 뺌</td><td class="n" data-l="개수">29</td><td data-l="예"><code>Trump's</code> → <code>Trump</code> <span class="ex">설명용 예시</span></td></tr>
+<tr><td data-l="처리">끝 마침표 (그대로 둠)</td><td class="n" data-l="개수">72</td><td data-l="예">원래 NER에도 마침표로 끝나는 이름이 159개 있다</td></tr>
+<tr><td data-l="처리">아포스트로피 남음 (그대로 둠)</td><td class="n" data-l="개수">261</td><td data-l="예">원래 NER에는 아포스트로피가 0개라 이 이름들은 원래 개체와 겹칠 수 없다. 예를 아직 보지 않았다 (⑦)</td></tr>
+<tr><td data-l="처리">빈 이름 · 모르는 종류</td><td class="n" data-l="개수">0 · 0</td><td data-l="예">–</td></tr>
+</table></div>
+
+<h3>③ 넣은 뒤에도 사건 비교에 쓸 개체가 없는 대상 기사: 63개</h3>
+<div class="tw"><table class="cases">
+<tr><th>대상</th><th class="n">기사</th><th class="n">여전히 없음</th><th class="n">LLM이 새 개체를 안 줌</th><th class="n">모두 흔한 개체</th><th class="n">그중 새로 흔해진 개체 있음</th></tr>
+<tr><td data-l="대상">Train · 개체 없음</td><td class="n" data-l="기사">2,184</td><td class="n" data-l="여전히 없음">43</td><td class="n" data-l="LLM이 새 개체를 안 줌">28</td><td class="n" data-l="모두 흔한 개체">15</td><td class="n" data-l="그중 새로 흔해진 개체 있음">5</td></tr>
+<tr><td data-l="대상">Train · 흔한 개체만</td><td class="n" data-l="기사">82</td><td class="n" data-l="여전히 없음">11</td><td class="n" data-l="LLM이 새 개체를 안 줌">9</td><td class="n" data-l="모두 흔한 개체">11</td><td class="n" data-l="그중 새로 흔해진 개체 있음">0</td></tr>
+<tr><td data-l="대상">새 기사 · 개체 없음</td><td class="n" data-l="기사">753</td><td class="n" data-l="여전히 없음">4</td><td class="n" data-l="LLM이 새 개체를 안 줌">3</td><td class="n" data-l="모두 흔한 개체">1</td><td class="n" data-l="그중 새로 흔해진 개체 있음">0</td></tr>
+<tr><td data-l="대상">새 기사 · 흔한 개체만</td><td class="n" data-l="기사">31</td><td class="n" data-l="여전히 없음">5</td><td class="n" data-l="LLM이 새 개체를 안 줌">4</td><td class="n" data-l="모두 흔한 개체">5</td><td class="n" data-l="그중 새로 흔해진 개체 있음">0</td></tr>
+</table></div>
+<p class="note">"LLM이 새 개체를 안 줌"은 LLM이 개체를 0개 냈거나, 낸 개체가 모두 원래 있던 개체와 같은 경우다. 흔한 개체만 있던 기사는 원래 흔한 개체가 남아 있으므로 "모두 흔한 개체"에도 함께 세어진다. 이 63개는 지금처럼 Train 기사는 혼자 사건, 새 기사는 새 사건이 된다. 따로 처리하지 않는다.</p>
+
+<h3>④ 전처리를 처음부터 다시 돌려서 바뀐 것</h3>
+<div class="tw"><table class="cases">
+<tr><th>항목</th><th class="n">기존 → 다시 만든 것</th><th>읽는 법</th></tr>
+<tr><td data-l="항목">기사 목록 · 순서 · 임베딩</td><td class="n" data-l="기존 → 다시 만든 것">같음 (차이 0)</td><td data-l="읽는 법">Train 10,419 · 새 기사 2,741. 개체는 기사 고르기와 임베딩(제목 · 부제목)에 쓰이지 않으므로 같아야 맞다 <b>통과</b></td></tr>
+<tr><td data-l="항목">Train 개체 종류 수</td><td class="n" data-l="기존 → 다시 만든 것">30,943 → 40,594</td><td data-l="읽는 법">새 개체 9,703 · 사라진 개체 52 (새 변환표 줄로 다른 이름에 합쳐짐) · 기사 수가 바뀐 개체 3,493</td></tr>
+<tr><td data-l="항목">변환표</td><td class="n" data-l="기존 → 다시 만든 것">697 → 814줄</td><td data-l="읽는 법">새로 생김 117 · 사라짐 0. 예: <code>hong - kong → hong kong</code> · <code>europa - parlamentet → europa parlamentet</code> · <code>ak - 47 → ak 47</code>. 하이픈을 띄운 LLM 표기가 Train에 생기면서 5번의 경우 ① (새 합치기)이 실제로 일어났다</td></tr>
+<tr><td data-l="항목">흔한 개체 (Train 1% = 105개 기사 이상)</td><td class="n" data-l="기존 → 다시 만든 것">48 → 60</td><td data-l="읽는 법">새로 흔해짐 12개: <code>england</code> · <code>frederiksberg</code> · <code>italien</code> · <code>kina</code> · <code>new york</code> · <code>odense</code> · <code>parken</code> · <code>randers</code> · <code>bandidos</code> · <code>berlingske</code> · <code>hells angels</code> · <code>side 9</code>. 흔하지 않게 된 것 0. 5번의 경우 ⑤가 실제로 일어났다</td></tr>
+<tr><td data-l="항목">사건 (카테고리 제한 없이, 전처리)</td><td class="n" data-l="기존 → 다시 만든 것">9,794 → 9,689</td><td data-l="읽는 법">C2 만들 때 다시 계산해도 9,689로 같았다 <b>통과</b></td></tr>
+<tr><td data-l="항목">사건 (카테고리 안, C2 고정에서 씀)</td><td class="n" data-l="기존 → 다시 만든 것">9,831 → 9,728</td><td data-l="읽는 법">두 기사 이상 묶인 Train 기사 885 → 1,071 (+186)</td></tr>
+<tr><td data-l="항목">새 기사 C2</td><td class="n" data-l="기존 → 다시 만든 것">C2 82개 사용</td><td data-l="읽는 법">카테고리 번호대를 벗어난 C2 0 <b>통과</b></td></tr>
+</table></div>
+<p class="note"><b>해석:</b> <code>side 9</code>는 Ekstra Bladet 9면 코너 이름이다. 원래 NER은 이 이름을 거의 잡지 않았는데, 개체가 없던 9면 기사들에서 LLM이 이 이름을 내면서 105개 기사를 넘은 것으로 보인다. 흔한 개체는 사건 비교에서 빠지므로 이 이름으로 기사들이 잘못 묶이지는 않는다.</p>
+
+<h3>⑤ LLM이 건드리지 않은 원래 기사에 생긴 변화</h3>
+<p>5번에서 "다시 만들면 원래 기사도 바뀔 수 있다"고 적은 것이 실제로 얼마나 일어났는지 센 것이다. 원래 기사 = 대상이 아닌 기사 (Train 8,153 · 새 기사 1,957).</p>
+<div class="tw"><table class="cases">
+<tr><th>바뀐 것</th><th class="n">기사 수</th><th>원인</th></tr>
+<tr><td data-l="바뀐 것">개체 이름(키)이 바뀜</td><td class="n" data-l="기사 수">60</td><td data-l="원인">새 변환표 줄. 예: 기존 <code>hong - kong</code>이 <code>hong kong</code>으로 합쳐짐</td></tr>
+<tr><td data-l="바뀐 것">사건 비교용 개체가 바뀜 (Train)</td><td class="n" data-l="기사 수">953 (11.7%)</td><td data-l="원인">대부분 새로 흔해진 12개가 비교에서 빠짐. 예: <code>kina</code>가 있던 기사는 이제 <code>kina</code> 없이 비교한다</td></tr>
+<tr><td data-l="바뀐 것">그중 비교할 개체가 0개가 됨</td><td class="n" data-l="기사 수">Train 15 · 새 기사 3</td><td data-l="원인">모두 새로 흔해진 개체 때문. 예: 개체가 <code>odense</code> 하나뿐이던 기사 <span class="ex">설명용 예시</span>. 이 기사들은 이제 혼자 사건이 된다</td></tr>
+<tr><td data-l="바뀐 것">같은 사건의 원래 기사 짝이 바뀜 (Train)</td><td class="n" data-l="기사 수">138 (1.7%)</td><td data-l="원인">비교용 개체가 바뀐 953개 중 실제로 사건이 달라진 것은 일부</td></tr>
+<tr><td data-l="바뀐 것">대상 기사가 같은 사건에 새로 들어옴 (Train)</td><td class="n" data-l="기사 수">38</td><td data-l="원인">LLM 개체를 받은 대상 기사가 원래 기사의 사건에 합류</td></tr>
+<tr><td data-l="바뀐 것">붙는 기존 사건이 바뀜 (새 기사)</td><td class="n" data-l="기사 수">9</td><td data-l="원인">사건 구성이 바뀌어서</td></tr>
+</table></div>
+
+<h3>⑥ 사건 연결이 얼마나 늘었나</h3>
+<div class="tw"><table class="cases">
+<tr><th>항목</th><th class="n">기존</th><th class="n">다시 만든 것</th></tr>
+<tr><td data-l="항목">대상 Train 기사 중 다른 기사와 같은 사건 (2,266개 중)</td><td class="n" data-l="기존">0</td><td class="n" data-l="다시 만든 것">176 (7.8%)</td></tr>
+<tr><td data-l="항목">대상 새 기사 중 기존 사건에 붙음 (784개 중)</td><td class="n" data-l="기존">0</td><td class="n" data-l="다시 만든 것">32 (4.1%)</td></tr>
+<tr><td data-l="항목">새 기사 전체 중 기존 사건에 붙음 (2,741개 중)</td><td class="n" data-l="기존">106 (3.9%)</td><td class="n" data-l="다시 만든 것">144 (5.3%)</td></tr>
+<tr><td data-l="항목">새 기사가 새 사건이 되는 비율</td><td class="n" data-l="기존">96.1%</td><td class="n" data-l="다시 만든 것">94.7%</td></tr>
+</table></div>
+<p class="callout"><b>해석:</b> 대상 기사는 거의 모두 개체를 얻었지만, 다른 기사와 실제로 묶인 것은 Train 7.8% · 새 기사 4.1%다. 사건으로 묶이려면 72시간 안에 같은 개체를 가진 기사가 있어야 한다. 개체가 없던 기사들은 대부분 그런 짝이 없는 단독 기사로 보인다. 그래서 학습 결과의 변화는 크지 않을 수 있다.</p>
+
+<h3>⑦ 다음</h3>
+<div class="plan">
+<div class="pl"><span class="no">지금 돌고 있음</span><h3>학습 · Test</h3><ul><li>RQ-VAE → SID → 후보 → Transformer seed 42 · 123 · 2026</li><li>설정은 튜닝 전과 같음 (α0.5 · γ1 · 128, lr 5e-5, dropout 0)</li><li>Test 한 번 → 28.87%와 비교</li></ul></div>
+<div class="pl"><span class="no">확인할 것</span><h3>아포스트로피 261개</h3><ul><li>어떤 이름인지 예를 본다 (<code>O'Brien</code> 같은 진짜 이름인지, 소유격 <code>Jens'</code> 같은 것인지)</li><li>소유격이 많으면 표기 맞추기 규칙에 넣을지 정한다</li></ul></div>
+<div class="pl"><span class="no">보고</span><h3>결과와 함께</h3><ul><li>위 ⑤ 원래 기사 변화 수</li><li>대상 기사 연결 수 (⑥)</li><li>test Top-1 · AUC · MRR · nDCG@5</li></ul></div>
+</div>
+</section>
+
+<section>
+<p class="sec-no">11 · 정할 것</p>
 <h2>일곱 가지. 정했거나 추천하는 것을 첫째로 적었다</h2>
 <div class="tw"><table>
 <tr><th>항목</th><th>추천</th><th>다른 선택</th></tr>
@@ -721,11 +813,11 @@ Body: FC København vandt søndag 3-1 over Brøndby IF. Mads Holm blev matchvind
 <tr><td>목록에 없는 LLM 개체</td><td class="rec">그대로 사용 (다시 세면 정식 개체)</td><td>버리고 개수만 기록 (방법 ②에서만)</td></tr>
 <tr><td>예시 기사</td><td class="rec">같은 카테고리에서 기사마다 새로 5개 · 72시간 안 기사 제외</td><td>카테고리마다 같은 2개 (p1 방식)</td></tr>
 <tr><td>프롬프트</td><td class="rec">p2 (틀린 개체를 줄이는 규칙 추가)</td><td>p1</td></tr>
-<tr><td>모델</td><td class="rec">Haiku 5.5 · p2 (결정됨). 300개 실제 $0.11, 전체 약 $1.1</td><td>Opus 5.5 · 시험하지 않음 (9번 ④)</td></tr>
+<tr><td>모델</td><td class="rec">Haiku 5.5 · p2 (결정됨). 300개 실제 $0.11, 전체 3,050개 실제 $1.06</td><td>Opus 5.5 · 시험하지 않음 (9번 ④)</td></tr>
 <tr><td>LLM 개체 표기</td><td class="rec">원문에 넣을 때 코드로 NER 모양에 맞춤 (하이픈 띄우기, 끝의 's 떼기)</td><td>프롬프트에 명시 (p3)</td></tr>
 <tr><td>실행 위치</td><td class="rec">AWS · API 키는 <code>export</code>로만 넣음</td><td>–</td></tr>
 </table></div>
-<p class="meta">비용은 어림값이고, 1단계 테스트의 실제 토큰 사용량으로 다시 계산한다.</p>
+<p class="meta">비용은 Batch API 가격으로 계산한 어림값이다. 실제 청구 금액은 콘솔에서 확인한다.</p>
 </section>
 
 </main></body></html>
