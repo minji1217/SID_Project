@@ -151,7 +151,7 @@ td.rec{color:var(--accent);font-weight:700}
 <body><main>
 
 <header style="display:flex;flex-direction:column;gap:16px">
-<p class="meta">12/10 랩미팅 TODO1 · 계획서 · 1단계 · 2단계 끝 · 3단계는 전처리와 비교 점검 끝, 학습 중</p>
+<p class="meta">12/10 랩미팅 TODO1 · 계획서 · 1단계 · 2단계 끝 · 3단계 학습 · Test 끝 (28.87% → 28.26%, 원인 진단 중)</p>
 <h1>개체가 빈 기사 약 3,050개를 LLM으로 채우고, 전처리부터 다시 돌려 비교한다</h1>
 <p class="lead">사건 묶기는 기사 속 개체(사람 · 조직 · 장소 이름)가 겹치는지로만 판단한다. 개체가 없는 기사는 늘 혼자 사건이 된다. 이 기사들에 LLM으로 개체를 채우고, <b>LLM 개체도 원래 개체와 똑같이</b> 다룬다. 채운 원문으로 같은 전처리를 처음부터 다시 돌려 표기 통일 변환표 · IDF · 흔한 개체 목록 · 사건을 새로 만들고, 같은 설정으로 학습해 28.87%와 비교한다.</p>
 <div class="kpis">
@@ -714,13 +714,14 @@ Body: FC København vandt søndag 3-1 over Brøndby IF. Mads Holm blev matchvind
 
 <section>
 <p class="sec-no">10 · 2단계 · 3단계 점검 결과</p>
-<h2>3,050개를 모두 채웠고, 대상 기사의 98%가 사건 비교에 쓸 개체를 얻었다. 그 대신 흔한 개체가 12개 늘어 원래 기사 일부도 바뀌었다</h2>
-<p>2단계(전체 채우기)가 끝났고, 3단계는 학습 전까지 끝냈다: 원문 복사본 만들기 → 전처리 처음부터 → C2 → 기존과 비교. 학습(RQ-VAE → SID → 후보 → Transformer seed 3개 → Test)은 지금 돌고 있다. 아래 숫자는 모두 AWS에서 나온 실제 값이다 <span class="real">AWS 실제 값</span>. "해석"이라고 적은 문장만 판단이다.</p>
+<h2>3,050개를 모두 채웠고, 대상 기사의 98%가 사건 비교에 쓸 개체를 얻었다. 그런데 test Top-1은 28.87%에서 28.26%로 조금 낮아졌다 (−0.61%, 아직 확정 아님)</h2>
+<p>2단계(전체 채우기)와 3단계(원문 복사본 만들기 → 전처리 처음부터 → C2 → 기존과 비교 → RQ-VAE → SID → 후보 → Transformer seed 3개 → Test)가 모두 끝났다. 학습 결과는 ⑦에 있다. 아래 숫자는 모두 AWS에서 나온 실제 값이다 <span class="real">AWS 실제 값</span>. "해석"이라고 적은 문장만 판단이다.</p>
 <div class="kpis">
 <div class="kpi"><b>3,050 / 3,050</b><span>LLM 응답 성공 (실패 0)</span></div>
 <div class="kpi"><b>$1.06</b><span>2단계 실제 비용 (어림 약 $1.1~1.3)</span></div>
 <div class="kpi us"><b>97.9%</b><span>대상 기사 중 사건 비교용 개체를 얻은 기사 (2,987개)</span></div>
 <div class="kpi us"><b>0 → 208</b><span>대상 기사 중 다른 기사와 같은 사건이 된 기사 (Train 176 + 새 기사 32)</span></div>
+<div class="kpi"><b>28.26%</b><span>test Top-1 (seed 3개 평균). 기존 28.87%보다 −0.61%</span></div>
 </div>
 
 <div class="flow4">
@@ -842,11 +843,42 @@ Body: FC København vandt søndag 3-1 over Brøndby IF. Mads Holm blev matchvind
 </table></div>
 <p class="callout"><b>해석:</b> 94.7%의 대부분은 시간 조건(660개)이거나 정말 다른 이야기(유사도 0~0.1, 1,549개)다. 0.3 기준 때문에 놓친 같은 이야기는 많아야 123개(새 기사의 4.5%) 정도다. 놓친 예시 상당수는 F1 · 축구 리그 · 테니스 대회처럼 매주 이어지는 시리즈라, "같은 사건"을 어디까지로 볼지가 기준 값보다 먼저 정할 문제다. 부동산 매매 기사처럼 정형 문구의 관청 이름으로 겹치는 가짜도 섞여 있어, 기준만 낮추면 잘못 묶이는 기사도 함께 늘어난다.</p>
 
-<h3>⑦ 다음</h3>
+<h3>⑦ 학습 · Test 결과: 모든 지표가 조금 낮다. 다만 차이가 seed 흔들림과 겹쳐 아직 확정할 수 없다</h3>
+<p>설정은 튜닝 전 C2 고정과 같다 (α0.5 · γ1 · 128, RQ-VAE seed 42, Transformer lr 5e-5 · dropout 0, seed 42 · 123 · 2026). 고르는 단계 없이 정해 둔 설정 그대로 Test를 한 번 했다.</p>
+<div class="tw"><table class="cases">
+<tr><th>지표 (seed 3개 평균)</th><th class="n">기존</th><th class="n">LLM 채움</th><th class="n">차이</th></tr>
+<tr><td data-l="지표 (seed 3개 평균)"><b>test Top-1</b></td><td class="n" data-l="기존">28.87% ± 0.20</td><td class="n" data-l="LLM 채움">28.26% ± 0.54</td><td class="n" data-l="차이"><b>−0.61%</b></td></tr>
+<tr><td data-l="지표 (seed 3개 평균)">Validation 앞 절반 Top-1</td><td class="n" data-l="기존">27.94%</td><td class="n" data-l="LLM 채움">26.87%</td><td class="n" data-l="차이">−1.07%</td></tr>
+<tr><td data-l="지표 (seed 3개 평균)">AUC</td><td class="n" data-l="기존">0.6022</td><td class="n" data-l="LLM 채움">0.5906</td><td class="n" data-l="차이">−0.0116</td></tr>
+<tr><td data-l="지표 (seed 3개 평균)">MRR</td><td class="n" data-l="기존">0.5353</td><td class="n" data-l="LLM 채움">0.5282</td><td class="n" data-l="차이">−0.0071</td></tr>
+<tr><td data-l="지표 (seed 3개 평균)">nDCG@5</td><td class="n" data-l="기존">0.6502</td><td class="n" data-l="LLM 채움">0.6446</td><td class="n" data-l="차이">−0.0056</td></tr>
+</table></div>
+<p class="meta">LLM 채움 seed별 Validation 앞 절반 Top-1: 42 → 26.99% (best epoch 1) · 123 → 26.86% (best epoch 2) · 2026 → 26.75% (best epoch 1).</p>
+
+<p><b>아직 확정할 수 없는 이유</b></p>
+<div class="tw"><table class="cases">
+<tr><th>이유</th><th>내용</th></tr>
+<tr><td data-l="이유">seed 흔들림과 겹침</td><td data-l="내용">seed 3개로 두 평균의 차이를 검정하면 p 약 0.2다 <span class="ex">어림</span>. 차이 −0.61%가 LLM 채움 쪽 seed 흔들림(± 0.54) 안에 걸쳐 있다</td></tr>
+<tr><td data-l="이유">RQ-VAE는 한 번씩만 돌림</td><td data-l="내용">기존 · LLM 채움 모두 RQ-VAE seed 42 하나다. RQ-VAE를 다시 돌리는 것만으로 test가 얼마나 바뀌는지 아직 재지 않았다</td></tr>
+<tr><td data-l="이유">test 문제가 완전히 같지는 않음</td><td data-l="내용">오답 후보 4개는 SID를 보고 고른다 (정답과 SID가 같은 기사는 오답에서 뺌). SID가 바뀌면 일부 문제의 오답 후보도 바뀐다. 규칙 · seed · 사용자 · history가 같은지는 점검을 통과했다</td></tr>
+</table></div>
+<p class="callout"><b>해석:</b> 다섯 지표가 모두 같은 방향으로 낮아서 우연만으로 보기도 어렵다. 실제로 낮아졌다면 가능한 원인은 두 가지다. (1) LLM 개체로 사건이 더 많이 묶였는데(두 기사 이상 묶인 Train 기사 885 → 1,071), 그중 잘못 묶인 것이 섞여 C2 묶음이 흐려졌을 수 있다. (2) 흔한 개체 12개가 새로 생겨 LLM이 건드리지 않은 Train 기사 953개의 비교용 개체도 바뀌었다(⑤). 즉 대상 기사만이 아니라 원래 기사 쪽 사건도 함께 바뀌었다.</p>
+
+<p><b>학습 없이 하는 원인 진단 (다음에 돌림)</b></p>
+<div class="tw"><table class="cases">
+<tr><th>보는 것</th><th>알 수 있는 것</th></tr>
+<tr><td data-l="보는 것">정답 · 오답 4개가 기존과 똑같은 test 문제만 골라 비교</td><td data-l="알 수 있는 것">문제가 바뀐 탓인지, 같은 문제를 더 못 푸는 것인지. 같은 문제에서 기존만 맞힌 수 · LLM 채움만 맞힌 수도 센다</td></tr>
+<tr><td data-l="보는 것">문제를 "정답이 채운 기사 / 오답에만 채운 기사 / 채운 기사 없음"으로 나눠 비교</td><td data-l="알 수 있는 것">떨어진 곳이 LLM 채운 기사 쪽인지, 원래 기사 쪽인지</td></tr>
+<tr><td data-l="보는 것">SID 모양: 묶음 종류 수, 같은 SID를 다른 기사와 나눠 쓰는 비율, 기존과 묶음이 얼마나 비슷한지</td><td data-l="알 수 있는 것">SID가 덜 구분되게 바뀌었는지</td></tr>
+<tr><td data-l="보는 것">후보 5개 중 정답의 c1 점수가 가장 높은 비율</td><td data-l="알 수 있는 것">맨 위 단계(c1)에서 이미 틀리기 시작하는지</td></tr>
+</table></div>
+
+<h3>⑧ 다음</h3>
 <div class="plan">
-<div class="pl"><span class="no">지금 돌고 있음</span><h3>학습 · Test</h3><ul><li>RQ-VAE → SID → 후보 → Transformer seed 42 · 123 · 2026</li><li>설정은 튜닝 전과 같음 (α0.5 · γ1 · 128, lr 5e-5, dropout 0)</li><li>Test 한 번 → 28.87%와 비교</li></ul></div>
+<div class="pl"><span class="no">먼저</span><h3>원인 진단 (학습 없음)</h3><ul><li>위 네 가지를 몇 분 안에 본다</li><li>같은 문제에서도 낮은지, 어느 기사 쪽에서 낮은지 확인</li></ul></div>
+<div class="pl"><span class="no">필요하면</span><h3>RQ-VAE 흔들림 재기</h3><ul><li>기존 · LLM 채움을 RQ-VAE seed 하나씩 더 (각 약 3시간)</li><li>차이가 계속 −0.6% 근처면 실제로 낮아진 것</li></ul></div>
+<div class="pl"><span class="no">방향 논의</span><h3>모든 기사 개체를 LLM으로</h3><ul><li>원래 NER 개체와 LLM 개체가 섞인 것이 원인이면, 모든 기사를 같은 방식(LLM)으로 다시 뽑는 방안</li><li>비용 약 $2~5 <span class="ex">어림</span></li><li>진단 결과를 보고 함께 정한다</li></ul></div>
 <div class="pl"><span class="no">확인할 것</span><h3>아포스트로피 261개</h3><ul><li>어떤 이름인지 예를 본다 (<code>O'Brien</code> 같은 진짜 이름인지, 소유격 <code>Jens'</code> 같은 것인지)</li><li>소유격이 많으면 표기 맞추기 규칙에 넣을지 정한다</li></ul></div>
-<div class="pl"><span class="no">보고</span><h3>결과와 함께</h3><ul><li>위 ⑤ 원래 기사 변화 수</li><li>대상 기사 연결 수 (⑥)</li><li>test Top-1 · AUC · MRR · nDCG@5</li></ul></div>
 </div>
 </section>
 
