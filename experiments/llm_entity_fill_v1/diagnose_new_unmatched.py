@@ -152,7 +152,8 @@ def main() -> int:
         return 1
     print(f"== {a.label}  새 기사 {len(rec):,} · 기준 {th} · 시간 창 {window} · 다시 처리 결과가 저장 파일과 같음 (확인)")
 
-    df = pl.DataFrame([{k: v for k, v in r.items() if k != "shared"} for r in rec])
+    df = pl.DataFrame([{k: v for k, v in r.items() if k != "shared"} for r in rec],
+                      schema_overrides={"best_any_origin": pl.String, "best_any": pl.Float64}, infer_schema_length=None)
     um = df.filter(~pl.col("matched"))
     print(f"\n못 붙은 기사 {um.height:,}")
     print(f"  72시간 안 같은 카테고리 사건 0개      {int((um['n_time'] == 0).sum()):>6,}")
