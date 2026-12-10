@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1pos4neg 후보 만들기</title>
+<style>
+:root { --bg:#fff; --text:#14181f; --muted:#5b6577; --line:#e3e6eb; --surface:#f8f9fb; --hl:#eef4ff; --hl-line:#9fb8ec; --pos:#2f9e66; --neg:#2a78d6; --drop:#b23b3b; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Pretendard","Segoe UI",sans-serif; font-size:15.5px; line-height:1.7; word-break:keep-all; }
+main { max-width:880px; margin:0 auto; padding:32px 16px 72px; }
+h1 { font-size:25px; margin:0 0 4px; } .sub { color:var(--muted); margin:0 0 20px; font-size:14px; }
+h2 { font-size:20px; margin:44px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+h3 { font-size:16.5px; margin:22px 0 6px; }
+.ans { border:1.5px solid var(--hl-line); background:var(--hl); border-radius:12px; padding:12px 16px; margin:10px 0 14px; }
+.tbl { overflow-x:auto; border:1px solid var(--line); border-radius:10px; margin:10px 0; }
+table { width:100%; border-collapse:collapse; font-size:14.5px; }
+th, td { padding:7px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+tr:last-child td { border-bottom:none; }
+th { background:#f3f4f7; font-weight:600; color:var(--muted); } td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+tr.hl td { background:var(--hl); }
+.note { border-left:4px solid #e9c27a; background:#fff6e6; border-radius:0 8px 8px 0; padding:10px 14px; margin:12px 0; font-size:14.5px; }
+code { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; background:#f3f4f7; padding:1px 5px; border-radius:4px; overflow-wrap:anywhere; }
+ul, ol { padding-left:20px; margin:6px 0; } li { margin:3px 0; }
+.flow { display:flex; align-items:stretch; gap:6px; margin:12px 0; }
+.fb { flex:1; background:#fff; border:1.2px solid #cfd5de; border-radius:10px; padding:9px 10px; text-align:center; display:flex; flex-direction:column; gap:2px; }
+.fb b { font-size:14.5px; } .fb span { color:var(--muted); font-size:13px; }
+.fa { align-self:center; color:var(--muted); font-size:18px; }
+.chip { display:inline-block; border-radius:6px; padding:0 7px; font-size:13px; font-weight:600; margin:1px 2px; font-variant-numeric:tabular-nums; }
+.p { background:#e3f5ea; color:#1d7a4c; } .g { background:#e6effb; color:#1f5fb0; } .x { background:#f6e3e3; color:#a03030; text-decoration:line-through; } .k { background:#f0f1f4; color:#5b6577; }
+.ex { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:12px 0; }
+.ex .t { font-size:13px; color:var(--muted); margin-bottom:6px; }
+@media (max-width:640px) { .flow { flex-direction:column; } .fa { transform:rotate(90deg); } }
+</style></head><body><main>
+<h1>1pos4neg 후보 만들기 정리</h1>
+<p class="sub">EB-NeRD · 히스토리 50 실험의 Train · Validation · test 후보 파일을 만드는 과정 · 코드 기준(<code>src/build_sequences.py</code>, <code>src/build_1pos4neg_sequences.py</code>, <code>src/shuffle_candidate_order.py</code>, <code>split_validation.py</code>) · 2026-12-10</p>
+
+<div class="ans"><b>한 줄 요약.</b> 노출(impression) 하나를 클릭한 기사마다 한 행으로 나누고, 그 노출에서 클릭하지 않은 기사 중 <b>SID(C1, C2, C3)가 정답과도 서로도 모두 다른 오답 4개</b>를 seed 42로 뽑는다. 4개가 안 되면 그 행은 뺀다. 그다음 후보 5개의 순서를 섞고, Validation 폴더는 시간 순으로 반을 나눠 앞 절반은 Validation, 뒤 절반은 test로 쓴다. H · R · C2 고정은 모두 같은 코드 · 같은 seed이고, <b>SID 파일만 다르다.</b></div>
+
+<div class="flow">
+<div class="fb"><b>① 시퀀스</b><span>노출마다 history · 후보 · 정답</span></div><div class="fa">→</div>
+<div class="fb"><b>② 1pos4neg</b><span>정답 1 + 오답 4, SID 모두 다름</span></div><div class="fa">→</div>
+<div class="fb"><b>③ 순서 섞기</b><span>정답이 늘 첫 자리가 아니게</span></div><div class="fa">→</div>
+<div class="fb"><b>④ 나누기</b><span>Validation 폴더 → 앞 반 / 뒤 반</span></div>
+</div>
+
+<!-- ========================== 1 ========================== -->
+<h2>① 시퀀스 만들기 (post-rqvae)</h2>
+<p>EB-NeRD의 behaviors(노출 기록)와 history(과거 클릭)에 기사별 SID(c1, c2, c3, c4)를 붙여, 노출 하나당 한 행을 만든다. Train 폴더와 Validation 폴더를 <b>따로</b> 처리한다(두 폴더의 history는 섞지 않음).</p>
+<div class="tbl"><table>
+<tr><th style="width:24%">항목</th><th>규칙</th></tr>
+<tr><td><b>history (입력)</b></td><td>
+<ul>
+<li>시작은 history.parquet의 (기사, 시각) 쌍. 기사나 시각이 빈 쌍만 빼고 나머지는 쓴다.</li>
+<li>behaviors를 사용자 → 시각 → 노출 ID 순서로 하나씩 처리하면서 history를 늘려 간다(running history).</li>
+<li>그 노출에서 사용자가 보고 있던 기사(current)를 먼저 history 끝에 붙인다. 바로 직전 기사와 같으면 붙이지 않는다(연속 중복만 제거, 재방문은 남김).</li>
+<li>이 시점의 history를 그 행의 입력으로 저장한다. <b>이번 노출에서 클릭한 기사는 넣지 않는다</b>(정답 누설 방지). 행을 만든 뒤에 클릭한 기사를 history에 붙인다.</li>
+<li>여기서는 자르지 않는다. "최근 50개"는 모델이 읽을 때 자른다(Transformer · NAML · NRMS 모두 최근 50개).</li>
+</ul></td></tr>
+<tr><td><b>후보</b></td><td>그 노출에 보인 기사 목록(inview). 빈 원소는 빼고, 같은 기사가 두 번 있으면 한 번만 남긴다(순서 유지). 목록이 비면 그 노출은 행을 만들지 않는다.</td></tr>
+<tr><td><b>정답 · 라벨</b></td><td>클릭한 기사(clicked)가 정답. 후보마다 클릭 = 1, 아니면 0. 클릭한 기사는 모두 후보 안에 있어야 한다.</td></tr>
+<tr><td><b>SID</b></td><td>history · 후보 · 정답 기사에 그 실험의 <code>article_semantic_ids.parquet</code>(H · R · C2 고정 중 하나)의 (c1, c2, c3, c4)를 붙인다.</td></tr>
+</table></div>
+
+<!-- ========================== 2 ========================== -->
+<h2>② 1pos4neg (정답 1 + 오답 4)</h2>
+<p>정책은 2026-09-18에 확정했다. 클릭이 2개 이상인 노출은 <b>클릭한 기사마다 한 행</b>으로 나눈다. 정답 하나마다 아래 순서로 오답을 고른다.</p>
+<div class="tbl"><table>
+<tr><th style="width:8%">순서</th><th>하는 일</th><th style="width:30%">왜</th></tr>
+<tr><td>1</td><td>그 노출의 후보 중 <b>라벨 0(클릭 안 함)</b>인 기사만 오답 후보로 쓴다</td><td>같은 노출의 다른 클릭 기사는 실제로 클릭한 기사라 오답이 될 수 없다</td></tr>
+<tr><td>2</td><td>정답과 <b>(c1, c2, c3)가 같은</b> 오답을 뺀다</td><td>Transformer 점수는 c1 · c2 · c3로만 계산해서, SID가 같으면 점수도 같아 구분할 수 없다</td></tr>
+<tr><td>3</td><td>오답마다 <b>무작위 추첨 번호</b>를 붙인다. 번호 = hash(행 번호, 정답 기사, 오답 기사, seed 42)</td><td>사실상 무작위. 다만 다시 돌려도 같은 번호가 나오고, SID와 상관없다 (아래 설명)</td></tr>
+<tr><td>4</td><td>오답끼리 (c1, c2, c3)가 같으면 <b>추첨 번호가 가장 작은 하나만</b> 남긴다 (= 무작위로 하나)</td><td>후보 5개가 모두 다른 SID가 되도록</td></tr>
+<tr><td>5</td><td>남은 오답이 <b>4개 미만이면 그 행을 뺀다</b></td><td>오답 수를 1 : 4로 고정</td></tr>
+<tr><td>6</td><td>남은 것 중 <b>추첨 번호가 작은 4개</b>를 뽑는다 (= 무작위로 4개)</td><td>seed 42로 재현 가능</td></tr>
+<tr><td>7</td><td>[정답, 오답 1, 오답 2, 오답 3, 오답 4], 라벨 [1, 0, 0, 0, 0]. history는 ①의 것을 그대로 붙인다</td><td>c4는 점수에 쓰지 않고 그대로 들고 간다</td></tr>
+</table></div>
+
+<div class="note" style="border-left-color:#9fb8ec;background:#f5f8ff"><b>추첨 번호(hash)란?</b> hash는 입력을 넣으면 뒤섞인 큰 숫자 하나를 돌려주는 함수다. 입력이 같으면 항상 같은 숫자, 입력이 조금만 달라도 전혀 다른 숫자가 나온다. 그래서 "번호가 작은 순서로 고르기" = 무작위로 고르기와 같다. 순서에 의미(중요도)는 없다.
+<ul>
+<li><b>행 번호 · 정답 기사 · 오답 기사</b>를 넣는 이유: 행마다, 정답마다 오답이 각자 다른 번호를 받게 하려고.</li>
+<li><b>seed 42</b>: 추첨 전체를 정하는 값. 42로 고정해서 누가 언제 돌려도 같은 결과가 나온다. 바꾸면 다른 추첨이 된다.</li>
+<li><b>보통 난수 대신 쓰는 이유</b>: 보통 난수는 처리 순서에 따라 값이 달라진다. hash는 순서와 상관없이 같은 입력이면 같은 번호라, 다시 만들어도 똑같다. 또 SID를 넣지 않았기 때문에 H · R · C2 고정이 같은 번호로 추첨한다.</li>
+</ul></div>
+
+<div class="ex"><div class="t">예시 (기사 · SID는 설명용 가상 값). 노출 하나에 후보 8개, 클릭 2개</div>
+<p style="margin:4px 0">후보: <span class="chip p">A (3,17,201) 클릭</span><span class="chip p">B (5,40,12) 클릭</span><span class="chip k">C (3,17,201)</span><span class="chip k">D (3,17,88)</span><span class="chip k">E (7,2,301)</span><span class="chip k">F (7,2,301)</span><span class="chip k">G (9,61,5)</span><span class="chip k">H (12,90,44)</span></p>
+<p style="margin:10px 0 4px"><b>행 1 · 정답 A (3,17,201)</b></p>
+<ul>
+<li>오답 후보 = 라벨 0인 C · D · E · F · G · H (B는 클릭 기사라 제외)</li>
+<li>2단계: <span class="chip x">C</span> 정답 A와 (3,17,201)이 같아서 뺌. D는 C3만 달라서 남김</li>
+<li>4단계: E와 F가 (7,2,301)로 같음 → 추첨 번호가 작은 하나(예: E)만 남김 <span class="chip x">F</span></li>
+<li>5 · 6단계: 남은 D · E · G · H = 4개 → 행 유지, 4개 모두 뽑힘</li>
+<li>결과 <span class="chip p">A</span><span class="chip g">D</span><span class="chip g">E</span><span class="chip g">G</span><span class="chip g">H</span></li>
+</ul>
+<p style="margin:10px 0 4px"><b>행 2 · 정답 B (5,40,12)</b></p>
+<ul>
+<li>오답 후보는 행 1과 같음. B와 SID가 같은 오답은 없음 → C · D · E(F 대신) · G · H = 5개</li>
+<li>추첨 번호가 작은 4개를 뽑음. 행 1과 다른 오답이 들어갈 수 있다(행마다 따로 뽑고, 서로 다르게 맞추지 않는다).</li>
+</ul>
+<p style="margin:10px 0 0;color:var(--muted);font-size:14px">만약 이 노출의 후보가 A · B · C · E · F뿐이었다면, 행 1은 C가 빠지고 E · F가 하나로 합쳐져 오답이 1개만 남는다 → <b>행 1은 제외</b>된다.</p>
+</div>
+
+<!-- ========================== 3 ========================== -->
+<h2>③ 후보 순서 섞기</h2>
+<ul>
+<li>②의 결과는 정답이 항상 첫 자리다. 평가의 Top-1은 argmax라 동점이면 앞 자리를 고른다. 그대로 두면 동점이 전부 정답으로 처리돼 점수가 부풀 수 있다.</li>
+<li>그래서 행마다 후보 5개(기사 · c1 ~ c4 · 라벨)의 <b>순서만</b> 섞는다. 뽑힌 오답, history, 정답, 행 수는 바뀌지 않는다.</li>
+<li>섞는 순서는 sha256(seed 42, 파일 이름, 노출 ID, 정답 기사, 행 번호)로 정해서, 다시 돌려도 같다.</li>
+<li>Train · Validation 파일 모두 섞는다. Transformer의 Train 입력은 이 섞인 Train 파일이다.</li>
+</ul>
+
+<!-- ========================== 4 ========================== -->
+<h2>④ Validation 폴더를 Validation / test로 나누기</h2>
+<ul>
+<li>EB-NeRD는 test 정답이 공개되지 않아서, Validation 폴더를 둘로 나눠 쓴다.</li>
+<li>노출 ID 단위로 시간 순(노출 시각 → 노출 ID)으로 정렬해 <b>앞 50% = Validation, 뒤 50% = test</b>. 같은 노출의 행이 양쪽에 나뉘지 않는다.</li>
+<li>Validation(앞 절반)은 epoch · 설정 고르기에만 쓰고, test(뒤 절반)는 마지막에 한 번만 본다.</li>
+</ul>
+<div class="tbl"><table>
+<tr><th>파일</th><th>쓰는 곳</th></tr>
+<tr><td><code>candidate_1pos4neg_shuffled/train_sequences_1pos4neg.parquet</code></td><td>학습</td></tr>
+<tr><td><code>split/validation_sequences_1pos4neg_half.parquet</code></td><td>epoch · 설정 고르기</td></tr>
+<tr><td><code>split/test_sequences_1pos4neg.parquet</code></td><td>최종 test</td></tr>
+</table></div>
+
+<!-- ========================== 5 ========================== -->
+<h2>⑤ H · R · C2 고정에서 같은 것과 다른 것</h2>
+<div class="tbl"><table>
+<tr><th style="width:30%"></th><th>H · R · C2 고정</th></tr>
+<tr><td>코드 · 순서 · seed(42)</td><td>같음 (같은 스크립트)</td></tr>
+<tr><td>노출 · 사용자 · history · 정답 기사</td><td>같음 (SID와 무관)</td></tr>
+<tr><td>오답 추첨 번호</td><td>같음 (hash에 SID가 들어가지 않음)</td></tr>
+<tr class="hl"><td><b>SID 파일</b></td><td><b>다름</b> → 2 · 4단계에서 빠지는 오답과, 5단계에서 빠지는 행이 달라진다</td></tr>
+</table></div>
+<ul>
+<li>추첨 번호가 SID와 상관없으므로, SID가 겹쳐 빠지는 오답이 없는 행에서는 세 실험 모두 <b>같은 오답 4개</b>가 뽑힌다. 겹침이 있는 행에서만 오답이 달라진다.</li>
+<li>그 결과 test 행 수: H 122,680 · R 122,573 · C2 고정 122,524.</li>
+<li>NAML · NRMS는 SID를 쓰지 않지만, 같은 행으로 비교하려고 각 실험의 이 후보 파일(Train · Validation · test)로 학습 · 평가한다. MIND 형식으로 바꾸는 것만 다르다(<code>prepare_mind.py</code>).</li>
+</ul>
+
+<div class="note"><b>한계.</b> 정답과 같은 사건 · 같은 뜻의 기사(SID가 같은 기사)는 오답에서 빠진다. 그래서 이 후보는 원래 노출보다 "아주 비슷한 오답"이 적다. SID가 잘 겹치는 방식일수록 이런 오답이 더 빠진다. 같은 후보 파일에서 모든 모델을 비교하는 이유다.</div>
+
+</main></body></html>

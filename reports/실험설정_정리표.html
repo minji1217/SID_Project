@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>실험 설정 정리표</title>
+<style>
+:root { --bg:#fff; --text:#14181f; --muted:#5b6577; --line:#e3e6eb; --surface:#f8f9fb; --hl:#eef4ff; --hl-line:#9fb8ec; --new:#fff3e3; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Pretendard","Segoe UI",sans-serif; font-size:15.5px; line-height:1.7; word-break:keep-all; }
+main { max-width:960px; margin:0 auto; padding:32px 16px 72px; }
+h1 { font-size:25px; margin:0 0 4px; } .sub { color:var(--muted); margin:0 0 20px; font-size:14px; }
+h2 { font-size:20px; margin:44px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+h3 { font-size:16.5px; margin:22px 0 6px; }
+.ans { border:1.5px solid var(--hl-line); background:var(--hl); border-radius:12px; padding:12px 16px; margin:10px 0 14px; }
+.tbl { overflow-x:auto; border:1px solid var(--line); border-radius:10px; margin:10px 0; }
+table { width:100%; border-collapse:collapse; font-size:14.5px; }
+th, td { padding:7px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+tr:last-child td { border-bottom:none; }
+th { background:#f3f4f7; font-weight:600; color:var(--muted); } td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+tr.hl td { background:var(--hl); } td.new { background:var(--new); }
+.sm { color:var(--muted); font-size:13px; }
+.note { border-left:4px solid #e9c27a; background:#fff6e6; border-radius:0 8px 8px 0; padding:10px 14px; margin:12px 0; font-size:14.5px; }
+.tag { display:inline-block; font-size:12px; font-weight:700; border-radius:6px; padding:0 7px; }
+.same { background:#e3f5ea; color:#1d7a4c; } .chg { background:#fde9d6; color:#a65411; } .run { background:#e6effb; color:#1f5fb0; }
+ul { padding-left:20px; margin:6px 0; } li { margin:3px 0; }
+</style></head><body><main>
+<h1>실험 설정 정리표</h1>
+<p class="sub">EB-NeRD · 히스토리 50 · 각 실험에서 "그대로 가져온 것"과 "새로 고른 것" · RQ-VAE(SID 만들기)와 추천 모델 구분 · 숫자는 test Top-1, seed 42 · 123 · 2026 평균 · 2026-12-10</p>
+
+<div class="ans"><b>한 줄 요약.</b> 모든 모델은 설정을 <b>한 번 골라 두고</b> 다른 후보 파일에도 <b>그대로</b> 썼다. RQ-VAE 숫자 설정은 H · R · C2 고정 모두 V1과 같고, C2 고정만 새 방법의 설정(α · γ · C2 개수)을 Validation으로 골랐다. 비교는 <b>같은 후보 파일(Train · Validation · test)</b>에서 하고, C2 고정 후보에서는 우리 모델 "튜닝 전"과 NAML · NRMS · TIGER(H 설정 그대로)를 비교한다.</div>
+
+<!-- ======================= 1 ======================= -->
+<h2>1. RQ-VAE (SID 만들기)</h2>
+<div class="tbl"><table style="min-width:760px">
+<tr><th style="width:12%">실험</th><th style="width:32%">그대로 가져온 것</th><th>새로 바꾼 것 · 고른 것</th><th class="n" style="width:12%">test 행</th></tr>
+<tr><td><b>V1</b></td><td>— (기준)</td><td>이때 설정을 정함 (아래 표)</td><td class="n">122,668</td></tr>
+<tr><td><b>H</b></td><td><span class="tag same">같음</span> V1 RQ-VAE 설정 전부</td><td>전처리(사건 묶음)를 새로 함. C2 코드북 시작점 = Train 사건별 평균 (인코더 출력 h), 그 뒤 학습</td><td class="n">122,680</td></tr>
+<tr><td><b>R</b></td><td><span class="tag same">같음</span> V1 RQ-VAE 설정 전부</td><td>H와 같고, C2 시작점만 카테고리를 뺀 잔차(r1) 평균</td><td class="n">122,573</td></tr>
+<tr class="hl"><td><b>C2 고정</b></td><td><span class="tag same">같음</span> V1 숫자 설정 41개 전부</td><td><span class="tag chg">구조</span> C2를 학습 전에 고정(카테고리별 가중 KMeans), RQ-VAE는 남은 부분으로 C3만 학습<br><span class="tag chg">새 설정</span> C2 설정 9개(α · γ · C2 개수)를 seed 42 Validation으로 비교 → <b>α 0.5 · γ 1 · C2 128개</b></td><td class="n">122,524</td></tr>
+</table></div>
+
+<h3>V1 RQ-VAE 설정 (H · R · C2 고정 모두 같음)</h3>
+<div class="tbl"><table style="min-width:620px">
+<tr><th style="width:30%">항목</th><th>값</th></tr>
+<tr><td>학습</td><td>lr 2e-4 · weight decay 0 · batch 256 · AdamW · fp16 · 최대 1283 epoch (10 epoch마다 평가, 최소 200 · patience 20)</td></tr>
+<tr><td>구조</td><td>인코더 768 → 512 → 128 · C1 / C2 / C3 = 25 / 128 / 512</td></tr>
+<tr><td>손실 가중치</td><td>복원 1.0 · codebook 0.25 · commitment 0.1 · uniq 0.05 (margin 0.5)</td></tr>
+<tr><td>checkpoint</td><td>best_rec (Validation 전용 기사 복원 손실이 가장 작은 것)</td></tr>
+<tr><td>seed</td><td>SID는 seed 42 모델로 만듦</td></tr>
+</table></div>
+
+<div class="tbl"><table style="min-width:620px">
+<tr><th style="width:30%">C2 고정에서 구조 때문에 바뀐 것</th><th>V1 · H · R</th><th>C2 고정</th></tr>
+<tr><td>학습하는 코드북</td><td>C2 · C3</td><td>C3만</td></tr>
+<tr><td>RQ-VAE 입력</td><td>기사 임베딩</td><td>기사 임베딩 − 그 기사의 C2 중심</td></tr>
+<tr><td>KMeans 초기화</td><td>C2 = Train 사건 평균 (k 128)</td><td>C3 = Train 기사별 벡터 (k 512)</td></tr>
+<tr><td>손실</td><td>세 단계 합</td><td>C3 한 단계 (가중치 값은 그대로)</td></tr>
+</table></div>
+
+<!-- ======================= 2 ======================= -->
+<h2>2. 추천 모델</h2>
+<h3>그대로 가져온 것 · 새로 고른 것</h3>
+<div class="tbl"><table style="min-width:820px">
+<tr><th style="width:22%">모델 · 실험</th><th>그대로 가져온 것</th><th>새로 고른 것</th></tr>
+<tr><td><b>우리 Transformer · V1</b></td><td>— (기준)</td><td>6단계 · 84개 설정 탐색으로 전부 정함: lr 5e-5 · dropout 0 · 2층 · d256 · head 8 · d_ff 1024 · history 50 · batch 128 · 최대 30 epoch (patience 5)</td></tr>
+<tr><td><b>우리 Transformer · H · R</b></td><td><span class="tag same">같음</span> V1 설정 전부</td><td>없음</td></tr>
+<tr class="hl"><td><b>우리 Transformer · C2 고정 튜닝 전</b></td><td><span class="tag same">같음</span> V1 설정 전부</td><td>없음 · <b>비교 기준</b></td></tr>
+<tr><td><b>우리 Transformer · C2 고정 튜닝 후</b></td><td>lr · dropout 빼고 V1 설정 전부</td><td>C2 고정 후보로 lr · dropout 12개 그리드 (lr 5e-5 · 1e-4 · 2e-4 × dropout 0 · 0.1 · 0.2 · 0.3) → 5e-5 · 0.2</td></tr>
+<tr><td><b>NAML · NRMS · H</b></td><td>공개 코드(Microsoft Recommenders) MIND 예제 설정: batch 32 · 5 epoch 등</td><td>H 후보로 lr · dropout 9개 그리드 (lr 5e-5 · 1e-4 · 2e-4 × dropout 0.1 · 0.2 · 0.3), 모델마다 따로</td></tr>
+<tr><td><b>NAML · NRMS · R</b></td><td><span class="tag same">같음</span> H에서 고른 lr · dropout + 나머지 공개 코드 설정</td><td>없음</td></tr>
+<tr class="hl"><td><b>NAML · NRMS · C2 고정</b></td><td><span class="tag same">같음</span> H에서 고른 lr · dropout + 나머지 공개 코드 설정</td><td>없음 (12/10 실행)</td></tr>
+<tr><td><b>TIGER</b> (공개 구현)</td><td>ref: 공개 설정 그대로 (d384 · 6 head · 4층 · AdamW 1e-3 · batch 640 · history 20)<br>v1: 우리 Transformer V1 설정과 똑같이</td><td>없음 · H · R · V1 · C2 고정 모두 같은 두 설정 (v1 seed 3개, ref seed 42)</td></tr>
+</table></div>
+
+<h3>후보 파일별 설정과 결과 (test Top-1)</h3>
+<div class="tbl"><table style="min-width:860px">
+<tr><th style="width:16%">모델</th><th>H 후보 (122,680행)</th><th>R 후보 (122,573행)</th><th>C2 고정 후보 (122,524행)</th></tr>
+<tr class="hl"><td><b>우리 Transformer</b><br><span class="sm">SID 사용</span></td><td>V1 값 (5e-5 · 0)<br><b>27.67%</b> ± 0.15</td><td>V1 값<br><b>27.51%</b> ± 0.30</td><td><b>튜닝 전</b>: V1 값 → <b>28.87%</b> ± 0.20<br><span class="sm">튜닝 후: 5e-5 · 0.2 → 28.83% ± 0.04</span></td></tr>
+<tr><td><b>NAML</b></td><td>2e-4 · 0.3 (그리드로 고름)<br><b>29.31%</b> ± 0.49</td><td>H 값<br><b>28.95%</b> ± 0.53</td><td class="new">H 값 · <span class="tag run">진행 중</span><br>seed 42: 29.45%</td></tr>
+<tr><td><b>NRMS 제목+부제목</b></td><td>2e-4 · 0.1 (그리드로 고름)<br><b>26.40%</b> ± 0.49</td><td>H 값<br><b>26.22%</b> ± 0.41</td><td class="new">H 값<br><b>26.24%</b> ± 0.27</td></tr>
+<tr><td><b>NRMS 제목</b></td><td>2e-4 · 0.2 (그리드로 고름)<br><b>25.06%</b> ± 0.21</td><td>H 값<br><b>24.74%</b> ± 0.49</td><td class="new">H 값<br><b>24.71%</b> ± 0.42</td></tr>
+<tr><td><b>TIGER</b><br><span class="sm">SID 사용</span></td><td>ref · v1 (기존 결과)</td><td>ref · v1 (기존 결과)</td><td class="new">ref · v1 · <span class="tag run">예정</span></td></tr>
+</table></div>
+<p class="sm">주황 칸 = 12/10 새로 돌린 것. 우리 Transformer의 H · R 칸은 기존 SID(H · R)로 만든 결과다. NRMS의 C2 고정 seed별 값: 제목+부제목 26.00 / 26.19 / 26.53, 제목 24.84 / 24.24 / 25.06.</p>
+
+<!-- ======================= 3 ======================= -->
+<h2>3. 공통 규칙</h2>
+<ul>
+<li><b>후보 파일</b>: 정답 1 + 오답 4, 다섯 개의 SID(c1, c2, c3)가 모두 다름. 오답 추첨은 seed 42로 한 번만 만든다. 모든 추천 모델이 같은 실험의 Train · Validation · test 파일을 쓴다 (자세한 과정: 1pos4neg 후보 만들기 정리).</li>
+<li><b>Validation / test</b>: Validation 폴더를 시간 순으로 반 나눔. 앞 절반 = Validation(설정 · epoch 고르기), 뒤 절반 = test(마지막에 한 번).</li>
+<li><b>그리드</b>: seed 42로 돌려 Validation Top-1 최고를 고르고, 그 설정으로 seed 123 · 2026을 더 돌린다.</li>
+<li><b>모델 학습 seed</b>: 42 · 123 · 2026. 후보 파일은 바뀌지 않고 모델 학습만 바뀐다.</li>
+</ul>
+
+<!-- ======================= 4 ======================= -->
+<h2>4. 공정한가</h2>
+<div class="tbl"><table style="min-width:760px">
+<tr><th style="width:18%">비교</th><th>조건</th><th style="width:16%">판단</th></tr>
+<tr><td>H 후보</td><td>NAML · NRMS는 H에서 직접 골랐고, Transformer는 V1에서 고른 값</td><td>거의 공정 (우리 쪽이 약간 불리)</td></tr>
+<tr><td>R 후보</td><td>세 모델 모두 다른 데서 고른 값 그대로</td><td>공정</td></tr>
+<tr class="hl"><td>C2 고정 후보</td><td>우리 <b>튜닝 전</b>(V1 값) vs NAML · NRMS · TIGER (H 값). 아무도 C2 고정 후보에서 다시 고르지 않음</td><td><b>공정</b></td></tr>
+<tr><td>RQ-VAE</td><td>H · R · C2 고정 모두 V1 숫자 설정. C2 고정의 새 설정(α · γ · 개수)만 Validation으로 고름 (9개, NAML 그리드와 횟수 비슷)</td><td>공정</td></tr>
+</table></div>
+<div class="note"><b>남는 작은 차이.</b>
+<ul>
+<li>NAML · NRMS는 그리드 가장자리(lr 2e-4, NAML은 dropout 0.3도 가장자리)를 골랐다. 범위를 넓혔으면 조금 더 오를 수 있다 (우리 쪽에 약간 유리).</li>
+<li>"튜닝 후"(28.83%)는 C2 고정 후보에서 직접 골랐으므로 NAML(H 값)과 나란히 놓는 주 비교에는 쓰지 않는다. "다시 튜닝해도 거의 같다"는 보충 근거로만 쓴다.</li>
+<li>test 행 수는 SID마다 다르다(최대 0.13%). 같은 후보 파일 안에서는 모든 모델이 같은 행이다.</li>
+</ul></div>
+
+</main></body></html>

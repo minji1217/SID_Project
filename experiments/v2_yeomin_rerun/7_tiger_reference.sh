@@ -7,7 +7,7 @@
 #   학습 = 1pos4neg 이전 train 시퀀스의 정답 기사 SID 를 생성(level별 CE). 채점 = 1pos4neg 후보 5개를 log P(c1..c3) 합으로.
 #   2026-11-03 예전 UNI SID 로 돌린 결과: test Top-1 17.36% / AUC 0.487 (무작위보다 낮음, 정답 대부분이 새 기사라서)
 #
-#   RUN   h | r | v1(예전 UNI SID, 공유 폴더 1pos4neg)       SEED 42 기본
+#   RUN   h | r | v1(예전 UNI SID, 공유 폴더 1pos4neg) | c2fixed_<변형>_s<seed> (C2 고정 후보 폴더, 12/10)       SEED 42 기본
 #   CFG   ref(기본, 공개 구현 설정 그대로) | v1(우리 Transformer V1 설정과 똑같이: d256 · 8 head · d_kv 32 · 2층 · dropout 0 ·
 #         SEP 없음 · history 50 · AdamW 5e-5 · wd 0 · batch 128 · lr 스케줄 없음 · clip 1.0, 학습 데이터 = train 1pos4neg 의 정답)
 #         CFG=v1 결과 폴더: $V2/tiger/<RUN>_seed<SEED>_v1cfg
@@ -26,7 +26,12 @@ case "$RUN" in
         TRAIN="$E/post_rqvae/train_sequences.parquet"
         VAL="$E/split/validation_sequences_1pos4neg_half.parquet"
         TEST="$E/split/test_sequences_1pos4neg.parquet" ;;
-    *) die "RUN 은 h, r, v1" ;;
+    c2fixed_*|c2tune_*) E="$PRE/experiments/$RUN"   # C2 고정 SID 로 만든 후보 (12/10)
+        [[ -d "$E" ]] || die "후보 폴더가 없습니다: $E"
+        TRAIN="$E/post_rqvae/train_sequences.parquet"
+        VAL="$E/split/validation_sequences_1pos4neg_half.parquet"
+        TEST="$E/split/test_sequences_1pos4neg.parquet" ;;
+    *) die "RUN 은 h, r, v1, c2fixed_<변형>_s<seed>" ;;
 esac
 OUT="$V2/tiger/${RUN}_seed${SEED}"
 CFG_ARGS=()
@@ -35,6 +40,7 @@ if [[ "$CFG" == "v1" ]]; then
     case "$RUN" in
         v1) TRAIN=/home/ubuntu/shared/datasets/ebnerd/train_sequences_1pos4neg.parquet ;;
         h|r) TRAIN="$PRE/experiments/${EXP_PREFIX}${RUN}/candidate_1pos4neg_shuffled/train_sequences_1pos4neg.parquet" ;;
+        *) TRAIN="$E/candidate_1pos4neg_shuffled/train_sequences_1pos4neg.parquet" ;;
     esac
     CFG_ARGS=(--d-model 256 --heads 8 --d-kv 32 --d-ff 1024 --layers 2 --dropout 0 --no-sep --max-history 50
               --lr 5e-5 --weight-decay 0 --batch-size 128 --scheduler none --grad-clip 1.0)
