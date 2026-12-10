@@ -165,7 +165,7 @@ def main() -> int:
         "cost": {"tokens": {k: int(used[k][0]) for k in used.columns}, "usd_this_run": round(cost, 3),
                  "usd_per_article": round(per_art, 5), "fill_targets": n_fill,
                  "usd_fill_estimate": round(per_art * n_fill, 2), "price_per_mtok_batch": pr},
-        "settings": {k: settings[k] for k in ("model", "effort", "n_examples", "seed", "max_body_chars")},
+        "settings": {k: settings.get(k) for k in ("prompt_version", "model", "effort", "n_examples", "example_mode", "seed", "max_body_chars")},
     }
     write_json_new(out / "quality_report.json", report)
     write_parquet_new(per, out / "per_article.parquet")
@@ -175,7 +175,7 @@ def main() -> int:
     def line(name: str, m: dict) -> str:
         return f"| {name} | {m['precision']:.1%} | {m['recall']:.1%} | {m['f1']:.1%} | {m['n_pred']:,} | {m['n_gold']:,} |"
     md = [f"# LLM 개체 품질 테스트 ({ok.height}/{df.height}개 채점)", "",
-          f"모델 {settings['model']} · effort {settings['effort']} · 예시 {settings['n_examples']}개 · seed {settings['seed']}", "",
+          f"프롬프트 {settings.get('prompt_version', 'p1')} · 모델 {settings['model']} · effort {settings['effort']} · 예시 {settings['n_examples']}개 ({'기사마다 새로' if settings.get('example_mode', 'per_category') == 'per_article' else '카테고리마다 같음'}) · seed {settings['seed']}", "",
           "## 개체 일치 (원래 개체 = 정답)", "",
           "| 비교 | 정밀도 | 재현율 | F1 | LLM 개수 | 원래 개수 |", "|---|---|---|---|---|---|",
           line("종류까지 같아야 맞음", report["entity_match_all"]),
@@ -196,7 +196,7 @@ def main() -> int:
             for name, L in [("전부 (주 실험)", report["links_all"]), ("목록 안만 (참고)", report["links_kept"])]], "",
           "## 비용 (Batch 가격 어림)", "",
           f"- 이번 {ok.height}개: ${cost:.2f} (기사당 ${per_art:.4f})",
-          f"- 2단계 대상 {n_fill:,}개로 늘리면: 약 **${per_art * n_fill:.0f}**",
+          f"- 2단계 대상 {n_fill:,}개로 늘리면: 약 **${per_art * n_fill:.2f}**",
           f"- 토큰: {', '.join(f'{k} {v:,}' for k, v in report['cost']['tokens'].items())}", "",
           f"## 틀린 예 (처음 {args.n_show}개 기사)", ""]
     for r in sorted(rows, key=lambda r: -(len(r["gold_only"]) + len(r["pred_only"])))[:args.n_show]:

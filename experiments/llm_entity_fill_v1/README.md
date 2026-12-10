@@ -14,7 +14,11 @@ C2 고정 설정(α 0.5 · γ 1 · 128, Transformer V1 lr 5e-5 · dropout 0)을 
 - Batch API (일반 가격의 50%), 출력은 JSON 형식 고정, effort `low` (바꿀 수 있음).
 - 입력: 제목 + 부제목 + 본문 (본문 15,000자 넘으면 자르고 개수 기록). 클릭 · 노출 정보는 넣지 않는다.
 - LLM 에게 "본문 표기 그대로" 뽑게 한다 (원래 NER 과 같은 방식. 소유격 · 하이픈 정리는 전처리가 한다).
-- 예시: 카테고리마다 같은 Train 기사 2개 (본문 300~2,000자, 개체 2~15개, 대상 기사와 겹치지 않음). 정답은 원래 NER.
+- 프롬프트: p2 (p1 에 "원문에 없는 개체 · 외부 지식 · 애매한 개체 · 예시 개체 베끼기 금지" 규칙을 더한 것).
+- 예시: **대상 기사마다 새로 5개** 뽑는다. 같은 카테고리의 개체 있는 Train 기사 (본문 300~2,000자, 개체 2~15개) 중에서,
+  대상 기사와 72시간 안에 나온 기사는 뺀다 (같은 사건 기사가 예시로 들어가 답이 새는 것을 막음). 품질 테스트에서는 시험 기사 300개도 뺀다.
+  같은 카테고리 후보가 모자라면 다른 카테고리에서 채운다. (seed, article_id) 로 정해져서 다시 만들어도 같은 예시. 정답은 원래 NER.
+  p1 처럼 카테고리마다 같은 예시는 `EXAMPLE_MODE=per_category`.
 - API 키는 `export ANTHROPIC_API_KEY=...` 로만 넣는다. 파일에 적지 않는다.
 
 ## 순서
@@ -32,7 +36,9 @@ bash experiments/llm_entity_fill_v1/run_quality.sh prepare   # 무료. 요청 30
 bash experiments/llm_entity_fill_v1/run_quality.sh submit    # 유료. 한 번만 보냄
 bash experiments/llm_entity_fill_v1/run_quality.sh fetch     # 끝나면 받고 채점
 ```
-출력: `data/output/llm_entity_fill_v1/quality_<모델>/` (이미 있으면 멈춤. 덮어쓰지 않음)
+출력: `data/output/llm_entity_fill_v1/quality_<모델>_p2_ex5/` (이미 있으면 멈춤. 덮어쓰지 않음).
+예시 개수 · 방식은 `N_EXAMPLES=5 EXAMPLE_MODE=per_article` 로 바꿀 수 있고, 폴더 이름도 따라 바뀐다.
+p1 결과는 `quality_<모델>/` 에 있다.
 
 | 파일 | 내용 |
 |---|---|

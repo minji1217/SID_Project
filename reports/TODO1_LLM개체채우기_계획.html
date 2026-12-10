@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TODO1 개체 채우기 계획</title>
-<meta name="claude:search" content="개체가 없는 뉴스 기사에 LLM으로 개체를 채우는 실험 계획서. 개체 표기 통일(v2 정규화)의 변환표가 무엇이고 Train 개체 수를 세어 어떻게 만들었는지, 실험에서 다시 만들지 그대로 쓸지를 예시와 표로 비교한다. 품질 테스트, 전체 실행, 재학습 순서와 판단 지표를 정리한 연구 계획 문서.">
+<meta name="claude:search" content="개체가 없는 뉴스 기사에 LLM으로 개체를 채우는 실험 계획서. 개체 표기 통일(v2 정규화)의 변환표가 무엇이고 Train 개체 수를 세어 어떻게 만들었는지, LLM 개체를 넣고 다시 만들 때 기존 기사에 생기는 변화를 예시와 표로 보이고, 다시 만들기로 정한 이유를 적는다. 품질 테스트 300개와 예시 기사를 고르는 방법, 실제 LLM 프롬프트, 채점 방법, 전체 실행과 재학습 순서와 판단 지표를 정리한 연구 계획 문서.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* VOICE work: 연구 계획서, TODO2 결과 페이지와 같은 시각 언어
-   IDEA 실험 설계 노트: 결론 → 왜 → 개념을 한 단계씩 → 두 방법 비교 → 순서 → 정할 것
+   IDEA 실험 설계 노트: 결론 → 왜 → 개념을 한 단계씩 → 다시 만들 때의 변화 → 결정 → 순서 → 품질 테스트 → 정할 것
    PICTURE 표기 세 개가 키 하나로 모이는 흐름, 그리고 변환표가 바뀌는 과정 네 칸
    COLOUR 흰 바탕, 남색 #2a4d7a가 추천 · 이번 실험, 주황 #c4581f는 문제가 생기는 곳
    TYPE IBM Plex Sans KR + IBM Plex Mono(키 · 숫자)
@@ -99,18 +99,44 @@ td.rec{color:var(--accent);font-weight:700}
 .fs+.fs{margin-left:22px}
 .fs+.fs::before{content:"→";position:absolute;left:-18px;top:50%;transform:translateY(-50%);color:var(--muted)}
 .fs b{display:block;font-size:15px;margin-bottom:4px}
+/* 8 · 품질 테스트 */
+.req{display:grid;grid-template-columns:minmax(0,1.7fr) 2.2em minmax(0,1fr);gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:18px}
+.stk{display:flex;flex-direction:column;gap:6px}
+.blk{border-radius:8px;padding:9px 12px;font-size:14.5px;line-height:1.5}
+.blk small{display:block;font-size:12.5px;color:var(--muted)}
+.blk.same{background:var(--accsoft);border:1px solid #c9d6e8}
+.blk.tgt{background:#fff;border:2px solid var(--fg)}
+.blk.ex5{background:#fff;border:1px dashed var(--accent)}
+.prm{align-items:start}
+.prm pre{margin:0;font-family:var(--mono);font-size:12.5px;line-height:1.55;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}
+.plab{font-size:13.5px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.pnote{font-size:13.5px;color:var(--muted);margin-top:8px}
+.gl{font-size:14.5px}
+.blk.ans{background:#e9f4ee;border:1px solid #b9dcc7}
+.blk code{white-space:normal;overflow-wrap:anywhere}
+.cache{font-size:12.5px;color:var(--accent);font-weight:500;padding-left:2px}
+.arr{text-align:center;color:var(--muted);font-size:22px}
+.qa .pl h3{font-size:16px}
+.qa .pl p{font-size:14.5px}
+.flow4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+@media(max-width:860px){.req{grid-template-columns:1fr}.arr{transform:rotate(90deg)}.flow4{grid-template-columns:1fr;row-gap:10px}.flow4 .fs+.fs{margin-left:0}.flow4 .fs+.fs::before{content:"↓";left:50%;top:-14px;transform:translateX(-50%)}}
 @media(max-width:860px){.final{grid-template-columns:1fr;row-gap:10px}.fs+.fs{margin-left:0}.fs+.fs::before{content:"↓";left:50%;top:-14px;transform:translateX(-50%)}}
 @media(max-width:900px){.scen{grid-template-columns:1fr 1fr;row-gap:20px}.sc+.sc{margin-left:0}.sc+.sc::before{display:none}.sc:nth-child(even){margin-left:16px}}
 @media(max-width:860px){.merge{grid-template-columns:1fr}.plan{grid-template-columns:1fr}}
 @media(max-width:720px){.two{grid-template-columns:1fr}}
 @media(max-width:560px){.scen{grid-template-columns:1fr}.sc:nth-child(even){margin-left:0}table{font-size:13.5px}th,td{padding:7px 8px}}
+@media(max-width:560px){table.cases tr:first-child{display:none}table.cases tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}table.cases td{display:block;border:0;padding:3px 12px}table.cases td:first-child{font-weight:700}table.cases td:not(:first-child)::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted)}table.cases code{white-space:normal}}
+.p12 tr.grp td{background:var(--accsoft);color:var(--accent);font-weight:700;font-size:13.5px;padding:6px 12px}
+.p12 i{font-family:var(--mono);font-style:normal;font-size:.86em;color:#3b4658}
+.p12 td:first-child{white-space:nowrap;font-weight:500}
+@media(max-width:560px){.p12 td:first-child{white-space:normal}table.cases tr.grp{padding:0;border:0}table.cases tr.grp td{padding:6px 12px}}
 </style></head>
 <body><main>
 
 <header style="display:flex;flex-direction:column;gap:16px">
-<p class="meta">12/10 랩미팅 TODO1 · 계획서 · 아직 실행 전</p>
-<h1>개체가 빈 기사 약 3,050개를 LLM으로 채우고, 나머지는 모두 고정해서 비교한다</h1>
-<p class="lead">사건 묶기는 기사 속 개체(사람 · 조직 · 장소 이름)가 겹치는지로만 판단한다. 개체가 없는 기사는 늘 혼자 사건이 된다. 이 기사들에만 LLM으로 개체를 채우고, 표기 통일 변환표 · IDF · 흔한 개체 목록은 지금 것을 그대로 써서, 바뀌는 것을 <b>"빈 기사 채우기" 하나</b>로 만든다.</p>
+<p class="meta">12/10 랩미팅 TODO1 · 계획서 · 1단계(품질 테스트) 진행 중</p>
+<h1>개체가 빈 기사 약 3,050개를 LLM으로 채우고, 전처리부터 다시 돌려 비교한다</h1>
+<p class="lead">사건 묶기는 기사 속 개체(사람 · 조직 · 장소 이름)가 겹치는지로만 판단한다. 개체가 없는 기사는 늘 혼자 사건이 된다. 이 기사들에 LLM으로 개체를 채우고, <b>LLM 개체도 원래 개체와 똑같이</b> 다룬다. 채운 원문으로 같은 전처리를 처음부터 다시 돌려 표기 통일 변환표 · IDF · 흔한 개체 목록 · 사건을 새로 만들고, 같은 설정으로 학습해 28.87%와 비교한다.</p>
 <div class="kpis">
 <div class="kpi"><b>2,266</b><span>Train에서 개체가 없거나 흔한 개체만 있는 기사 (21.7%)</span></div>
 <div class="kpi"><b>784</b><span>새 기사 중 개체가 없는 기사 (28.6%)</span></div>
@@ -254,50 +280,66 @@ td.rec{color:var(--accent);font-weight:700}
 <div class="fs"><b>③ IDF</b>최종 이름 기준으로 Train 기사 수를 세어 무게를 계산한다</div>
 <div class="fs"><b>④ 흔한 개체</b>최종 이름 기준 Train 기사 1% 이상(105개 이상)에 나온 개체 48개는 사건 유사도에서 뺀다</div>
 </div>
-<p class="note">예: <code>aalborg</code>는 원래 기사 128개에 나오고 <code>aalborgs</code>가 합쳐지므로, 105개 기준을 넘어 흔한 개체 48개에 들어간다. 변환표가 IDF뿐 아니라 흔한 개체 목록에도 영향을 준다는 뜻이다. 그래서 5번처럼 변환표를 다시 만들면 무게와 흔한 개체 목록도 같이 움직인다.</p>
+<p class="note">예: <code>aalborg</code>는 원래 기사 128개에 나오고 <code>aalborgs</code>가 합쳐지므로, 105개 기준을 넘어 흔한 개체 48개에 들어간다. 변환표가 IDF뿐 아니라 흔한 개체 목록에도 영향을 준다는 뜻이다. 그래서 LLM 개체를 넣고 다시 세면 무게와 흔한 개체 목록도 같이 움직인다 (5번).</p>
 </section>
 
 <section>
-<p class="sec-no">5 · 문제</p>
-<h2>LLM 개체를 넣고 변환표를 다시 만들면, LLM이 건드리지 않은 기사도 바뀔 수 있다</h2>
-<p>아래는 설명용 예시다 <span class="ex">설명용 예시</span>. 칸 하나가 그 표기가 나온 Train 기사 하나다.</p>
+<p class="sec-no">5 · 다시 만들면 생기는 변화</p>
+<h2>LLM 개체를 넣고 표를 다시 만들면, LLM이 건드리지 않은 기존 기사도 바뀔 수 있다</h2>
+<p>변환표 · IDF · 흔한 개체 목록은 모두 <b>원래 Train 기사의 개체로 각 이름이 몇 개 기사에 나오는지</b>를 세어 만든다. LLM 개체가 들어간 Train 기사가 생기면 이 숫자가 바뀌고, 그 숫자로 만든 표가 바뀐다. 표가 바뀌면 LLM이 손대지 않은 기사의 키 · 점수 · 사건도 바뀔 수 있다. Validation · Test 기사의 LLM 개체는 숫자 세기에 들어가지 않는다. 대신 이 기사들은 새로 만든 표로 정리되고 사건에 배정된다.</p>
+<div class="tw"><table class="cases">
+<tr><th>경우</th><th>지금</th><th>LLM 개체를 넣고 다시 세면</th><th>기존 기사에 생기는 일</th></tr>
+<tr><td data-l="경우">① 소유격 합치기가 새로 생김 <span class="ex">설명용 예시</span></td><td data-l="지금"><code>novo nordisk</code> 기사 1개라 "원형 2개 이상" 조건에 걸려 합치지 않음</td><td data-l="LLM 개체를 넣고 다시 세면">LLM이 빈 기사 하나에 <code>Novo Nordisk</code>를 넣어 원형 2개</td><td data-l="기존 기사에 생기는 일"><code>novo nordisks</code>로 적힌 기존 기사의 키가 <code>novo nordisk</code>로 바뀐다</td></tr>
+<tr><td data-l="경우">② 소유격 합치기가 사라짐</td><td data-l="지금"><code>rupert murdochs</code> 4개 · <code>rupert murdoch</code> 4개. 4 ≥ 4라서 합침 <span class="real">AWS 실제 값</span></td><td data-l="LLM 개체를 넣고 다시 세면">LLM이 <code>Rupert Murdochs</code>를 기사 하나에 더 넣으면 5 &gt; 4 (가정)</td><td data-l="기존 기사에 생기는 일">조건이 깨져 합치지 않는다. 기존 4개 기사의 <code>murdochs</code>가 따로 남아 <code>murdoch</code> 기사와 겹치지 않는다</td></tr>
+<tr><td data-l="경우">③ IDF가 내려가 사건이 갈라짐 <span class="ex">설명용 예시</span></td><td data-l="지금">두 기사가 <code>roland garros</code>(기사 3개, 8.87)만 공유하고, 각자 기사 1개짜리 개체(9.56)를 하나씩 가짐. 유사도 8.87 ÷ (8.87 + 9.56 + 9.56) = 0.317 → 묶임</td><td data-l="LLM 개체를 넣고 다시 세면">LLM이 <code>Roland Garros</code>를 기사 5개에 더 넣어 기사 8개 (IDF 8.05)</td><td data-l="기존 기사에 생기는 일">8.05 ÷ (8.05 + 9.56 + 9.56) = 0.296 → 0.3 아래라 갈라진다</td></tr>
+<tr><td data-l="경우">④ IDF가 내려가 사건이 합쳐짐 <span class="ex">설명용 예시</span></td><td data-l="지금">공유 개체 하나(기사 8개, 8.05)와 각자 기사 1개짜리 개체(9.56). 0.296 → 안 묶임</td><td data-l="LLM 개체를 넣고 다시 세면">한쪽 기사의 개체가 LLM 덕에 기사 5개가 됨 (IDF 8.46)</td><td data-l="기존 기사에 생기는 일">8.05 ÷ (8.05 + 9.56 + 8.46) = 0.309 → 묶인다</td></tr>
+<tr><td data-l="경우">⑤ 흔한 개체가 새로 생김 <span class="ex">설명용 예시</span></td><td data-l="지금">어떤 개체가 기사 104개. 1% 기준(105개)에 못 미쳐 사건 비교에 쓰임</td><td data-l="LLM 개체를 넣고 다시 세면">LLM이 기사 하나에 더 넣어 105개</td><td data-l="기존 기사에 생기는 일">흔한 개체 목록에 들어가 사건 비교에서 빠진다. 이 개체 덕에 묶였던 기존 기사들이 갈라질 수 있다</td></tr>
+</table></div>
+<p class="note">IDF = ln((Train 기사 수 10,419 + 1) ÷ (그 이름이 나온 기사 수 + 1)) + 1. 기사 1개면 9.56, 3개면 8.87, 5개면 8.46, 8개면 8.05다. 흔한 개체는 지워지는 게 아니라 <b>사건 유사도 계산에서만</b> 빠진다.</p>
+<h3>경우 ①을 그림으로</h3>
+<p>칸 하나가 그 표기가 나온 Train 기사 하나다 <span class="ex">설명용 예시</span>.</p>
 <div class="scen">
 <div class="sc"><span class="no">지금</span><b>원형 <code>novo nordisk</code>가 기사 1개</b>
 <div class="cnt"><i></i><i class="off"></i> 원형 1</div>
 <small>조건 "원형이 기사 2개 이상"에 걸려서 <code>novo nordisks → novo nordisk</code> 변환이 표에 <b>없다</b>. 기사 B는 <code>novo nordisks</code> 그대로다.</small></div>
 <div class="sc"><span class="no">LLM 채우기</span><b>빈 기사 하나에 <code>Novo Nordisk</code>가 생김</b>
 <div class="cnt"><i></i><i class="llm"></i> 원형 2</div>
-<small>여기까지는 우리가 의도한 변화다.</small></div>
+<small>여기까지는 의도한 변화다.</small></div>
 <div class="sc bad"><span class="no">변환표 다시 만들기</span><b>원형이 2개라 조건 통과</b>
 <div class="cnt"><i></i><i class="llm"></i> 원형 2 ≥ 2</div>
 <small><code>novo nordisks → novo nordisk</code>가 표에 <b>새로 생긴다</b>.</small></div>
 <div class="sc bad"><span class="no">결과</span><b>기존 기사 B의 키도 바뀜</b>
 <div class="cnt">nordisks → nordisk</div>
-<small>LLM은 기사 B를 건드리지 않았는데 개체 키가 바뀌었다. 반대로 LLM이 -s 형태를 많이 넣으면 지금 있는 변환이 조건에서 떨어져 사라질 수도 있다.</small></div>
+<small>LLM은 기사 B를 건드리지 않았는데 개체 키가 바뀌었다.</small></div>
 </div>
-<p>그러면 결과가 좋아지거나 나빠져도 "빈 기사를 채워서"인지 "기존 기사의 키가 바뀌어서"인지 나눌 수 없다.</p>
+<p>그래서 결과가 좋아지거나 나빠져도, "빈 기사를 채워서"인지 "기존 기사의 키 · 점수가 바뀌어서"인지 한 번에 나눌 수는 없다. 6번에 이것을 어떻게 다루는지 적었다.</p>
 </section>
 
 <section>
-<p class="sec-no">6 · 두 방법</p>
-<h2>추천: 변환표를 다시 만들지 않고, 지금 표를 LLM 개체에 적용만 한다</h2>
+<p class="sec-no">6 · 결정</p>
+<h2>LLM 개체도 원래 개체와 똑같이 다룬다. 전처리를 처음부터 다시 돌린다</h2>
 <div class="two">
-<div class="opt"><span class="tag n">방법 ①</span><h3>변환표를 새로 만들기</h3>
-<ul><li>LLM 개체까지 넣고 Train 개체를 다시 센다.</li><li>표를 처음부터 다시 만든다.</li><li>IDF · 흔한 개체 목록도 다시 계산한다.</li></ul>
-<p class="out"><b class="neg">바뀌는 것 두 가지 이상</b>: 빈 기사 채우기 + 기존 기사의 키 · IDF 무게</p></div>
-<div class="opt rec"><span class="tag r">방법 ② · 추천</span><h3>지금 변환표를 그대로 쓰기</h3>
-<ul><li>LLM이 뽑은 (타입, 이름)에 1단계 기본 정규화를 한다.</li><li>지금 변환표(소유격 → 하이픈 순)를 그대로 적용한다.</li><li>기존 개체 목록에 있는 키만 쓰고, 없으면 버리고 개수만 기록한다.</li></ul>
-<p class="out"><b class="pos">바뀌는 것 하나</b>: 빈 기사 채우기. 기존 기사는 그대로다.</p></div>
+<div class="opt rec"><span class="tag r">방법 ① · 주 실험</span><h3>다시 만들기</h3>
+<ul><li>개체가 빈 기사에 LLM 개체를 넣은 원문으로 <b>같은 전처리를 처음부터</b> 돌린다.</li>
+<li>변환표 · IDF · 흔한 개체 목록 · 사건이 모두 새로 만들어진다.</li>
+<li>개체가 아예 없던 기사: LLM 개체만 넣는다. 흔한 개체만 있던 기사: 원래 개체 + LLM 개체.</li>
+<li>LLM 개체가 기존 목록에 없는 이름이어도 버리지 않는다. 다시 세면 정식 개체가 된다.</li></ul>
+<p class="out"><b class="pos">이유</b>: LLM으로 찾은 개체도 차별 없이 처리하는 것이 이 연구의 방향에 맞다. 실제로 이 방법을 쓸 때도, 채운 개체까지 넣고 전처리를 새로 돌리게 된다.</p></div>
+<div class="opt"><span class="tag n">방법 ② · 참고</span><h3>지금 표를 그대로 쓰기</h3>
+<ul><li>LLM 개체에 지금 변환표를 적용만 한다. IDF · 흔한 개체도 지금 값.</li>
+<li>기존 목록에 없는 이름은 버린다.</li>
+<li>기존 기사는 그대로라서, 바뀌는 것이 "빈 기사 채우기" 하나뿐이다.</li></ul>
+<p class="out"><b class="neg">쓰임</b>: 주 실험의 변화가 어디서 왔는지 볼 때 비교용으로만 쓴다. LLM 응답 원문을 저장해 두므로 API를 다시 부르지 않고 돌릴 수 있다.</p></div>
 </div>
 <div class="tw"><table>
-<tr><th>항목</th><th>방법 ① 다시 만들기</th><th>방법 ② 그대로 쓰기</th></tr>
-<tr><td>변환표 (697줄)</td><td>LLM 개체 포함해서 다시 셈</td><td class="rec">지금 표를 LLM 개체에 적용만</td></tr>
-<tr><td>IDF (개체 무게)</td><td>다시 계산 → 기존 개체 무게도 바뀜</td><td class="rec">지금 값. 목록에 맞는 개체만 쓰니 모두 값이 있음</td></tr>
-<tr><td>흔한 개체 48개</td><td>다시 정함</td><td class="rec">지금 목록</td></tr>
-<tr><td>기존 기사 개체</td><td>바뀔 수 있음</td><td class="rec">안 바뀜</td></tr>
-<tr><td>Validation 기사와 같은 방식인가</td><td>아님</td><td class="rec">같음 (Train으로 만든 표를 적용만)</td></tr>
+<tr><th>항목</th><th>방법 ① 다시 만들기 (주 실험)</th><th>방법 ② 그대로 쓰기 (참고)</th></tr>
+<tr><td>변환표 (지금 697줄)</td><td class="rec">LLM 개체까지 넣고 다시 셈</td><td>지금 표를 LLM 개체에 적용만</td></tr>
+<tr><td>IDF (개체 무게)</td><td class="rec">다시 계산</td><td>지금 값</td></tr>
+<tr><td>흔한 개체 (지금 48개)</td><td class="rec">다시 정함</td><td>지금 목록</td></tr>
+<tr><td>목록에 없는 LLM 개체</td><td class="rec">그대로 씀</td><td>버리고 개수만 기록</td></tr>
+<tr><td>기존 기사 개체 · 사건</td><td>바뀔 수 있음 → 바뀐 수를 세어 함께 보고</td><td>안 바뀜</td></tr>
 </table></div>
-<p class="note">방법 ①이 의미 있는 경우도 있다. "LLM 개체까지 포함한 전처리 전체를 새 기준으로 쓴다"가 목적이면 ①이 맞다. 그래서 주 실험은 ②로 하고, 필요하면 ①을 추가 실험으로 따로 돌려 차이를 본다.</p>
+<p class="callout">주 실험만으로는 변화의 원인을 나눌 수 없다. 그래서 두 가지를 함께 남긴다. ① 기존 기사 중 개체 키가 바뀐 기사 수와 사건이 바뀐 기사 수를 센다. ② 필요하면 방법 ②를 참고 실험으로 돌려 차이를 본다.</p>
 </section>
 
 <section>
@@ -309,23 +351,24 @@ td.rec{color:var(--accent);font-weight:700}
 <p class="stop">품질이 낮으면 여기서 멈춘다.</p></div>
 <div class="pl"><span class="no">2단계</span><h3>전체 약 3,050개 채우기</h3>
 <ul><li>Batch API로 한 번에 보낸다.</li><li>응답 원문 전체 · 정리한 개체 · 맞춘 수 · 버린 수를 새 폴더에 저장한다.</li><li>기존 파일은 덮어쓰지 않는다.</li></ul></div>
-<div class="pl"><span class="no">3단계</span><h3>C2 고정 다시 돌리기</h3>
-<ul><li>새 개체로 사건만 다시 묶은 새 입력 폴더를 만든다 (변환표 · IDF · 흔한 개체는 고정).</li><li>C2 (α 0.5 · γ 1 · 128) → 새 기사 배정 → RQ-VAE → SID → 후보 → Transformer (lr 5e-5 · dropout 0 · seed 3개) → test 한 번.</li><li>약 3.5시간.</li></ul></div>
+<div class="pl"><span class="no">3단계</span><h3>전처리부터 다시 돌리기</h3>
+<ul><li>LLM 개체를 넣은 원문 복사본을 만든다. 원래 원문 파일은 건드리지 않는다.</li><li>같은 전처리를 새 폴더에 처음부터: 변환표 · IDF · 흔한 개체 · 사건을 새로 만든다.</li><li>C2 (α 0.5 · γ 1 · 128) → 새 기사 배정 → RQ-VAE → SID → 후보 → Transformer (lr 5e-5 · dropout 0 · seed 3개) → test 한 번.</li><li>전처리 + 약 3.5시간.</li></ul></div>
 </div>
 <h3 style="margin-top:6px">LLM에 주는 것과 받는 것</h3>
 <ul>
 <li><b>입력</b>: 제목 + 부제목 + 본문. 클릭 · 노출 같은 사용자 정보는 넣지 않는다.</li>
 <li><b>출력</b>: JSON 목록. 예: <code style="white-space:normal;word-break:break-all">[{"type": "PER", "name": "Mette Frederiksen"}]</code> <span class="ex">설명용 예시</span></li>
 <li><b>타입</b>: 기존 데이터에 있는 6종만. ORG 45,985 · PER 44,188 · LOC 38,564 · PROD 8,699 · MISC 4,909 · EVENT 4,468 (원본 개체 등장 수).</li>
-<li><b>표기</b>: 본문에 나온 덴마크어 표기 그대로. 번역 · 바꿔 쓰기 금지. 같은 카테고리의 개체 있는 기사 2~3개를 예시로 함께 준다.</li>
+<li><b>표기</b>: 본문에 나온 덴마크어 표기 그대로. 번역 · 바꿔 쓰기 금지. 같은 카테고리의 개체 있는 기사 5개를 기사마다 새로 뽑아 예시로 함께 준다 (고르는 법과 실제 프롬프트는 8번).</li>
 </ul>
 <h3 style="margin-top:6px">무엇을 보고 판단하나</h3>
 <div class="tw"><table>
 <tr><th>단계</th><th>지표</th><th>뜻</th><th class="n">지금</th></tr>
 <tr><td>1</td><td>정밀도</td><td>LLM이 뽑은 것 중 원래 있던 개체 비율. 가장 중요하다 (틀린 개체가 엉뚱한 사건을 묶는다)</td><td class="n">–</td></tr>
 <tr><td>1</td><td>재현율</td><td>원래 개체 중 LLM이 찾은 비율</td><td class="n">–</td></tr>
-<tr><td>1</td><td>목록 일치율</td><td>뽑은 이름 중 기존 개체 목록과 맞는 비율</td><td class="n">–</td></tr>
+<tr><td>1</td><td>목록 일치율</td><td>뽑은 이름 중 기존 개체 목록과 맞는 비율. 낮으면 다시 셀 때 새 표기가 많이 섞인다</td><td class="n">–</td></tr>
 <tr><td>1</td><td>사건 일치</td><td>원래 개체로 묶인 쌍과 LLM 개체로 묶인 쌍이 얼마나 같은지</td><td class="n">–</td></tr>
+<tr><td>3</td><td>기존 기사 중 바뀐 기사</td><td>LLM이 손대지 않았는데 개체 키 · 사건이 바뀐 Train 기사 수 (5번의 부작용 크기)</td><td class="n">0</td></tr>
 <tr><td>3</td><td>새 기사가 새 사건이 되는 비율</td><td>낮을수록 기존 사건에 많이 붙음</td><td class="n">96.1%</td></tr>
 <tr><td>3</td><td>새 기사 중 붙은 기사</td><td>Train 사건 + 앞서 생긴 새 사건</td><td class="n">106</td></tr>
 <tr><td>3</td><td>Train SID 충돌률</td><td>(c1, c2, c3)가 다른 기사와 같은 기사 비율</td><td class="n">62.7%</td></tr>
@@ -334,13 +377,218 @@ td.rec{color:var(--accent);font-weight:700}
 </section>
 
 <section>
-<p class="sec-no">8 · 정할 것</p>
-<h2>네 가지. 추천을 첫째로 적었다</h2>
+<p class="sec-no">8 · 품질 테스트 자세히</p>
+<h2>정답을 아는 기사 300개로 먼저 시험한다. 개체를 가리고 LLM에게 뽑게 한 뒤 원래 개체와 맞춰 본다</h2>
+<p>실제로 채울 기사는 개체가 없는 기사라서 정답이 없다. LLM이 잘 뽑았는지 알 수 없다. 그래서 <b>개체가 이미 있는 기사로 모의고사</b>를 본다. <span class="real">AWS 실제 값</span> 표시는 AWS에서 실제로 출력된 값이고, <span class="ex">설명용 예시</span> 표시는 이해를 돕기 위한 가짜 값이다.</p>
+
+<div class="flow4">
+<div class="fs"><b>① 시험지 300개 뽑기</b>개체가 있는 Train 기사에서 카테고리 비율대로</div>
+<div class="fs"><b>② 예시 기사 고르기</b>시험 기사마다 같은 카테고리 기사 5개를 새로 뽑는다</div>
+<div class="fs"><b>③ LLM에게 보내기</b>지시문 + 예시 5개 + 시험 기사 글 (개체는 가림)</div>
+<div class="fs"><b>④ 채점</b>원래 NER 개체와 비교하고, 사건 묶음이 같아지는지 본다</div>
+</div>
+
+<h3>① 시험지 300개는 어디서 몇 개 뽑나</h3>
+<div class="plan">
+<div class="pl"><span class="no">출발점</span><h3>정답이 있는 Train 기사 8,153개</h3>
+<ul><li>Train 10,419개 중, 흔한 개체 48개를 빼고도 개체가 1개 이상 남는 기사만 쓴다.</li>
+<li>개체 없음 2,184개 + 흔한 개체만 있음 82개 = 2,266개는 정답이 없어서 뺀다.</li>
+<li>10,419 − 2,266 = 8,153 <span class="real">AWS 실제 값</span></li></ul></div>
+<div class="pl"><span class="no">나누기</span><h3>카테고리 비율대로 300개를 나눈다</h3>
+<ul><li>카테고리마다 개체 성격이 다르다. 예를 들어 스포츠는 선수 · 팀, 정치는 정치인 · 정당이 많다.</li>
+<li>그냥 무작위로 뽑으면 작은 카테고리가 통째로 빠질 수 있어서 비율을 맞춘다.</li>
+<li>소수점은 버리고, 남는 자리는 소수점이 큰 카테고리부터 1개씩 더 준다.</li></ul></div>
+<div class="pl"><span class="no">뽑기</span><h3>카테고리 안에서는 무작위</h3>
+<ul><li>무작위 씨앗(seed)을 42로 고정한다. 그래서 다시 돌려도, 예시 설정을 바꿔도 같은 300개가 나온다.</li>
+<li>결과: 15개 카테고리에서 300개. 본문이 길어서 잘린 기사는 0개 <span class="real">AWS 실제 값</span></li>
+<li>300개 × 기사당 개체 10개 안팎이면 채점할 개체가 3,000개 안팎이다 (어림).</li></ul></div>
+</div>
+<div class="tw"><table>
+<tr><th>카테고리 <span class="ex">설명용 예시</span></th><th class="n">개체 있는 기사</th><th class="n">300 × 비율</th><th class="n">소수점 버림</th><th class="n">남는 1자리</th><th class="n">뽑는 수</th></tr>
+<tr><td>A</td><td class="n">4,000</td><td class="n">147.18</td><td class="n">147</td><td class="n">–</td><td class="n">147</td></tr>
+<tr><td>B</td><td class="n">3,000</td><td class="n">110.38</td><td class="n">110</td><td class="n">–</td><td class="n">110</td></tr>
+<tr><td>C</td><td class="n">1,153</td><td class="n">42.43</td><td class="n">42</td><td class="n">+1</td><td class="n">43</td></tr>
+<tr><td>합계</td><td class="n">8,153</td><td class="n">300</td><td class="n">299</td><td class="n">1</td><td class="n">300</td></tr>
+<tr><td colspan="6" style="color:var(--muted)">C는 소수점(.43)이 셋 중 가장 커서 남는 1자리를 받는다.</td></tr>
+</table></div>
+
+<h3>② 예시 기사는 시험 기사마다 새로 5개 뽑는다</h3>
+<div class="final">
+<div class="fs"><b>후보 모으기</b>8,153개에서 시험지 300개를 뺀 7,853개. 시험 문제가 예시로 들어가면 답을 미리 보여주는 셈이라 뺀다.</div>
+<div class="fs"><b>길이 · 개체 수 거르기</b>본문 300~2,000자, 원래 NER 개체 2~15개인 기사만 남긴다. 너무 길면 예시를 잘라야 하는데, 자르면 답에는 있는데 글에는 없는 개체가 생겨 "글에 없는 것도 적어라"를 가르치게 된다. 너무 짧거나 개체가 적으면 보여줄 게 없다.</div>
+<div class="fs"><b>시간 거르기</b>대상 기사 앞뒤 <strong>72시간 안에 나온 기사는 뺀다</strong>. 품질 테스트와 전체 채우기 모두 같다. 같은 사건 기사가 예시로 뽑히면 그 답 속 이름이 LLM 답에 끌려 들어올 수 있다. 그러면 개체가 기사 자신의 글이 아니라 우연히 뽑힌 예시에 따라 달라진다. 72시간은 사건을 묶는 시간 기준과 같다.</div>
+<div class="fs"><b>5개 뽑기</b>남은 후보 중 시험 기사와 <strong>같은 카테고리</strong>에서 무작위 5개. 모자라면 다른 카테고리에서 채운다.</div>
+</div>
+<ul>
+<li><b>예시의 답은 원래 NER 결과 그대로</b>다. 원문 기사 파일의 개체 목록과 종류를 쓰고, 소문자 변환이나 변환표 같은 정리는 하지 않는다. 그래야 LLM이 원래 NER과 같은 방식으로 적는다. 같은 (종류, 이름)은 한 번만 넣는다.</li>
+<li><b>거름망 때문에 후보가 모자라지 않다.</b> 시험지 300개로 세어 보니 같은 카테고리 후보는 기사당 중앙값 627개이고, 72시간 거르기를 해도 그대로 627개였다. 72시간 안의 같은 카테고리 기사가 원래 거의 없다는 뜻이다. 이유는 두 가지다. ① Train 기사의 발행 시각이 1998-12-27부터 2023-05-25까지 약 24년에 걸쳐 넓게 퍼져 있다. ② Train 기사 10,419개가 사건 9,794개로 묶여, 대부분 기사가 혼자 사건이다. 같은 카테고리 후보가 5개보다 적은 시험 기사는 9개인데, 거르기 전에도 9개다. 이 기사들은 다른 카테고리에서 채운다 <span class="real">AWS 실제 값</span></li>
+<li><b>무작위지만 다시 만들어도 같다.</b> 뽑기 씨앗을 "seed 42 + 기사 번호"로 정해서, 기사마다 예시는 다르지만 다시 돌리면 같은 5개가 나온다.</li>
+<li>예시는 Train 기사에서만 고른다. 나중에 전체를 채울 때도 같은 방식이다. 그때는 대상이 개체 없는 기사라서 개체 있는 Train 8,153개가 모두 후보다.</li>
+</ul>
+<div class="tw"><table>
+<tr><th>예시 뽑는 방식</th><th>좋은 점</th><th>문제</th><th>판단</th></tr>
+<tr><td>카테고리마다 같은 예시 (p1에서 쓴 방식)</td><td>캐시로 조금 싸다</td><td>그 예시가 치우치면 카테고리 전체가 같이 치우친다. 결과가 예시 30개에 달려 있다.</td><td>안 씀</td></tr>
+<tr><td>카테고리 상관없이 기사마다 무작위</td><td>치우침이 고르게 흩어진다</td><td>스포츠 기사에 정치 기사 예시가 붙는 식이라, 그 분야에서 무엇을 개체로 적는지 배우기 어렵다.</td><td>안 씀</td></tr>
+<tr><td class="rec">같은 카테고리에서 기사마다 새로</td><td class="rec">분야 습관도 배우고, 치우침도 300개에 흩어진다</td><td>캐시는 지시문만 된다. Haiku에서는 300개 기준 몇 센트 차이다.</td><td class="rec">채택</td></tr>
+</table></div>
+
+<h3>③ LLM이 받는 요청 하나는 이렇게 생겼다</h3>
+<div class="req" role="img" aria-label="지시문, 예시 다섯 개, 시험 기사로 이루어진 요청 하나와 JSON 답">
+<div class="stk">
+<div class="blk same"><b>지시문</b><small>개체 6종류의 뜻과 규칙 8가지. 모든 요청이 같아서 캐시로 싸게 읽는다.</small></div>
+<div class="blk ex5"><b>예시 1~5</b>: 각각 제목 · 부제목 · 본문 + 답<small>시험 기사마다 다르다. 같은 카테고리, 72시간 밖의 기사.</small></div>
+<div class="blk tgt"><b>시험 기사</b>: 제목 · 부제목 · 본문<small>원래 개체는 보여주지 않는다.</small></div>
+</div>
+<div class="arr">→</div>
+<div class="blk ans"><b>LLM의 답</b><br><code>{"entities": [{"type": "ORG", "name": "FC København"}, …]}</code><small>정해진 JSON 모양으로만 답하게 한다.</small></div>
+</div>
+
+<h3>실제 프롬프트 (p2)</h3>
+<p>지시문은 실제로 보내는 글 그대로다 <span class="real">실제 코드</span>. 예시와 시험 기사 본문은 모양을 보여주기 위해 지어낸 것이다 <span class="ex">설명용 예시</span>. 실제 요청은 AWS에서 <code>requests.jsonl</code>을 열면 볼 수 있다.</p>
+<div class="two prm">
+<div><p class="plab">① 지시문 (system, 실제 글)</p>
+<pre>You extract named entities from Danish news articles (Ekstra Bladet). The output is used to decide which articles report on the same story, so a wrong entity is worse than a missed one: a wrong entity can join unrelated stories.
+
+Extract each distinct named entity that appears in the title, subtitle or body, once, with one type:
+- PER: a named person
+- ORG: a named organisation (company, club, party, authority, media outlet, band)
+- LOC: a named place (country, city, region, street, venue, building)
+- PROD: a named product, brand, title of a work, app, vehicle or model
+- EVENT: a named event (tournament, festival, war, election, named storm)
+- MISC: any other proper name or proper-name expression (nationality or group adjective, language, award, other names)
+
+Rules:
+1. Only entities that actually appear in the title, subtitle or body of the target article.
+2. Copy each name exactly as it is written in the text: same spelling, capitalisation, Danish form, possessive -s and hyphens.
+3. Do not translate, expand, shorten, correct or normalise names.
+4. Do not use outside knowledge to infer or add entities that are not written in the text.
+5. Only proper names. No common nouns, pronouns, job titles without a name, dates, numbers or amounts.
+6. If the same entity appears in several forms and the context makes clear they are the same entity, give the fullest form that appears in the text, once.
+7. If you are not sure whether something is a named entity, or which type it has, leave it out.
+8. If the article has no named entities, return an empty list.
+
+The examples below are other articles from the same newspaper, mostly from the same section, with the entities found by the existing NER system. Follow their choice of entities, types and spelling. Do not copy entities from the examples into your answer unless they also appear in the target article.</pre></div>
+<div><p class="plab">뜻</p>
+<ul class="gl">
+<li><b>목적</b>: 덴마크 뉴스(Ekstra Bladet) 기사에서 개체를 뽑는다. 결과는 같은 이야기 기사를 묶는 데 쓰인다. 그래서 <b>틀린 개체가 빠진 개체보다 나쁘다</b>. 틀린 개체는 상관없는 기사를 묶는다.</li>
+<li><b>종류 6개</b>: 사람 · 조직(회사, 구단, 정당, 기관, 언론, 밴드) · 장소(나라, 도시, 지역, 거리, 경기장, 건물) · 제품(브랜드, 작품 제목, 앱, 차량, 모델) · 행사(대회, 축제, 전쟁, 선거, 이름 붙은 폭풍) · 기타(국적 · 집단 형용사, 언어, 상 등).</li>
+<li>1. 시험 기사의 제목 · 부제목 · 본문에 실제로 있는 것만.</li>
+<li>2. 적힌 그대로 베낀다. 철자, 대소문자, 덴마크어 형태, 소유격 -s, 하이픈까지.</li>
+<li>3. 번역 · 늘이기 · 줄이기 · 고치기 · 정리하기 금지. 정리는 전처리가 한다.</li>
+<li>4. 바깥 지식으로 글에 없는 개체를 추측해 넣지 않는다.</li>
+<li>5. 고유명사만. 일반 명사, 대명사, 이름 없는 직함, 날짜, 숫자, 금액은 뺀다.</li>
+<li>6. 같은 개체가 여러 형태로 나오고 같은 대상이 분명하면, 글에 나온 가장 긴 형태로 한 번만.</li>
+<li>7. 개체인지, 어떤 종류인지 확실하지 않으면 뺀다.</li>
+<li>8. 개체가 없으면 빈 목록.</li>
+<li><b>예시 안내</b>: 아래 예시는 같은 신문, 대부분 같은 분야의 다른 기사와 기존 NER의 답이다. 무엇을 개체로 잡고 어떤 종류 · 표기로 적는지 따르되, 예시의 개체를 시험 기사에 없으면 베끼지 않는다.</li>
+</ul></div>
+</div>
+
+<div class="two prm">
+<div><p class="plab">② 예시 블록 (system, 5개 중 1개만 표시) <span class="ex">설명용 예시</span></p>
+<pre>Examples:
+
+&lt;example 1&gt;
+Title: Brand i Aalborg: Familie reddet ud af lejlighed
+Subtitle: Nordjyllands Beredskab rykkede ud til Vesterbro natten til søndag
+Body: En familie på fire blev natten til søndag reddet ud af en brændende lejlighed på Vesterbro i Aalborg. Det oplyser vagtchef Jens Madsen fra Nordjyllands Politi til Ekstra Bladet. …
+Answer: {"entities": [{"type": "LOC", "name": "Aalborg"}, {"type": "ORG", "name": "Nordjyllands Beredskab"}, {"type": "LOC", "name": "Vesterbro"}, {"type": "PER", "name": "Jens Madsen"}, {"type": "ORG", "name": "Nordjyllands Politi"}, {"type": "ORG", "name": "Ekstra Bladet"}]}
+&lt;/example 1&gt;
+
+&lt;example 2&gt; … &lt;/example 5&gt;</pre></div>
+<div><p class="plab">③ 시험 기사 (user 메시지) <span class="ex">설명용 예시</span></p>
+<pre>Extract the named entities from this article.
+
+Title: FC København slår Brøndby i derbyet
+Subtitle: Mads Holm scorede to gange i Parken
+Body: FC København vandt søndag 3-1 over Brøndby IF. Mads Holm blev matchvinder med to mål …</pre>
+<p class="plab" style="margin-top:12px">④ 기대하는 답</p>
+<pre>{"entities": [{"type": "ORG", "name": "FC København"}, {"type": "ORG", "name": "Brøndby IF"}, {"type": "PER", "name": "Mads Holm"}, {"type": "LOC", "name": "Parken"}]}</pre>
+<p class="pnote">제목의 "Brøndby"와 본문의 "Brøndby IF"는 같은 구단이 분명하므로 규칙 6에 따라 긴 형태 "Brøndby IF" 하나만 적는다. 원래 NER이 두 형태를 따로 적는 습관이라면 그 차이는 재현율에서 보인다.</p>
+</div>
+</div>
+
+<h3>p1과 p2는 무엇이 다른가</h3>
+<p>두 번 모두 <b>같은 기사 300개 · 같은 모델(Haiku 5.5) · 같은 채점</b>이다. 다른 것은 지시문과 예시다. 영어는 실제로 보내는 문장이다 <span class="real">실제 코드</span>.</p>
+<div class="tw"><table class="cases p12">
+<tr><th>항목</th><th>p1 (이미 300개 보냄)</th><th>p2 (이번에 보낼 것)</th><th>바꾼 이유 · 기대 효과</th></tr>
+<tr class="grp"><td colspan="4">같은 것</td></tr>
+<tr><td>시험 기사</td><td data-l="p1">개체 있는 Train 300개 (seed 42)</td><td data-l="p2">같은 300개</td><td data-l="이유">같은 시험지라야 공정하게 비교된다</td></tr>
+<tr><td>모델 · 설정</td><td data-l="p1">Haiku 5.5 · Batch · effort low · JSON 형식 고정</td><td data-l="p2">같음</td><td data-l="이유">–</td></tr>
+<tr><td>입력 글</td><td data-l="p1">제목 + 부제목 + 본문</td><td data-l="p2">같음</td><td data-l="이유">–</td></tr>
+<tr><td>종류 6개</td><td data-l="p1">PER · ORG · LOC · PROD · EVENT · MISC</td><td data-l="p2">같음. MISC 설명만 "any other <b>proper name or proper-name expression</b>"으로 다듬음</td><td data-l="이유">"국적 형용사(dansk 등)"처럼 이름에서 나온 표현도 MISC라는 것을 분명히</td></tr>
+<tr><td>채점</td><td data-l="p1">원래 NER과 비교 · 사건 묶음 비교</td><td data-l="p2">같음</td><td data-l="이유">–</td></tr>
+<tr class="grp"><td colspan="4">지시문</td></tr>
+<tr><td>목적 문장</td><td data-l="p1"><i>"precision matters more than recall"</i><br>정밀도가 재현율보다 중요</td><td data-l="p2"><i>"a wrong entity is worse than a missed one"</i><br>틀린 개체가 빠진 개체보다 나쁘다</td><td data-l="이유">같은 뜻을 모델이 행동으로 옮기기 쉬운 말로</td></tr>
+<tr><td>어디서 뽑나</td><td data-l="p1"><i>"every distinct named entity mentioned in the title, subtitle or body"</i></td><td data-l="p2">규칙 1: <i>"Only entities that actually appear in … the target article"</i></td><td data-l="이유">예시 기사나 다른 곳의 이름이 섞이지 않게</td></tr>
+<tr><td>바깥 지식</td><td data-l="p1">말 없음</td><td data-l="p2" class="rec">규칙 4: 글에 없는 개체를 아는 지식으로 추측해 넣지 말 것</td><td data-l="이유">예: 감독 이름만 있는데 구단 이름을 덧붙이는 것 막기 <span class="ex">설명용 예시</span></td></tr>
+<tr><td>표기</td><td data-l="p1"><i>"same spelling, same Danish form"</i></td><td data-l="p2" class="rec">규칙 2: + <i>capitalisation, possessive -s and hyphens</i></td><td data-l="이유">소유격 · 하이픈 정리는 전처리 변환표가 한다. LLM이 먼저 고치면 원래 NER과 다른 방식이 된다</td></tr>
+<tr><td>고치기 금지</td><td data-l="p1">번역 · 늘이기 · 줄이기 · 고치기 금지</td><td data-l="p2">규칙 3: + <b>정리(normalise)</b> 금지</td><td data-l="이유">위와 같은 이유</td></tr>
+<tr><td>뺄 것</td><td data-l="p1">일반 명사 · 대명사 · <i>"job titles on their own"</i> · 날짜 · 숫자 · 금액</td><td data-l="p2">규칙 5: 같은 내용, <i>"job titles without a name"</i>으로 표현만 다듬음</td><td data-l="이유">–</td></tr>
+<tr><td>여러 형태</td><td data-l="p1">여러 형태면 가장 긴 형태</td><td data-l="p2">규칙 6: <b>같은 대상이 문맥상 분명할 때만</b> 가장 긴 형태로 한 번</td><td data-l="이유">다른 사람 둘을 한 이름으로 합치는 것 막기</td></tr>
+<tr><td>애매할 때</td><td data-l="p1">말 없음</td><td data-l="p2" class="rec">규칙 7: 개체인지, 어떤 종류인지 확실하지 않으면 뺀다</td><td data-l="이유">틀린 개체를 줄인다. 대신 재현율은 조금 내려갈 수 있다</td></tr>
+<tr><td>개체 없을 때</td><td data-l="p1">빈 목록</td><td data-l="p2">규칙 8: 같음</td><td data-l="이유">–</td></tr>
+<tr><td>예시 안내</td><td data-l="p1"><i>"Follow the conventions shown in the examples"</i></td><td data-l="p2" class="rec">기존 NER의 답이라는 것을 밝히고, 그 선택 · 종류 · 표기를 따르라. + <b>예시의 개체는 시험 기사에 없으면 넣지 말 것</b></td><td data-l="이유">예시 이름이 답에 섞여 엉뚱한 사건으로 묶이는 것 막기</td></tr>
+<tr><td>규칙 모양</td><td data-l="p1">글머리표 4개</td><td data-l="p2">번호 붙은 규칙 8개</td><td data-l="이유">규칙을 하나씩 분명하게</td></tr>
+<tr class="grp"><td colspan="4">예시</td></tr>
+<tr><td>개수</td><td data-l="p1">2개</td><td data-l="p2" class="rec">5개</td><td data-l="이유">드문 종류(제품 · 행사 · 기타)도 예시에 나오게</td></tr>
+<tr><td>고르는 단위</td><td data-l="p1">카테고리마다 같은 예시 (예시 기사 모두 30개)</td><td data-l="p2" class="rec">시험 기사마다 새로 뽑음</td><td data-l="이유">예시 몇 개의 치우침이 카테고리 전체로 번지지 않게</td></tr>
+<tr><td>후보</td><td data-l="p1">같은 카테고리 · 본문 300~2,000자 · 개체 2~15개 · 시험 기사 제외</td><td data-l="p2">같음 + <b>앞뒤 72시간 안 기사 제외</b></td><td data-l="이유">같은 사건 기사가 예시로 들어와 답이 새는 것 막기. 실제로 빠지는 후보는 거의 없다</td></tr>
+<tr><td>같은 카테고리 후보가 모자라면</td><td data-l="p1">전체 후보에서 2개</td><td data-l="p2">같은 카테고리를 다 쓰고, 모자란 만큼 다른 카테고리에서</td><td data-l="이유">300개 중 9개가 해당 <span class="real">AWS 실제 값</span></td></tr>
+<tr class="grp"><td colspan="4">비용 · 저장</td></tr>
+<tr><td>캐시</td><td data-l="p1">지시문 + 예시까지 (카테고리 안에서 같음)</td><td data-l="p2">지시문만 (예시가 기사마다 다름)</td><td data-l="이유">Haiku에서는 300개 기준 몇 센트 차이</td></tr>
+<tr><td>요청 하나 길이</td><td data-l="p1">평균 약 4,000토큰 <span class="real">AWS 실제 값</span></td><td data-l="p2">약 6,000토큰 (어림)</td><td data-l="이유">예시가 3개 늘어난 만큼</td></tr>
+<tr><td>300개 비용</td><td data-l="p1">약 $0.06~0.1</td><td data-l="p2">약 $0.1 (어림)</td><td data-l="이유">–</td></tr>
+<tr><td>결과 폴더</td><td data-l="p1"><code>quality_claude-haiku-5-5</code></td><td data-l="p2"><code>quality_claude-haiku-5-5_p2_ex5</code></td><td data-l="이유">따로 저장해서 덮어쓰지 않는다</td></tr>
+</table></div>
+<p>정리하면 p2는 p1에 <b>틀린 개체를 줄이는 장치</b>를 더한 것이다. 우리에게 가장 위험한 "잘못 묶음"을 줄이는 방향이라 p2가 나을 것으로 본다 (가정). 대신 애매한 개체를 빼므로 재현율은 조금 내려갈 수 있다. 최종 판단은 두 보고서의 숫자로 한다. 지시문과 예시를 함께 바꿨으므로 차이가 둘 중 무엇 때문인지는 나누지 않는다. 목적은 원인 분석이 아니라 전체를 채울 설정을 고르는 것이다.</p>
+
+<h3>④ 채점은 두 가지로 한다</h3>
+<p><b>(가) 개체 맞추기.</b> LLM 답과 원래 NER 개체를 같은 방식으로 정리한다. 기본 정리 → 소유격 → 하이픈 변환표를 거치고, 흔한 개체 48개는 사건 비교에 안 쓰니 채점에서도 뺀다. 그다음 둘을 비교한다. 채점에는 <b>지금 표</b>를 쓴다. 실제 실험은 다시 만든 표를 쓰므로, 채점 숫자는 어림값이다.</p>
+<div class="tw"><table>
+<tr><th>개체 <span class="ex">설명용 예시</span></th><th>원래 NER</th><th>LLM</th><th>채점</th></tr>
+<tr><td><code>PER::mette frederiksen</code></td><td>있음</td><td>있음</td><td>맞힘</td></tr>
+<tr><td><code>ORG::folketinget</code></td><td>있음</td><td>있음</td><td>맞힘</td></tr>
+<tr><td><code>LOC::danmark</code></td><td>있음</td><td>있음</td><td>흔한 개체라서 채점에서 뺌 (가정)</td></tr>
+<tr><td><code>LOC::københavn</code></td><td>없음</td><td>있음</td><td>원래에 없는 개체</td></tr>
+<tr><td colspan="4">정밀도 = 맞힘 2 ÷ LLM이 낸 것 3 = 67% · 재현율 = 맞힘 2 ÷ 원래 2 = 100%</td></tr>
+</table></div>
+<p class="note">정답이 원래 NER이라서, NER이 놓친 진짜 개체를 LLM이 맞게 찾아도 "원래에 없는 개체"로 센다. 그래서 정밀도는 실제보다 낮게 나올 수 있다. 숫자가 낮으면 그런 개체를 몇 개 직접 열어 본다.</p>
+<p><b>(나) 사건 묶음 맞추기.</b> 시험 기사마다 같은 카테고리 · 72시간 안의 Train 기사와 하나씩 짝을 짓는다. 상대 기사는 원래 개체를 그대로 쓰고, 시험 기사만 ⓐ 원래 개체와 ⓑ LLM 개체로 각각 유사도를 계산한다. 0.3 이상이면 묶인다.</p>
+<div class="tw"><table>
+<tr><th>ⓐ 원래 개체로</th><th>ⓑ LLM 개체로</th><th>뜻</th></tr>
+<tr><td>묶임</td><td>묶임</td><td>맞음</td></tr>
+<tr><td>안 묶임</td><td>묶임</td><td><b style="color:var(--neg)">잘못 묶음.</b> 가장 중요하다. 엉뚱한 기사가 같은 사건이 된다.</td></tr>
+<tr><td>묶임</td><td>안 묶임</td><td>놓침. 채우기 전과 같은 상태라 손해는 작다.</td></tr>
+</table></div>
+
+<h3>정한 것과 이유</h3>
+<div class="plan qa">
+<div class="pl"><span class="no">예시 수</span><h3>5개</h3>
+<ul><li>2개면 개체가 4~30개라 제품 · 행사 · 기타 같은 드문 종류가 한 번도 안 나올 수 있다. 5개면 10~75개라 6종류가 대부분 나온다.</li>
+<li>8~10개로 늘리면 프롬프트가 두 배 가까이 길어지고, 예시 속 이름을 베낄 위험도 커진다.</li>
+<li>정답이 있는 값은 아니다. 5개로 재현율이 낮으면 8개를 같은 300개로 한 번 더 본다.</li></ul></div>
+<div class="pl"><span class="no">비용</span><h3>Haiku · 300개 약 $0.1</h3>
+<ul><li>요청 하나가 약 6,000토큰 (지시문 약 500 + 예시 5개 약 3,300 + 시험 기사 약 2,200, 어림).</li>
+<li>300개 약 $0.1, 전체 3,050개 약 $1~1.5 (Batch 가격 어림).</li>
+<li>p1 결과는 이미 냈으니 받기만 하면 된다. 추가 비용이 없다.</li></ul></div>
+<div class="pl"><span class="no">순서</span><h3>p1 받기 → p2 · 예시 5개 → 비교</h3>
+<ul><li>p1 결과를 먼저 받는다.</li>
+<li>p2 · 기사마다 예시 5개로 같은 300개를 보낸다.</li>
+<li>"잘못 묶음"이 적고 정밀도가 높은 쪽으로 전체를 채운다. 둘 다 나쁘면 같은 300개로 Opus를 시험한다.</li></ul></div>
+</div>
+</section>
+
+<section>
+<p class="sec-no">9 · 정할 것</p>
+<h2>여섯 가지. 정했거나 추천하는 것을 첫째로 적었다</h2>
 <div class="tw"><table>
 <tr><th>항목</th><th>추천</th><th>다른 선택</th></tr>
-<tr><td>변환표 · IDF · 흔한 개체</td><td class="rec">지금 것 고정 (방법 ②)</td><td>다시 만들기 (방법 ①, 추가 실험으로)</td></tr>
-<tr><td>목록에 없는 개체</td><td class="rec">버리고 개수만 기록</td><td>그대로 사용 (IDF는 처음 보는 개체 값)</td></tr>
-<tr><td>모델</td><td class="rec">Opus 5.5 · Batch 기준 대략 $25 (어림값)</td><td>Haiku 5.5 · 약 $1</td></tr>
+<tr><td>변환표 · IDF · 흔한 개체</td><td class="rec">다시 만들기 (방법 ①, 결정됨)</td><td>지금 것 고정 (방법 ②, 참고 실험)</td></tr>
+<tr><td>목록에 없는 LLM 개체</td><td class="rec">그대로 사용 (다시 세면 정식 개체)</td><td>버리고 개수만 기록 (방법 ②에서만)</td></tr>
+<tr><td>예시 기사</td><td class="rec">같은 카테고리에서 기사마다 새로 5개 · 72시간 안 기사 제외</td><td>카테고리마다 같은 2개 (p1 방식)</td></tr>
+<tr><td>프롬프트</td><td class="rec">p2 (틀린 개체를 줄이는 규칙 추가)</td><td>p1</td></tr>
+<tr><td>모델</td><td class="rec">Haiku 5.5 먼저 · 300개 약 $0.1, 전체 약 $1~1.5 (어림값)</td><td>품질이 부족하면 Opus 5.5 · 300개 약 $3, 전체 $25~40</td></tr>
 <tr><td>실행 위치</td><td class="rec">AWS · API 키는 <code>export</code>로만 넣음</td><td>–</td></tr>
 </table></div>
 <p class="meta">비용은 어림값이고, 1단계 테스트의 실제 토큰 사용량으로 다시 계산한다.</p>

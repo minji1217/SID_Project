@@ -182,23 +182,30 @@ OUTPUT_SCHEMA = {
     "additionalProperties": False,
 }
 
-INSTRUCTIONS = """You extract named entities from Danish news articles (Ekstra Bladet). The output is used to decide which articles report on the same story, so precision matters more than recall: a wrong entity can join unrelated stories.
+# p1: 첫 버전. p2: 원문에 없는 개체 · 외부 지식 · 애매한 개체 · 예시 개체 베끼기를 막는 규칙 추가.
+PROMPT_VERSION = "p2"
 
-Return every distinct named entity mentioned in the title, subtitle or body, each once, with one type:
+INSTRUCTIONS = """You extract named entities from Danish news articles (Ekstra Bladet). The output is used to decide which articles report on the same story, so a wrong entity is worse than a missed one: a wrong entity can join unrelated stories.
+
+Extract each distinct named entity that appears in the title, subtitle or body, once, with one type:
 - PER: a named person
 - ORG: a named organisation (company, club, party, authority, media outlet, band)
 - LOC: a named place (country, city, region, street, venue, building)
 - PROD: a named product, brand, title of a work, app, vehicle or model
 - EVENT: a named event (tournament, festival, war, election, named storm)
-- MISC: any other named entity (nationality or group adjective, language, award, other proper names)
+- MISC: any other proper name or proper-name expression (nationality or group adjective, language, award, other names)
 
 Rules:
-- Write each name exactly as it appears in the text: same spelling, same Danish form. Do not translate, expand, shorten or correct it.
-- Only proper names. No common nouns, pronouns, job titles on their own, dates, numbers or amounts.
-- If the same entity appears in several forms, give the fullest form that appears in the text.
-- If the article has no named entities, return an empty list.
+1. Only entities that actually appear in the title, subtitle or body of the target article.
+2. Copy each name exactly as it is written in the text: same spelling, capitalisation, Danish form, possessive -s and hyphens.
+3. Do not translate, expand, shorten, correct or normalise names.
+4. Do not use outside knowledge to infer or add entities that are not written in the text.
+5. Only proper names. No common nouns, pronouns, job titles without a name, dates, numbers or amounts.
+6. If the same entity appears in several forms and the context makes clear they are the same entity, give the fullest form that appears in the text, once.
+7. If you are not sure whether something is a named entity, or which type it has, leave it out.
+8. If the article has no named entities, return an empty list.
 
-Follow the conventions shown in the examples below, which come from the same newspaper and section."""
+The examples below are other articles from the same newspaper, mostly from the same section, with the entities found by the existing NER system. Follow their choice of entities, types and spelling. Do not copy entities from the examples into your answer unless they also appear in the target article."""
 
 
 def article_text(row: dict, max_body_chars: int) -> tuple[str, bool]:
@@ -235,15 +242,16 @@ def examples_block(example_rows: list[dict], max_body_chars: int) -> str:
 
 
 def build_request(custom_id: str, row: dict, examples: str, model: str, effort: str,
-                  max_tokens: int, max_body_chars: int) -> tuple[dict, bool]:
+                  max_tokens: int, max_body_chars: int, cache_examples: bool = False) -> tuple[dict, bool]:
+    """cache_examples: 예시가 여러 요청에서 같을 때(카테고리 고정)만 예시까지 캐시. 기사마다 다르면 지시문만 캐시."""
     text, cut = article_text(row, max_body_chars)
+    cache = {"cache_control": {"type": "ephemeral"}}
     params = {
         "model": model,
         "max_tokens": max_tokens,
         "system": [
-            {"type": "text", "text": INSTRUCTIONS},
-            # 카테고리마다 같은 예시 → 같은 카테고리 요청끼리 캐시를 나눠 쓸 수 있음
-            {"type": "text", "text": examples, "cache_control": {"type": "ephemeral"}},
+            {"type": "text", "text": INSTRUCTIONS, **({} if cache_examples else cache)},
+            {"type": "text", "text": examples, **(cache if cache_examples else {})},
         ],
         "messages": [{"role": "user", "content": f"Extract the named entities from this article.\n\n{text}"}],
         "output_config": {"effort": effort, "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA}},

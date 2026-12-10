@@ -121,17 +121,35 @@ def main() -> int:
         common = ["--input-dir", str(d["input"]), "--map", str(d["map"]), "--raw-dir", str(d["raw"])]
         q = root / "quality"
         log = run("make_requests.py", "--stage", "quality", "--n", "6", "--out-dir", str(q), "--example-body-min", "50",
-                  "--example-body-max", "5000", *common)
+                  "--example-body-max", "5000", "--n-examples", "3", "--example-exclude-hours", "12", *common)
         print(log)
         reqs = [json.loads(l) for l in (q / "requests.jsonl").read_text(encoding="utf-8").splitlines()]
         assert len(reqs) == 6
         p = reqs[0]["params"]
         assert p["model"] == "claude-haiku-5-5" and p["output_config"]["format"]["type"] == "json_schema"
-        assert p["system"][1]["cache_control"] == {"type": "ephemeral"} and "Answer:" in p["system"][1]["text"]
+        # 기사마다 예시가 다르므로 지시문만 캐시
+        assert p["system"][0]["cache_control"] == {"type": "ephemeral"} and "cache_control" not in p["system"][1]
+        assert p["system"][1]["text"].count("Answer:") == 3
         tg = pl.read_parquet(q / "targets.parquet")
         assert (tg["n_clu"] > 0).all() and (tg["split"] == "train").all()
         ex = pl.read_parquet(q / "examples.parquet")
         assert not set(ex["article_id"].to_list()) & set(tg["article_id"].to_list()), "예시와 대상이 겹침"
+        assert ex.height == 6 * 3 and set(ex.group_by("target_article_id").len()["len"].to_list()) == {3}
+        assert (ex["hours_from_target"] > 12).all(), "시간 창 안의 기사가 예시로 들어감"
+        assert ex.group_by("target_article_id").agg(pl.col("article_id").n_unique())["article_id"].min() == 3
+        assert len({tuple(g["article_id"].to_list()) for _, g in ex.group_by("target_article_id")}) > 1, "기사마다 예시가 같음"
+        # 같은 설정으로 다시 만들면 같은 예시 (seed · article_id 로 고정)
+        q2 = root / "quality_again"
+        run("make_requests.py", "--stage", "quality", "--n", "6", "--out-dir", str(q2), "--example-body-min", "50",
+            "--example-body-max", "5000", "--n-examples", "3", "--example-exclude-hours", "12", *common)
+        assert pl.read_parquet(q2 / "examples.parquet").equals(ex), "다시 만들었는데 예시가 다름"
+        # p1 방식 (카테고리마다 같은 예시): 예시까지 캐시
+        q3 = root / "quality_cat"
+        run("make_requests.py", "--stage", "quality", "--n", "6", "--out-dir", str(q3), "--example-body-min", "50",
+            "--example-body-max", "5000", "--n-examples", "2", "--example-mode", "per_category", *common)
+        p3 = json.loads((q3 / "requests.jsonl").read_text(encoding="utf-8").splitlines()[0])["params"]
+        assert p3["system"][1]["cache_control"] == {"type": "ephemeral"} and "cache_control" not in p3["system"][0]
+        assert pl.read_parquet(q3 / "examples.parquet").height == 3 * 2
 
         fake_results(q, d["articles"])
         print(run("run_batch.py", "parse", "--out-dir", str(q)))
@@ -158,7 +176,7 @@ def main() -> int:
 
         f = root / "fill"
         log = run("make_requests.py", "--stage", "fill", "--out-dir", str(f), "--example-body-min", "50",
-                  "--example-body-max", "5000", *common)
+                  "--example-body-max", "5000", "--n-examples", "3", "--example-exclude-hours", "12", *common)
         print(log)
         tf = pl.read_parquet(f / "targets.parquet")
         assert (tf["n_clu"] == 0).all()
