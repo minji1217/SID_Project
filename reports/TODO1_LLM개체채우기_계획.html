@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TODO1 개체 채우기 계획</title>
+<meta name="claude:search" content="개체가 없는 뉴스 기사에 LLM으로 개체를 채우는 실험 계획서. 개체 표기 통일(v2 정규화)의 변환표가 무엇이고 Train 개체 수를 세어 어떻게 만들었는지, 실험에서 다시 만들지 그대로 쓸지를 예시와 표로 비교한다. 품질 테스트, 전체 실행, 재학습 순서와 판단 지표를 정리한 연구 계획 문서.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE work: 연구 계획서, TODO2 결과 페이지와 같은 시각 언어
+   IDEA 실험 설계 노트: 결론 → 왜 → 개념을 한 단계씩 → 두 방법 비교 → 순서 → 정할 것
+   PICTURE 표기 세 개가 키 하나로 모이는 흐름, 그리고 변환표가 바뀌는 과정 네 칸
+   COLOUR 흰 바탕, 남색 #2a4d7a가 추천 · 이번 실험, 주황 #c4581f는 문제가 생기는 곳
+   TYPE IBM Plex Sans KR + IBM Plex Mono(키 · 숫자)
+   LAYOUT 노트북: 제목 + 핵심 숫자, 아래 전폭 단계 그림. 폰: 한 줄씩 쌓기 */
+:root{color-scheme:light;--bg:#fff;--fg:#1d2430;--muted:#5b6577;--line:#e3e6ec;--soft:#f5f6f9;--accent:#2a4d7a;--accsoft:#eaf0f7;--neg:#c4581f;--negsoft:#fbeee6;--good:#2f7a4c;
+  --sans:'IBM Plex Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:16px;line-height:1.7;overflow-x:clip;word-break:keep-all;
+  padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));padding-block:40px 80px}
+main{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:48px}
+h1{font-size:clamp(30px,4.4vw,42px);line-height:1.18;letter-spacing:-.02em;margin:0}
+h2{font-size:23px;line-height:1.4;margin:0}
+h3{font-size:16px;margin:0}
+p{margin:0}ul,ol{margin:0;padding-left:1.3em}li+li{margin-top:4px}
+.meta{color:var(--muted);font-size:14px}
+.lead{font-size:18px;line-height:1.65;max-width:58em}
+section{display:flex;flex-direction:column;gap:16px}
+.sec-no{font-family:var(--mono);color:var(--accent);font-size:14px;font-weight:500}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:14px}
+.kpi{border-top:3px solid var(--line);padding-top:10px}
+.kpi.us{border-color:var(--accent)}
+.kpi b{display:block;font-size:clamp(26px,3.4vw,34px);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi.us b{color:var(--accent)}
+.kpi span{font-size:14px;color:var(--muted)}
+.ex{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:9px;background:#fff1d6;color:#7a5000;vertical-align:2px;white-space:nowrap}
+.real{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:9px;background:#dff3ec;color:#0b6b52;vertical-align:2px;white-space:nowrap}
+code,.key{font-family:var(--mono);font-size:.88em;background:var(--soft);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.key{background:var(--accsoft);color:var(--accent)}
+/* 표기 → 키 흐름 */
+.merge{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:20px}
+.col{display:flex;flex-direction:column;gap:8px}
+.col h3{font-size:13px;color:var(--muted);font-weight:500}
+.chip{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;font-size:15px}
+.chip small{display:block;color:var(--muted);font-size:12.5px}
+.steps{display:flex;flex-direction:column;gap:8px}
+.step{display:grid;grid-template-columns:1.8em minmax(0,1fr);gap:8px;align-items:start;font-size:14.5px;background:var(--soft);border-radius:8px;padding:8px 10px}
+.step i{font-style:normal;font-family:var(--mono);color:var(--accent);font-weight:500}
+.target{border:2px solid var(--accent);border-radius:10px;padding:14px;text-align:center;background:var(--accsoft)}
+.target b{font-family:var(--mono);font-size:18px;color:var(--accent);display:block}
+.target span{font-size:13px;color:var(--muted)}
+/* 시나리오 4칸 */
+.scen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.sc{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px;position:relative;background:#fff}
+.sc+.sc{margin-left:24px}
+.sc+.sc::before{content:"";position:absolute;left:-24px;top:50%;width:24px;height:2px;background:var(--muted);opacity:.4}
+.sc .no{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.sc b{font-size:15px;line-height:1.4}
+.sc small{font-size:13.5px;color:var(--muted);line-height:1.5}
+.sc.bad{border-color:var(--neg);background:var(--negsoft)}
+.sc.bad .no{color:var(--neg)}
+.cnt{display:flex;gap:6px;align-items:center;font-size:13px;font-family:var(--mono)}
+.cnt i{width:12px;height:12px;border-radius:3px;background:var(--accent);display:inline-block}
+.cnt i.llm{background:var(--good)}
+.cnt i.off{background:var(--line)}
+/* 비교 카드 */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.opt{border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.opt.rec{border:2px solid var(--accent)}
+.opt .tag{font-size:12.5px;font-weight:700;padding:2px 10px;border-radius:99px;align-self:flex-start}
+.opt .tag.r{background:var(--accent);color:#fff}
+.opt .tag.n{background:var(--soft);color:var(--muted)}
+.opt h3{font-size:18px}
+.opt ul{font-size:15px}
+.opt .out{font-size:15px;border-top:1px dashed var(--line);padding-top:10px}
+.opt .out b.neg{color:var(--neg)}.opt .out b.pos{color:var(--accent)}
+/* 표 */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-weight:500;color:var(--muted);font-size:14px;background:var(--soft)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.rec{color:var(--accent);font-weight:700}
+.note{background:var(--soft);border-radius:10px;padding:14px 18px;font-size:15px}
+.callout{border-left:4px solid var(--accent);background:var(--accsoft);border-radius:0 10px 10px 0;padding:14px 18px;font-size:16px}
+/* 계획 단계 */
+.plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.pl{border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.pl .no{font-family:var(--mono);color:var(--accent);font-weight:500;font-size:14px}
+.pl h3{font-size:17px}
+.pl ul{font-size:14.5px}
+.pl .stop{font-size:13.5px;color:var(--neg)}
+/* 4 · 변환표 만드는 과정 */
+@media(max-width:560px){.tw th.n{white-space:normal}.tw code{white-space:normal;overflow-wrap:break-word}}
+.pl ol{font-size:14.5px;padding-left:1.3em}
+.pl code,.fs code,.note code{white-space:normal;overflow-wrap:anywhere}
+.pl .ok{font-size:13.5px;color:var(--good);border-top:1px dashed var(--line);padding-top:8px}
+.final{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;counter-reset:f}
+.fs{border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14.5px;position:relative;background:#fff}
+.fs+.fs{margin-left:22px}
+.fs+.fs::before{content:"→";position:absolute;left:-18px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.fs b{display:block;font-size:15px;margin-bottom:4px}
+@media(max-width:860px){.final{grid-template-columns:1fr;row-gap:10px}.fs+.fs{margin-left:0}.fs+.fs::before{content:"↓";left:50%;top:-14px;transform:translateX(-50%)}}
+@media(max-width:900px){.scen{grid-template-columns:1fr 1fr;row-gap:20px}.sc+.sc{margin-left:0}.sc+.sc::before{display:none}.sc:nth-child(even){margin-left:16px}}
+@media(max-width:860px){.merge{grid-template-columns:1fr}.plan{grid-template-columns:1fr}}
+@media(max-width:720px){.two{grid-template-columns:1fr}}
+@media(max-width:560px){.scen{grid-template-columns:1fr}.sc:nth-child(even){margin-left:0}table{font-size:13.5px}th,td{padding:7px 8px}}
+</style></head>
+<body><main>
+
+<header style="display:flex;flex-direction:column;gap:16px">
+<p class="meta">12/10 랩미팅 TODO1 · 계획서 · 아직 실행 전</p>
+<h1>개체가 빈 기사 약 3,050개를 LLM으로 채우고, 나머지는 모두 고정해서 비교한다</h1>
+<p class="lead">사건 묶기는 기사 속 개체(사람 · 조직 · 장소 이름)가 겹치는지로만 판단한다. 개체가 없는 기사는 늘 혼자 사건이 된다. 이 기사들에만 LLM으로 개체를 채우고, 표기 통일 변환표 · IDF · 흔한 개체 목록은 지금 것을 그대로 써서, 바뀌는 것을 <b>"빈 기사 채우기" 하나</b>로 만든다.</p>
+<div class="kpis">
+<div class="kpi"><b>2,266</b><span>Train에서 개체가 없거나 흔한 개체만 있는 기사 (21.7%)</span></div>
+<div class="kpi"><b>784</b><span>새 기사 중 개체가 없는 기사 (28.6%)</span></div>
+<div class="kpi"><b>96.1%</b><span>지금 새 기사가 새 사건이 되는 비율</span></div>
+<div class="kpi us"><b>28.87%</b><span>비교 기준: C2 고정 test Top-1 (seed 3개)</span></div>
+</div>
+</header>
+
+<section>
+<p class="sec-no">1 · 왜 하나</p>
+<h2>개체가 없으면 같은 이야기여도 사건으로 묶일 수 없다</h2>
+<ul>
+<li>두 기사의 유사도 = 겹친 개체의 IDF 합 ÷ 두 기사 개체를 합친 것의 IDF 합. 0.3 이상이고 72시간 안이면 같은 사건이다.</li>
+<li>개체가 하나도 없으면 유사도가 0이다. 그래서 Train 2,266개는 모두 혼자 사건이고, 새 기사 784개는 모두 새 사건이 됐다.</li>
+<li>새 기사가 새 사건이 된 이유는 유사도 0.3 미만 1,720 · 개체 없음 784 · 72시간 안 같은 카테고리 사건 없음 131이다. 개체 없음이 두 번째로 크다.</li>
+<li>원래 개체의 82%는 본문에만 나온다. LLM에게 본문까지 주면 개체를 찾을 수 있다.</li>
+</ul>
+</section>
+
+<section>
+<p class="sec-no">2 · 개념 ①</p>
+<h2>같은 개체도 표기가 다르면 다른 개체로 센다. 그래서 v2 정규화로 표기를 맞춘다</h2>
+<p>아래 이름은 설명용 예시다 <span class="ex">설명용 예시</span>. 세 기사가 같은 회사를 다르게 적었다.</p>
+<div class="merge" role="img" aria-label="표기 세 개가 v2 정규화 세 단계를 거쳐 키 하나로 모이는 그림">
+<div class="col"><h3>기사에 적힌 표기</h3>
+<div class="chip">Novo Nordisk<small>기사 A</small></div>
+<div class="chip">Novo Nordisks<small>기사 B · 덴마크어 소유격 "~의"</small></div>
+<div class="chip">Novo-Nordisk<small>기사 C · 하이픈</small></div>
+</div>
+<div class="steps">
+<div class="step"><i>1</i><span><b>기본</b>: 유니코드 정리 · 공백 정리 · 소문자 · 타입 붙이기. 세 표기가 아직 다르다.</span></div>
+<div class="step"><i>2</i><span><b>소유격</b>: 끝의 -s를 떼서 원형으로. <code>novo nordisks</code> → <code>novo nordisk</code></span></div>
+<div class="step"><i>3</i><span><b>하이픈</b>: 하이픈과 공백만 다른 표기를 합침. <code>novo-nordisk</code> → <code>novo nordisk</code></span></div>
+</div>
+<div class="target"><span>세 기사 모두 같은 키</span><b>ORG::novo nordisk</b><span>→ 개체가 겹쳐서 사건으로 묶일 수 있다</span></div>
+</div>
+<p class="note">지금 C2 입력이 이 v2로 만들어졌다. 전처리 설정이 <code>normalize_only</code> · <code>v2</code>이고, 실제 변환표 파일에 하이픈 규칙(<code>safe_hyphen_v2</code>)이 들어 있는 것을 AWS에서 확인했다 <span class="real">AWS 확인</span>.</p>
+</section>
+
+<section>
+<p class="sec-no">3 · 개념 ②</p>
+<h2>2번 · 3번은 아무 때나 하면 틀린다. 그래서 Train 기사 개수를 세어 안전할 때만 합친다</h2>
+<div class="two">
+<div><h3 style="margin-bottom:6px">-s를 무조건 떼면 틀리는 예</h3>
+<ul><li><code>Andreas</code>(사람) → <code>Andrea</code>: 다른 사람</li><li><code>Sky Sports</code> → <code>Sky Sport</code>: 다른 회사</li></ul></div>
+<div><h3 style="margin-bottom:6px">그래서 합치는 조건 (소유격)</h3>
+<ul><li>PER · ORG · LOC만, PER은 두 단어 이상</li><li>원형이 3글자 이상이고 Train 기사 <b>2개 이상</b>에 나옴</li><li>원형이 -s 형태보다 <b>같거나 더 자주</b> 나옴</li></ul></div>
+</div>
+<p>하이픈 규칙도 비슷하다. 합친 결과가 Train에 실제로 있어야 하고, 끝이 잘린 하이픈 같은 조각은 빼는 조건이 있다. 이 조건을 통과한 쌍만 적어 둔 것이 <b>변환표</b>다. 만드는 과정은 4번에 단계별로 적었다.</p>
+<div class="tw"><table>
+<tr><th>바꿀 표기</th><th>바꾼 뒤</th><th class="n">기사 수 (바꿀 쪽 · 바꾼 뒤)</th><th>규칙</th></tr>
+<tr><td><code>EVENT::monte - carlo masters</code></td><td><code>EVENT::monte carlo masters</code></td><td class="n">1 · 4</td><td>하이픈</td></tr>
+<tr><td><code>EVENT::roland - garros</code></td><td><code>EVENT::roland garros</code></td><td class="n">1 · 3</td><td>하이픈</td></tr>
+<tr><td><code>LOC::emilia - romagna</code></td><td><code>LOC::emilia romagna</code></td><td class="n">1 · 1</td><td>하이픈</td></tr>
+<tr><td><code>LOC::aalborgs</code></td><td><code>LOC::aalborg</code></td><td class="n">2 · 128</td><td>소유격</td></tr>
+<tr><td><code>LOC::afghanistans</code></td><td><code>LOC::afghanistan</code></td><td class="n">1 · 40</td><td>소유격</td></tr>
+<tr><td colspan="4" style="color:var(--muted)">… 전체 697줄 = 소유격 669줄 + 하이픈 28줄 <span class="real">AWS 실제 파일</span></td></tr>
+</table></div>
+<p class="callout">핵심: 변환표는 고정된 사전이 아니라 <b>Train 기사에 개체가 몇 번 나오는지를 세어서 만든 결과</b>다. 기사 속 개체가 바뀐 뒤 다시 세면 표도 바뀔 수 있다.</p>
+</section>
+
+<section>
+<p class="sec-no">4 · 변환표 만드는 과정</p>
+<h2>Train 개체를 한 번 세고, 그 장부를 두 번 훑어서 한 표(697줄)를 채웠다</h2>
+<p>표는 하나다. 1차로 소유격 규칙, 2차로 하이픈 규칙을 돌리고 두 결과를 한 파일에 쌓았다. 줄마다 <code>rule</code> 칸이 있어 어느 규칙으로 들어간 줄인지 구분된다. 아래 숫자 중 <span class="real">AWS 실제 파일</span> 표시는 실제 값이고, <span class="ex">설명용 예시</span> 표시는 이해를 돕기 위한 가짜 값이다.</p>
+
+<div class="plan">
+<div class="pl"><span class="no">0단계</span><h3>Train 개체 장부 만들기</h3>
+<ol><li>Train 기사 10,419개에서 개체를 하나씩 꺼내 기본 정리(유니코드 · 공백 · 소문자)를 하고 <b>(종류, 이름)</b> 쌍으로 만든다.</li>
+<li>기사마다 집합으로 묶는다. 한 기사에 같은 이름이 두 번 나와도 1번으로 센다.</li>
+<li>전부 모아 <b>(종류, 이름) → 그 이름이 나온 기사 수</b> 장부를 만든다.</li></ol>
+<p class="ok">이후 "Train에 실제로 있다"는 이 장부에 그 (종류, 이름) 쌍이 있다는 뜻이다. Validation · Test 기사는 세지 않는다.</p></div>
+
+<div class="pl"><span class="no">1차 · 소유격</span><h3>끝 -s를 떼도 되는지 검사</h3>
+<ol><li>이름이 s로 끝나나? <code>aalborgs</code> → 예</li>
+<li>s를 뗀다 → <code>aalborg</code></li>
+<li><b>같은 종류로</b> 장부에 있나? <code>(LOC, aalborg)</code> → 있음. 종류가 다르면 탈락.</li>
+<li>안전 조건: PER · ORG · LOC만 · 뗀 이름 3글자 이상 · 뗀 이름 기사 2개 이상 · 뗀 이름 기사 수 ≥ 원래 이름 기사 수 (128 ≥ 2) · PER은 두 단어 이상</li>
+<li>모두 통과 → 표에 <code>LOC::aalborgs → LOC::aalborg</code> 추가</li></ol>
+<p class="ok">이렇게 들어간 줄 669개 <span class="real">AWS 실제 파일</span></p></div>
+
+<div class="pl"><span class="no">2차 · 하이픈</span><h3>하이픈과 공백만 다른 표기 묶기</h3>
+<ol><li><b>1차 표를 먼저 적용한</b> 이름으로 장부를 다시 만든다.</li>
+<li>모든 이름을 변환: 여러 대시를 "-"로 통일 → "-"를 공백으로 → 공백 정리. <code>roland - garros</code> → <code>roland garros</code></li>
+<li>변환 결과가 같은 이름끼리 한 묶음으로 모은다.</li>
+<li>묶음 검사: 서로 다른 표기 2개 이상 · 실제로 바뀐 표기가 있음 · 변환 결과가 <b>같은 종류로 장부에 있음</b> · 하이픈으로 시작하거나 끝나는 조각("midt -" 같은 것)은 제외</li>
+<li>통과 → 표에 <code>EVENT::roland - garros → EVENT::roland garros</code> 추가</li></ol>
+<p class="ok">이렇게 들어간 줄 28개 <span class="real">AWS 실제 파일</span></p></div>
+</div>
+
+<h3>0단계 장부는 이런 모양이다</h3>
+<div class="tw"><table class="ledger">
+<tr><th>(종류, 이름)</th><th class="n">나온 Train 기사 수</th><th>어떤 규칙에 쓰였나</th></tr>
+<tr><td><code>(LOC, aalborg)</code></td><td class="n">128</td><td>소유격 규칙의 "뗀 이름"</td></tr>
+<tr><td><code>(LOC, aalborgs)</code></td><td class="n">2</td><td>소유격 규칙의 "원래 이름"</td></tr>
+<tr><td><code>(EVENT, roland garros)</code></td><td class="n">3</td><td>하이픈 규칙의 "변환 결과"</td></tr>
+<tr><td><code>(EVENT, roland - garros)</code></td><td class="n">1</td><td>하이픈 규칙의 "바꿀 표기"</td></tr>
+<tr><td colspan="3" style="color:var(--muted)">위 네 줄 모두 실제 값 <span class="real">AWS 실제 파일</span></td></tr>
+</table></div>
+
+<h3>실제 소유격 줄 (알파벳 순 처음 10줄)</h3>
+<div class="tw"><table>
+<tr><th>원래 표기</th><th>합친 이름</th><th class="n">원래 표기 기사 수</th><th class="n">합친 이름 기사 수</th></tr>
+<tr><td><code>aalborg kommunes</code></td><td><code>aalborg kommune</code></td><td class="n">1</td><td class="n">13</td></tr>
+<tr><td><code>aalborgs</code></td><td><code>aalborg</code></td><td class="n">2</td><td class="n">128</td></tr>
+<tr><td><code>aarhus lufthavns</code></td><td><code>aarhus lufthavn</code></td><td class="n">1</td><td class="n">2</td></tr>
+<tr><td><code>afghanistans</code></td><td><code>afghanistan</code></td><td class="n">1</td><td class="n">40</td></tr>
+<tr><td><code>arabiens</code></td><td><code>arabien</code></td><td class="n">2</td><td class="n">35</td></tr>
+<tr><td><code>asiens</code></td><td><code>asien</code></td><td class="n">1</td><td class="n">28</td></tr>
+<tr><td><code>australiens</code></td><td><code>australien</code></td><td class="n">1</td><td class="n">69</td></tr>
+<tr><td><code>bakhmuts</code></td><td><code>bakhmut</code></td><td class="n">1</td><td class="n">58</td></tr>
+<tr><td><code>bakus</code></td><td><code>baku</code></td><td class="n">1</td><td class="n">22</td></tr>
+<tr><td><code>barcelonas</code></td><td><code>barcelona</code></td><td class="n">3</td><td class="n">75</td></tr>
+<tr><td colspan="4" style="color:var(--muted)">모두 종류는 LOC <span class="real">AWS 실제 파일</span></td></tr>
+</table></div>
+<p>원래 표기 쪽은 대부분 기사 1~3개에만 나온다. 이 표가 하는 일은 <b>드문 표기를 흔한 이름 쪽으로 붙이는 것</b>이고, 전체 개체 구성을 크게 바꾸지는 않는다.</p>
+
+<h3>왜 소유격은 사람 · 조직 · 장소만 합치나</h3>
+<p>덴마크어 소유격 -s가 확실하게 붙는 대상이 사람 · 조직 · 장소 이름이기 때문이다. 다른 종류는 끝의 s가 원래 이름의 일부인 경우가 많아서, 떼면 다른 이름이 된다. 구현 주석에는 "보수적으로 세 종류만"이라고 되어 있고, 아래는 그 이유를 풀어 쓴 것이다.</p>
+<div class="two">
+<div><h3 style="margin-bottom:6px">세 종류는 소유격일 가능성이 높다</h3>
+<ul><li>장소: <code>aalborgs</code> → <code>aalborg</code>, <code>afghanistans</code> → <code>afghanistan</code> <span class="real">실제</span></li>
+<li>사람: <code>Mette Frederiksens</code> → Mette Frederiksen의 <span class="ex">설명용 예시</span></li>
+<li>조직: <code>Novo Nordisks</code> → Novo Nordisk의 <span class="ex">설명용 예시</span></li></ul></div>
+<div><h3 style="margin-bottom:6px">다른 종류는 s가 이름의 일부일 때가 많다 <span class="ex">설명용 예시</span></h3>
+<ul><li>제품: <code>Windows</code> → Window, <code>AirPods</code> → AirPod (다른 뜻)</li>
+<li>행사: <code>Olympics</code> → Olympic, <code>Oscars</code> → Oscar (다른 대상)</li>
+<li>기타: 복수형 단어 → 단수형 (다른 개체와 섞임)</li></ul></div>
+</div>
+<ul>
+<li>세 종류 안에서도 반례가 있다. <code>Andreas</code> → <code>Andrea</code>는 다른 사람이라서 PER은 두 단어 이상만 허용한다. <code>Sky Sports</code> → <code>Sky Sport</code>는 원래 s로 끝나는 이름이라서 "뗀 이름이 더 자주 나와야 한다"는 조건을 둔다.</li>
+<li>빼서 생기는 손해는 작다. 제품 · 기타 · 행사는 원본 개체 등장 146,813개 중 18,076개(약 12%)다. 빠져도 개체가 사라지는 게 아니라 합쳐지지 않고 따로 남을 뿐이다.</li>
+<li><b>하이픈 규칙에는 종류 제한이 없다.</b> 그래서 행사(EVENT)인 <code>roland garros</code>는 하이픈 규칙으로 합쳐졌다. 대신 하이픈 규칙에는 기사 수 비교 조건이 없고, "변환 결과가 Train에 실제로 있어야 한다"가 핵심 안전장치다.</li>
+</ul>
+<p class="callout">기준: 잘못 합쳐서 다른 개체를 섞는 것이, 못 합치고 따로 남겨두는 것보다 위험하다. 그래서 확실한 경우만 합친다.</p>
+
+<h3>표를 만든 뒤: 모든 기사의 최종 이름과 무게를 정한다</h3>
+<div class="final">
+<div class="fs"><b>① 쌓기</b>소유격 669줄 + 하이픈 28줄 → 한 파일 697줄</div>
+<div class="fs"><b>② 최종 이름</b>모든 기사 개체를 기본 정리 → 소유격 표 → 하이픈 표 순서로 바꾼다</div>
+<div class="fs"><b>③ IDF</b>최종 이름 기준으로 Train 기사 수를 세어 무게를 계산한다</div>
+<div class="fs"><b>④ 흔한 개체</b>최종 이름 기준 Train 기사 1% 이상(105개 이상)에 나온 개체 48개는 사건 유사도에서 뺀다</div>
+</div>
+<p class="note">예: <code>aalborg</code>는 원래 기사 128개에 나오고 <code>aalborgs</code>가 합쳐지므로, 105개 기준을 넘어 흔한 개체 48개에 들어간다. 변환표가 IDF뿐 아니라 흔한 개체 목록에도 영향을 준다는 뜻이다. 그래서 5번처럼 변환표를 다시 만들면 무게와 흔한 개체 목록도 같이 움직인다.</p>
+</section>
+
+<section>
+<p class="sec-no">5 · 문제</p>
+<h2>LLM 개체를 넣고 변환표를 다시 만들면, LLM이 건드리지 않은 기사도 바뀔 수 있다</h2>
+<p>아래는 설명용 예시다 <span class="ex">설명용 예시</span>. 칸 하나가 그 표기가 나온 Train 기사 하나다.</p>
+<div class="scen">
+<div class="sc"><span class="no">지금</span><b>원형 <code>novo nordisk</code>가 기사 1개</b>
+<div class="cnt"><i></i><i class="off"></i> 원형 1</div>
+<small>조건 "원형이 기사 2개 이상"에 걸려서 <code>novo nordisks → novo nordisk</code> 변환이 표에 <b>없다</b>. 기사 B는 <code>novo nordisks</code> 그대로다.</small></div>
+<div class="sc"><span class="no">LLM 채우기</span><b>빈 기사 하나에 <code>Novo Nordisk</code>가 생김</b>
+<div class="cnt"><i></i><i class="llm"></i> 원형 2</div>
+<small>여기까지는 우리가 의도한 변화다.</small></div>
+<div class="sc bad"><span class="no">변환표 다시 만들기</span><b>원형이 2개라 조건 통과</b>
+<div class="cnt"><i></i><i class="llm"></i> 원형 2 ≥ 2</div>
+<small><code>novo nordisks → novo nordisk</code>가 표에 <b>새로 생긴다</b>.</small></div>
+<div class="sc bad"><span class="no">결과</span><b>기존 기사 B의 키도 바뀜</b>
+<div class="cnt">nordisks → nordisk</div>
+<small>LLM은 기사 B를 건드리지 않았는데 개체 키가 바뀌었다. 반대로 LLM이 -s 형태를 많이 넣으면 지금 있는 변환이 조건에서 떨어져 사라질 수도 있다.</small></div>
+</div>
+<p>그러면 결과가 좋아지거나 나빠져도 "빈 기사를 채워서"인지 "기존 기사의 키가 바뀌어서"인지 나눌 수 없다.</p>
+</section>
+
+<section>
+<p class="sec-no">6 · 두 방법</p>
+<h2>추천: 변환표를 다시 만들지 않고, 지금 표를 LLM 개체에 적용만 한다</h2>
+<div class="two">
+<div class="opt"><span class="tag n">방법 ①</span><h3>변환표를 새로 만들기</h3>
+<ul><li>LLM 개체까지 넣고 Train 개체를 다시 센다.</li><li>표를 처음부터 다시 만든다.</li><li>IDF · 흔한 개체 목록도 다시 계산한다.</li></ul>
+<p class="out"><b class="neg">바뀌는 것 두 가지 이상</b>: 빈 기사 채우기 + 기존 기사의 키 · IDF 무게</p></div>
+<div class="opt rec"><span class="tag r">방법 ② · 추천</span><h3>지금 변환표를 그대로 쓰기</h3>
+<ul><li>LLM이 뽑은 (타입, 이름)에 1단계 기본 정규화를 한다.</li><li>지금 변환표(소유격 → 하이픈 순)를 그대로 적용한다.</li><li>기존 개체 목록에 있는 키만 쓰고, 없으면 버리고 개수만 기록한다.</li></ul>
+<p class="out"><b class="pos">바뀌는 것 하나</b>: 빈 기사 채우기. 기존 기사는 그대로다.</p></div>
+</div>
+<div class="tw"><table>
+<tr><th>항목</th><th>방법 ① 다시 만들기</th><th>방법 ② 그대로 쓰기</th></tr>
+<tr><td>변환표 (697줄)</td><td>LLM 개체 포함해서 다시 셈</td><td class="rec">지금 표를 LLM 개체에 적용만</td></tr>
+<tr><td>IDF (개체 무게)</td><td>다시 계산 → 기존 개체 무게도 바뀜</td><td class="rec">지금 값. 목록에 맞는 개체만 쓰니 모두 값이 있음</td></tr>
+<tr><td>흔한 개체 48개</td><td>다시 정함</td><td class="rec">지금 목록</td></tr>
+<tr><td>기존 기사 개체</td><td>바뀔 수 있음</td><td class="rec">안 바뀜</td></tr>
+<tr><td>Validation 기사와 같은 방식인가</td><td>아님</td><td class="rec">같음 (Train으로 만든 표를 적용만)</td></tr>
+</table></div>
+<p class="note">방법 ①이 의미 있는 경우도 있다. "LLM 개체까지 포함한 전처리 전체를 새 기준으로 쓴다"가 목적이면 ①이 맞다. 그래서 주 실험은 ②로 하고, 필요하면 ①을 추가 실험으로 따로 돌려 차이를 본다.</p>
+</section>
+
+<section>
+<p class="sec-no">7 · 순서</p>
+<h2>작게 시험 → 전체 채우기 → 같은 설정으로 다시 돌려 28.87%와 비교</h2>
+<div class="plan">
+<div class="pl"><span class="no">1단계</span><h3>품질 테스트 300개</h3>
+<ul><li>개체가 원래 있는 Train 기사 300개를 카테고리 비율대로 뽑는다 (seed 42).</li><li>개체를 가리고 LLM에게 뽑게 해서 원래 개체와 비교한다.</li><li>실제 토큰 사용량으로 전체 비용을 다시 계산한다.</li></ul>
+<p class="stop">품질이 낮으면 여기서 멈춘다.</p></div>
+<div class="pl"><span class="no">2단계</span><h3>전체 약 3,050개 채우기</h3>
+<ul><li>Batch API로 한 번에 보낸다.</li><li>응답 원문 전체 · 정리한 개체 · 맞춘 수 · 버린 수를 새 폴더에 저장한다.</li><li>기존 파일은 덮어쓰지 않는다.</li></ul></div>
+<div class="pl"><span class="no">3단계</span><h3>C2 고정 다시 돌리기</h3>
+<ul><li>새 개체로 사건만 다시 묶은 새 입력 폴더를 만든다 (변환표 · IDF · 흔한 개체는 고정).</li><li>C2 (α 0.5 · γ 1 · 128) → 새 기사 배정 → RQ-VAE → SID → 후보 → Transformer (lr 5e-5 · dropout 0 · seed 3개) → test 한 번.</li><li>약 3.5시간.</li></ul></div>
+</div>
+<h3 style="margin-top:6px">LLM에 주는 것과 받는 것</h3>
+<ul>
+<li><b>입력</b>: 제목 + 부제목 + 본문. 클릭 · 노출 같은 사용자 정보는 넣지 않는다.</li>
+<li><b>출력</b>: JSON 목록. 예: <code style="white-space:normal;word-break:break-all">[{"type": "PER", "name": "Mette Frederiksen"}]</code> <span class="ex">설명용 예시</span></li>
+<li><b>타입</b>: 기존 데이터에 있는 6종만. ORG 45,985 · PER 44,188 · LOC 38,564 · PROD 8,699 · MISC 4,909 · EVENT 4,468 (원본 개체 등장 수).</li>
+<li><b>표기</b>: 본문에 나온 덴마크어 표기 그대로. 번역 · 바꿔 쓰기 금지. 같은 카테고리의 개체 있는 기사 2~3개를 예시로 함께 준다.</li>
+</ul>
+<h3 style="margin-top:6px">무엇을 보고 판단하나</h3>
+<div class="tw"><table>
+<tr><th>단계</th><th>지표</th><th>뜻</th><th class="n">지금</th></tr>
+<tr><td>1</td><td>정밀도</td><td>LLM이 뽑은 것 중 원래 있던 개체 비율. 가장 중요하다 (틀린 개체가 엉뚱한 사건을 묶는다)</td><td class="n">–</td></tr>
+<tr><td>1</td><td>재현율</td><td>원래 개체 중 LLM이 찾은 비율</td><td class="n">–</td></tr>
+<tr><td>1</td><td>목록 일치율</td><td>뽑은 이름 중 기존 개체 목록과 맞는 비율</td><td class="n">–</td></tr>
+<tr><td>1</td><td>사건 일치</td><td>원래 개체로 묶인 쌍과 LLM 개체로 묶인 쌍이 얼마나 같은지</td><td class="n">–</td></tr>
+<tr><td>3</td><td>새 기사가 새 사건이 되는 비율</td><td>낮을수록 기존 사건에 많이 붙음</td><td class="n">96.1%</td></tr>
+<tr><td>3</td><td>새 기사 중 붙은 기사</td><td>Train 사건 + 앞서 생긴 새 사건</td><td class="n">106</td></tr>
+<tr><td>3</td><td>Train SID 충돌률</td><td>(c1, c2, c3)가 다른 기사와 같은 기사 비율</td><td class="n">62.7%</td></tr>
+<tr><td>3</td><td>test Top-1</td><td>후보 5개 중 정답을 1등으로 맞힌 비율</td><td class="n">28.87 ± 0.20%</td></tr>
+</table></div>
+</section>
+
+<section>
+<p class="sec-no">8 · 정할 것</p>
+<h2>네 가지. 추천을 첫째로 적었다</h2>
+<div class="tw"><table>
+<tr><th>항목</th><th>추천</th><th>다른 선택</th></tr>
+<tr><td>변환표 · IDF · 흔한 개체</td><td class="rec">지금 것 고정 (방법 ②)</td><td>다시 만들기 (방법 ①, 추가 실험으로)</td></tr>
+<tr><td>목록에 없는 개체</td><td class="rec">버리고 개수만 기록</td><td>그대로 사용 (IDF는 처음 보는 개체 값)</td></tr>
+<tr><td>모델</td><td class="rec">Opus 5.5 · Batch 기준 대략 $25 (어림값)</td><td>Haiku 5.5 · 약 $1</td></tr>
+<tr><td>실행 위치</td><td class="rec">AWS · API 키는 <code>export</code>로만 넣음</td><td>–</td></tr>
+</table></div>
+<p class="meta">비용은 어림값이고, 1단계 테스트의 실제 토큰 사용량으로 다시 계산한다.</p>
+</section>
+
+</main></body></html>
