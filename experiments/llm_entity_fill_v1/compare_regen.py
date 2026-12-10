@@ -139,17 +139,34 @@ def main() -> int:
     still = {}
     for x in sorted(targets):
         k = f"{splits.get(x, '?')}_{kinds.get(x, '?')}"
-        d = still.setdefault(k, {"n": 0, "still_empty": 0, "llm_none_added": 0, "only_common_after": 0})
+        d = still.setdefault(k, {"n": 0, "still_empty": 0, "llm_none_added": 0, "only_common_after": 0,
+                                 "due_to_newly_common": 0})
         d["n"] += 1
         s = sn.get(x, frozenset())
         if not (s - hn):
             d["still_empty"] += 1
             d["llm_none_added"] += x not in got
             d["only_common_after"] += bool(s)
+            d["due_to_newly_common"] += bool(s & (hn - ho))
     res["targets_still_no_clustering_entity"] = still
     for k, d in still.items():
         print(f"   보고  {k}: {d['n']:,}개 중 여전히 없음 {d['still_empty']:,}"
-              f" (LLM 이 새 개체를 안 줌 {d['llm_none_added']:,} · 개체는 있지만 모두 흔한 개체 {d['only_common_after']:,})")
+              f" (LLM 이 새 개체를 안 줌 {d['llm_none_added']:,} · 개체는 있지만 모두 흔한 개체 {d['only_common_after']:,}"
+              f", 그중 새로 흔해진 개체가 있는 기사 {d['due_to_newly_common']:,})")
+
+    # 대상이 아닌 원래 기사 (Train · 새 기사) 중 사건 비교용 개체가 있었는데 0개가 된 기사
+    print("\n[대상 아닌 원래 기사: 사건 비교용 개체가 0개가 된 기사]")
+    lost = {}
+    for name, pool in (("train", keep_train), ("new", set(new_ids) - targets)):
+        before = [x for x in pool if so.get(x, frozenset()) - ho]
+        gone = [x for x in before if not (sn.get(x, frozenset()) - hn)]
+        lost[name] = {"had_clustering_entity": len(before), "became_empty": len(gone),
+                      "due_to_newly_common": sum(bool(sn.get(x, frozenset()) & (hn - ho)) for x in gone),
+                      "examples": sorted(gone)[:10]}
+        r = lost[name]
+        print(f"   보고  {name}: 비교용 개체가 있던 {r['had_clustering_entity']:,}개 중 0개가 됨 {r['became_empty']:,}"
+              f" (그중 새로 흔해진 개체 때문 {r['due_to_newly_common']:,})")
+    res["non_targets_became_empty"] = lost
     res["existing_key_set_changed"] = len(key_changed)
     res["existing_train_clustering_set_changed"] = len(clu_changed)
     print(f"   보고  개체 키가 바뀐 기사 {len(key_changed):,} (변환표 변화 때문) · "
