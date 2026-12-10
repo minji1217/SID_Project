@@ -53,9 +53,9 @@ ul{margin:6px 0 0;padding-left:20px}
 <p class="sub">EB-NeRD · 히스토리 50 · test 기준 · seed 3개(42, 123, 2026) 평균 · C2 설정은 Validation Top-1로 고름 · Transformer 설정은 기존 H와 같음 · 작성 2026-12-08</p>
 <div class="tiles">
 <div class="tile"><div class="v">28.87%</div><div class="l">C2 고정 test Top-1<br>seed 3개 평균 (± 0.20)</div></div>
-<div class="tile"><div class="v">+1.20%p</div><div class="l">C2 고정 − 기존 SID H<br>(H 27.67% ± 0.15)</div></div>
-<div class="tile"><div class="v">+1.36%p</div><div class="l">C2 고정 − 기존 SID R<br>(R 27.51% ± 0.30)</div></div>
-<div class="tile"><div class="v">-0.44%p</div><div class="l">C2 고정 − NAML H<br>(NAML 29.31% ± 0.49)</div></div>
+<div class="tile"><div class="v">+1.20%</div><div class="l">C2 고정 − 기존 SID H<br>(H 27.67% ± 0.15)</div></div>
+<div class="tile"><div class="v">+1.36%</div><div class="l">C2 고정 − 기존 SID R<br>(R 27.51% ± 0.30)</div></div>
+<div class="tile"><div class="v">-0.44%</div><div class="l">C2 고정 − NAML H<br>(NAML 29.31% ± 0.49)</div></div>
 </div>
 </div></header>
 
@@ -83,35 +83,35 @@ ul{margin:6px 0 0;padding-left:20px}
 <section class="band"><div class="wrap">
 <h2>② Test Top-1: 모델별 한눈에</h2>
 <p class="sum">큰 점 = seed 3개 평균, 옆 선 = ± 표준편차, 작은 회색 점 = seed 하나. 가로축은 0에서 시작하지 않는다(24–30.5%). 점에 마우스를 올리면 숫자가 보인다.</p>
-<div class="legend"><span><i class="sw" style="background:#257de0"></i>C2 고정 (이번)</span><span><i class="sw" style="background:#00b894"></i>NAML</span><span><i class="sw" style="background:#9aa3b2"></i>기존 SID</span><span><i class="sw" style="background:#f47230"></i>NRMS</span><span>● 채움 = H</span><span>○ 빈 원 = R · 제목만</span></div>
-<figure><div class="figin"><svg viewBox="0 0 1100 350" style="min-width:760px" role="img" aria-label="모델별 test Top-1">
-<line x1="230.0" y1="24" x2="230.0" y2="310" stroke="#eceef2"/>
-<text x="230.0" y="328" font-size="12" fill="#5b6577" text-anchor="middle">24%</text>
-<line x1="283.8" y1="24" x2="283.8" y2="310" stroke="#eceef2"/>
+<div class="legend"><span><i class="sw" style="background:#257de0"></i>C2 고정 (이번)</span><span><i class="sw" style="background:#00b894"></i>NAML</span><span><i class="sw" style="background:#9aa3b2"></i>기존 SID</span><span><i class="sw" style="background:#f47230"></i>NRMS</span><span>● 채움 = H 후보 · ○ 빈 원 = R 후보</span></div>
+<figure><div class="figin"><svg viewBox="0 0 1100 488" style="min-width:760px" role="img" aria-label="모델별 test Top-1">
+<line x1="230.0" y1="24" x2="230.0" y2="448" stroke="#eceef2"/>
+<text x="230.0" y="466" font-size="12" fill="#5b6577" text-anchor="middle">24%</text>
+<line x1="283.8" y1="24" x2="283.8" y2="448" stroke="#eceef2"/>
 
-<line x1="337.7" y1="24" x2="337.7" y2="310" stroke="#eceef2"/>
-<text x="337.7" y="328" font-size="12" fill="#5b6577" text-anchor="middle">25%</text>
-<line x1="391.5" y1="24" x2="391.5" y2="310" stroke="#eceef2"/>
+<line x1="337.7" y1="24" x2="337.7" y2="448" stroke="#eceef2"/>
+<text x="337.7" y="466" font-size="12" fill="#5b6577" text-anchor="middle">25%</text>
+<line x1="391.5" y1="24" x2="391.5" y2="448" stroke="#eceef2"/>
 
-<line x1="445.4" y1="24" x2="445.4" y2="310" stroke="#eceef2"/>
-<text x="445.4" y="328" font-size="12" fill="#5b6577" text-anchor="middle">26%</text>
-<line x1="499.2" y1="24" x2="499.2" y2="310" stroke="#eceef2"/>
+<line x1="445.4" y1="24" x2="445.4" y2="448" stroke="#eceef2"/>
+<text x="445.4" y="466" font-size="12" fill="#5b6577" text-anchor="middle">26%</text>
+<line x1="499.2" y1="24" x2="499.2" y2="448" stroke="#eceef2"/>
 
-<line x1="553.1" y1="24" x2="553.1" y2="310" stroke="#eceef2"/>
-<text x="553.1" y="328" font-size="12" fill="#5b6577" text-anchor="middle">27%</text>
-<line x1="606.9" y1="24" x2="606.9" y2="310" stroke="#eceef2"/>
+<line x1="553.1" y1="24" x2="553.1" y2="448" stroke="#eceef2"/>
+<text x="553.1" y="466" font-size="12" fill="#5b6577" text-anchor="middle">27%</text>
+<line x1="606.9" y1="24" x2="606.9" y2="448" stroke="#eceef2"/>
 
-<line x1="660.8" y1="24" x2="660.8" y2="310" stroke="#eceef2"/>
-<text x="660.8" y="328" font-size="12" fill="#5b6577" text-anchor="middle">28%</text>
-<line x1="714.6" y1="24" x2="714.6" y2="310" stroke="#eceef2"/>
+<line x1="660.8" y1="24" x2="660.8" y2="448" stroke="#eceef2"/>
+<text x="660.8" y="466" font-size="12" fill="#5b6577" text-anchor="middle">28%</text>
+<line x1="714.6" y1="24" x2="714.6" y2="448" stroke="#eceef2"/>
 
-<line x1="768.5" y1="24" x2="768.5" y2="310" stroke="#eceef2"/>
-<text x="768.5" y="328" font-size="12" fill="#5b6577" text-anchor="middle">29%</text>
-<line x1="822.3" y1="24" x2="822.3" y2="310" stroke="#eceef2"/>
+<line x1="768.5" y1="24" x2="768.5" y2="448" stroke="#eceef2"/>
+<text x="768.5" y="466" font-size="12" fill="#5b6577" text-anchor="middle">29%</text>
+<line x1="822.3" y1="24" x2="822.3" y2="448" stroke="#eceef2"/>
 
-<line x1="876.2" y1="24" x2="876.2" y2="310" stroke="#eceef2"/>
-<text x="876.2" y="328" font-size="12" fill="#5b6577" text-anchor="middle">30%</text>
-<line x1="930.0" y1="24" x2="930.0" y2="310" stroke="#eceef2"/>
+<line x1="876.2" y1="24" x2="876.2" y2="448" stroke="#eceef2"/>
+<text x="876.2" y="466" font-size="12" fill="#5b6577" text-anchor="middle">30%</text>
+<line x1="930.0" y1="24" x2="930.0" y2="448" stroke="#eceef2"/>
 
 <text x="214" y="62.0" font-size="13.5" font-weight="400" fill="#14181f" text-anchor="end">NAML H</text>
 <line x1="749.1" y1="57.0" x2="854.6" y2="57.0" stroke="#00b894" stroke-width="2.5"/>
@@ -122,80 +122,110 @@ ul{margin:6px 0 0;padding-left:20px}
 <g class="hit" data-tip="NAML H · seed 2026: 29.06%"><circle cx="774.9" cy="44.0" r="9" fill="transparent"/><circle cx="774.9" cy="44.0" r="3.5" fill="#9aa3b2"/></g>
 <g class="hit" data-tip="NAML H: 평균 29.31% ± 0.49"><circle cx="801.8" cy="57.0" r="13" fill="transparent"/><circle cx="801.8" cy="57.0" r="7.5" fill="#00b894" stroke="#00b894" stroke-width="2.5"/></g>
 <text x="946" y="62.0" font-size="13.5" font-weight="400" fill="#14181f">29.31% ± 0.49</text>
-<rect x="8" y="83.0" width="1084" height="40" rx="8" fill="#f3f7fe"/>
-<text x="214" y="108.0" font-size="13.5" font-weight="700" fill="#14181f" text-anchor="end">C2 고정 (이번)</text>
-<line x1="733.2" y1="103.0" x2="776.5" y2="103.0" stroke="#257de0" stroke-width="2.5"/>
-<line x1="733.2" y1="97.0" x2="733.2" y2="109.0" stroke="#257de0" stroke-width="2"/>
-<line x1="776.5" y1="97.0" x2="776.5" y2="109.0" stroke="#257de0" stroke-width="2"/>
-<g class="hit" data-tip="C2 고정 (이번) · seed 42: 28.65%"><circle cx="730.9" cy="90.0" r="9" fill="transparent"/><circle cx="730.9" cy="90.0" r="3.5" fill="#9aa3b2"/></g>
-<g class="hit" data-tip="C2 고정 (이번) · seed 123: 29.04%"><circle cx="773.0" cy="90.0" r="9" fill="transparent"/><circle cx="773.0" cy="90.0" r="3.5" fill="#9aa3b2"/></g>
-<g class="hit" data-tip="C2 고정 (이번) · seed 2026: 28.93%"><circle cx="760.6" cy="90.0" r="9" fill="transparent"/><circle cx="760.6" cy="90.0" r="3.5" fill="#9aa3b2"/></g>
-<g class="hit" data-tip="C2 고정 (이번): 평균 28.87% ± 0.20"><circle cx="754.8" cy="103.0" r="13" fill="transparent"/><circle cx="754.8" cy="103.0" r="7.5" fill="#257de0" stroke="#257de0" stroke-width="2.5"/></g>
-<text x="946" y="108.0" font-size="13.5" font-weight="700" fill="#14181f">28.87% ± 0.20</text>
-<text x="214" y="154.0" font-size="13.5" font-weight="400" fill="#14181f" text-anchor="end">기존 SID H</text>
-<line x1="609.1" y1="149.0" x2="641.4" y2="149.0" stroke="#9aa3b2" stroke-width="2.5"/>
-<line x1="609.1" y1="143.0" x2="609.1" y2="155.0" stroke="#9aa3b2" stroke-width="2"/>
-<line x1="641.4" y1="143.0" x2="641.4" y2="155.0" stroke="#9aa3b2" stroke-width="2"/>
-<g class="hit" data-tip="기존 SID H · seed 42: 27.51%"><circle cx="608.0" cy="136.0" r="9" fill="transparent"/><circle cx="608.0" cy="136.0" r="3.5" fill="#9aa3b2"/></g>
-<g class="hit" data-tip="기존 SID H · seed 123: 27.81%"><circle cx="640.3" cy="136.0" r="9" fill="transparent"/><circle cx="640.3" cy="136.0" r="3.5" fill="#9aa3b2"/></g>
-<g class="hit" data-tip="기존 SID H · seed 2026: 27.70%"><circle cx="628.5" cy="136.0" r="9" fill="transparent"/><circle cx="628.5" cy="136.0" r="3.5" fill="#9aa3b2"/></g>
-<g class="hit" data-tip="기존 SID H: 평균 27.67% ± 0.15"><circle cx="625.2" cy="149.0" r="13" fill="transparent"/><circle cx="625.2" cy="149.0" r="7.5" fill="#9aa3b2" stroke="#9aa3b2" stroke-width="2.5"/></g>
-<text x="946" y="154.0" font-size="13.5" font-weight="400" fill="#14181f">27.67% ± 0.15</text>
-<text x="214" y="200.0" font-size="13.5" font-weight="400" fill="#14181f" text-anchor="end">기존 SID R</text>
-<line x1="575.7" y1="195.0" x2="640.3" y2="195.0" stroke="#9aa3b2" stroke-width="2.5"/>
-<line x1="575.7" y1="189.0" x2="575.7" y2="201.0" stroke="#9aa3b2" stroke-width="2"/>
-<line x1="640.3" y1="189.0" x2="640.3" y2="201.0" stroke="#9aa3b2" stroke-width="2"/>
-<g class="hit" data-tip="기존 SID R · seed 42: 27.67%"><circle cx="625.2" cy="182.0" r="9" fill="transparent"/><circle cx="625.2" cy="182.0" r="3.5" fill="#9aa3b2"/></g>
-<g class="hit" data-tip="기존 SID R · seed 123: 27.17%"><circle cx="571.4" cy="182.0" r="9" fill="transparent"/><circle cx="571.4" cy="182.0" r="3.5" fill="#9aa3b2"/></g>
-<g class="hit" data-tip="기존 SID R · seed 2026: 27.69%"><circle cx="627.4" cy="182.0" r="9" fill="transparent"/><circle cx="627.4" cy="182.0" r="3.5" fill="#9aa3b2"/></g>
-<g class="hit" data-tip="기존 SID R: 평균 27.51% ± 0.30"><circle cx="608.0" cy="195.0" r="13" fill="transparent"/><circle cx="608.0" cy="195.0" r="7.5" fill="#fff" stroke="#9aa3b2" stroke-width="2.5"/></g>
-<text x="946" y="200.0" font-size="13.5" font-weight="400" fill="#14181f">27.51% ± 0.30</text>
-<text x="214" y="246.0" font-size="13.5" font-weight="400" fill="#14181f" text-anchor="end">NRMS 제목+부제목 H</text>
-<line x1="435.7" y1="241.0" x2="541.2" y2="241.0" stroke="#f47230" stroke-width="2.5"/>
-<line x1="435.7" y1="235.0" x2="435.7" y2="247.0" stroke="#f47230" stroke-width="2"/>
-<line x1="541.2" y1="235.0" x2="541.2" y2="247.0" stroke="#f47230" stroke-width="2"/>
-<g class="hit" data-tip="NRMS 제목+부제목 H · seed 42: 26.26%"><circle cx="473.4" cy="228.0" r="9" fill="transparent"/><circle cx="473.4" cy="228.0" r="3.5" fill="#9aa3b2"/></g>
-<g class="hit" data-tip="NRMS 제목+부제목 H · seed 123: 26.00%"><circle cx="445.4" cy="228.0" r="9" fill="transparent"/><circle cx="445.4" cy="228.0" r="3.5" fill="#9aa3b2"/></g>
-<g class="hit" data-tip="NRMS 제목+부제목 H · seed 2026: 26.95%"><circle cx="547.7" cy="228.0" r="9" fill="transparent"/><circle cx="547.7" cy="228.0" r="3.5" fill="#9aa3b2"/></g>
-<g class="hit" data-tip="NRMS 제목+부제목 H: 평균 26.40% ± 0.49"><circle cx="488.5" cy="241.0" r="13" fill="transparent"/><circle cx="488.5" cy="241.0" r="7.5" fill="#f47230" stroke="#f47230" stroke-width="2.5"/></g>
-<text x="946" y="246.0" font-size="13.5" font-weight="400" fill="#14181f">26.40% ± 0.49</text>
-<text x="214" y="292.0" font-size="13.5" font-weight="400" fill="#14181f" text-anchor="end">NRMS 제목 H</text>
-<line x1="321.5" y1="287.0" x2="366.8" y2="287.0" stroke="#f47230" stroke-width="2.5"/>
-<line x1="321.5" y1="281.0" x2="321.5" y2="293.0" stroke="#f47230" stroke-width="2"/>
-<line x1="366.8" y1="281.0" x2="366.8" y2="293.0" stroke="#f47230" stroke-width="2"/>
-<g class="hit" data-tip="NRMS 제목 H · seed 42: 24.94%"><circle cx="331.2" cy="274.0" r="9" fill="transparent"/><circle cx="331.2" cy="274.0" r="3.5" fill="#9aa3b2"/></g>
-<g class="hit" data-tip="NRMS 제목 H · seed 123: 25.30%"><circle cx="370.0" cy="274.0" r="9" fill="transparent"/><circle cx="370.0" cy="274.0" r="3.5" fill="#9aa3b2"/></g>
-<g class="hit" data-tip="NRMS 제목 H · seed 2026: 24.94%"><circle cx="331.2" cy="274.0" r="9" fill="transparent"/><circle cx="331.2" cy="274.0" r="3.5" fill="#9aa3b2"/></g>
-<g class="hit" data-tip="NRMS 제목 H: 평균 25.06% ± 0.21"><circle cx="344.2" cy="287.0" r="13" fill="transparent"/><circle cx="344.2" cy="287.0" r="7.5" fill="#fff" stroke="#f47230" stroke-width="2.5"/></g>
-<text x="946" y="292.0" font-size="13.5" font-weight="400" fill="#14181f">25.06% ± 0.21</text>
+<text x="214" y="108.0" font-size="13.5" font-weight="400" fill="#14181f" text-anchor="end">NAML R</text>
+<line x1="706.0" y1="103.0" x2="820.2" y2="103.0" stroke="#00b894" stroke-width="2.5"/>
+<line x1="706.0" y1="97.0" x2="706.0" y2="109.0" stroke="#00b894" stroke-width="2"/>
+<line x1="820.2" y1="97.0" x2="820.2" y2="109.0" stroke="#00b894" stroke-width="2"/>
+<g class="hit" data-tip="NAML R · seed 42: 28.44%"><circle cx="708.2" cy="90.0" r="9" fill="transparent"/><circle cx="708.2" cy="90.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NAML R · seed 123: 29.50%"><circle cx="822.3" cy="90.0" r="9" fill="transparent"/><circle cx="822.3" cy="90.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NAML R · seed 2026: 28.92%"><circle cx="759.8" cy="90.0" r="9" fill="transparent"/><circle cx="759.8" cy="90.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NAML R: 평균 28.95% ± 0.53"><circle cx="763.1" cy="103.0" r="13" fill="transparent"/><circle cx="763.1" cy="103.0" r="7.5" fill="#fff" stroke="#00b894" stroke-width="2.5"/></g>
+<text x="946" y="108.0" font-size="13.5" font-weight="400" fill="#14181f">28.95% ± 0.53</text>
+<rect x="8" y="129.0" width="1084" height="40" rx="8" fill="#f3f7fe"/>
+<text x="214" y="154.0" font-size="13.5" font-weight="700" fill="#14181f" text-anchor="end">C2 고정 (이번)</text>
+<line x1="733.2" y1="149.0" x2="776.5" y2="149.0" stroke="#257de0" stroke-width="2.5"/>
+<line x1="733.2" y1="143.0" x2="733.2" y2="155.0" stroke="#257de0" stroke-width="2"/>
+<line x1="776.5" y1="143.0" x2="776.5" y2="155.0" stroke="#257de0" stroke-width="2"/>
+<g class="hit" data-tip="C2 고정 (이번) · seed 42: 28.65%"><circle cx="730.9" cy="136.0" r="9" fill="transparent"/><circle cx="730.9" cy="136.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="C2 고정 (이번) · seed 123: 29.04%"><circle cx="773.0" cy="136.0" r="9" fill="transparent"/><circle cx="773.0" cy="136.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="C2 고정 (이번) · seed 2026: 28.93%"><circle cx="760.6" cy="136.0" r="9" fill="transparent"/><circle cx="760.6" cy="136.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="C2 고정 (이번): 평균 28.87% ± 0.20"><circle cx="754.8" cy="149.0" r="13" fill="transparent"/><circle cx="754.8" cy="149.0" r="7.5" fill="#257de0" stroke="#257de0" stroke-width="2.5"/></g>
+<text x="946" y="154.0" font-size="13.5" font-weight="700" fill="#14181f">28.87% ± 0.20</text>
+<text x="214" y="200.0" font-size="13.5" font-weight="400" fill="#14181f" text-anchor="end">기존 SID H</text>
+<line x1="609.1" y1="195.0" x2="641.4" y2="195.0" stroke="#9aa3b2" stroke-width="2.5"/>
+<line x1="609.1" y1="189.0" x2="609.1" y2="201.0" stroke="#9aa3b2" stroke-width="2"/>
+<line x1="641.4" y1="189.0" x2="641.4" y2="201.0" stroke="#9aa3b2" stroke-width="2"/>
+<g class="hit" data-tip="기존 SID H · seed 42: 27.51%"><circle cx="608.0" cy="182.0" r="9" fill="transparent"/><circle cx="608.0" cy="182.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="기존 SID H · seed 123: 27.81%"><circle cx="640.3" cy="182.0" r="9" fill="transparent"/><circle cx="640.3" cy="182.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="기존 SID H · seed 2026: 27.70%"><circle cx="628.5" cy="182.0" r="9" fill="transparent"/><circle cx="628.5" cy="182.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="기존 SID H: 평균 27.67% ± 0.15"><circle cx="625.2" cy="195.0" r="13" fill="transparent"/><circle cx="625.2" cy="195.0" r="7.5" fill="#9aa3b2" stroke="#9aa3b2" stroke-width="2.5"/></g>
+<text x="946" y="200.0" font-size="13.5" font-weight="400" fill="#14181f">27.67% ± 0.15</text>
+<text x="214" y="246.0" font-size="13.5" font-weight="400" fill="#14181f" text-anchor="end">기존 SID R</text>
+<line x1="575.7" y1="241.0" x2="640.3" y2="241.0" stroke="#9aa3b2" stroke-width="2.5"/>
+<line x1="575.7" y1="235.0" x2="575.7" y2="247.0" stroke="#9aa3b2" stroke-width="2"/>
+<line x1="640.3" y1="235.0" x2="640.3" y2="247.0" stroke="#9aa3b2" stroke-width="2"/>
+<g class="hit" data-tip="기존 SID R · seed 42: 27.67%"><circle cx="625.2" cy="228.0" r="9" fill="transparent"/><circle cx="625.2" cy="228.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="기존 SID R · seed 123: 27.17%"><circle cx="571.4" cy="228.0" r="9" fill="transparent"/><circle cx="571.4" cy="228.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="기존 SID R · seed 2026: 27.69%"><circle cx="627.4" cy="228.0" r="9" fill="transparent"/><circle cx="627.4" cy="228.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="기존 SID R: 평균 27.51% ± 0.30"><circle cx="608.0" cy="241.0" r="13" fill="transparent"/><circle cx="608.0" cy="241.0" r="7.5" fill="#fff" stroke="#9aa3b2" stroke-width="2.5"/></g>
+<text x="946" y="246.0" font-size="13.5" font-weight="400" fill="#14181f">27.51% ± 0.30</text>
+<text x="214" y="292.0" font-size="13.5" font-weight="400" fill="#14181f" text-anchor="end">NRMS 제목+부제목 H</text>
+<line x1="435.7" y1="287.0" x2="541.2" y2="287.0" stroke="#f47230" stroke-width="2.5"/>
+<line x1="435.7" y1="281.0" x2="435.7" y2="293.0" stroke="#f47230" stroke-width="2"/>
+<line x1="541.2" y1="281.0" x2="541.2" y2="293.0" stroke="#f47230" stroke-width="2"/>
+<g class="hit" data-tip="NRMS 제목+부제목 H · seed 42: 26.26%"><circle cx="473.4" cy="274.0" r="9" fill="transparent"/><circle cx="473.4" cy="274.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NRMS 제목+부제목 H · seed 123: 26.00%"><circle cx="445.4" cy="274.0" r="9" fill="transparent"/><circle cx="445.4" cy="274.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NRMS 제목+부제목 H · seed 2026: 26.95%"><circle cx="547.7" cy="274.0" r="9" fill="transparent"/><circle cx="547.7" cy="274.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NRMS 제목+부제목 H: 평균 26.40% ± 0.49"><circle cx="488.5" cy="287.0" r="13" fill="transparent"/><circle cx="488.5" cy="287.0" r="7.5" fill="#f47230" stroke="#f47230" stroke-width="2.5"/></g>
+<text x="946" y="292.0" font-size="13.5" font-weight="400" fill="#14181f">26.40% ± 0.49</text>
+<text x="214" y="338.0" font-size="13.5" font-weight="400" fill="#14181f" text-anchor="end">NRMS 제목+부제목 R</text>
+<line x1="424.9" y1="333.0" x2="513.2" y2="333.0" stroke="#f47230" stroke-width="2.5"/>
+<line x1="424.9" y1="327.0" x2="424.9" y2="339.0" stroke="#f47230" stroke-width="2"/>
+<line x1="513.2" y1="327.0" x2="513.2" y2="339.0" stroke="#f47230" stroke-width="2"/>
+<g class="hit" data-tip="NRMS 제목+부제목 R · seed 42: 26.34%"><circle cx="482.0" cy="320.0" r="9" fill="transparent"/><circle cx="482.0" cy="320.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NRMS 제목+부제목 R · seed 123: 26.56%"><circle cx="505.7" cy="320.0" r="9" fill="transparent"/><circle cx="505.7" cy="320.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NRMS 제목+부제목 R · seed 2026: 25.76%"><circle cx="419.5" cy="320.0" r="9" fill="transparent"/><circle cx="419.5" cy="320.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NRMS 제목+부제목 R: 평균 26.22% ± 0.41"><circle cx="469.1" cy="333.0" r="13" fill="transparent"/><circle cx="469.1" cy="333.0" r="7.5" fill="#fff" stroke="#f47230" stroke-width="2.5"/></g>
+<text x="946" y="338.0" font-size="13.5" font-weight="400" fill="#14181f">26.22% ± 0.41</text>
+<text x="214" y="384.0" font-size="13.5" font-weight="400" fill="#14181f" text-anchor="end">NRMS 제목 H</text>
+<line x1="321.5" y1="379.0" x2="366.8" y2="379.0" stroke="#f47230" stroke-width="2.5"/>
+<line x1="321.5" y1="373.0" x2="321.5" y2="385.0" stroke="#f47230" stroke-width="2"/>
+<line x1="366.8" y1="373.0" x2="366.8" y2="385.0" stroke="#f47230" stroke-width="2"/>
+<g class="hit" data-tip="NRMS 제목 H · seed 42: 24.94%"><circle cx="331.2" cy="366.0" r="9" fill="transparent"/><circle cx="331.2" cy="366.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NRMS 제목 H · seed 123: 25.30%"><circle cx="370.0" cy="366.0" r="9" fill="transparent"/><circle cx="370.0" cy="366.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NRMS 제목 H · seed 2026: 24.94%"><circle cx="331.2" cy="366.0" r="9" fill="transparent"/><circle cx="331.2" cy="366.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NRMS 제목 H: 평균 25.06% ± 0.21"><circle cx="344.2" cy="379.0" r="13" fill="transparent"/><circle cx="344.2" cy="379.0" r="7.5" fill="#f47230" stroke="#f47230" stroke-width="2.5"/></g>
+<text x="946" y="384.0" font-size="13.5" font-weight="400" fill="#14181f">25.06% ± 0.21</text>
+<text x="214" y="430.0" font-size="13.5" font-weight="400" fill="#14181f" text-anchor="end">NRMS 제목 R</text>
+<line x1="256.9" y1="425.0" x2="362.5" y2="425.0" stroke="#f47230" stroke-width="2.5"/>
+<line x1="256.9" y1="419.0" x2="256.9" y2="431.0" stroke="#f47230" stroke-width="2"/>
+<line x1="362.5" y1="419.0" x2="362.5" y2="431.0" stroke="#f47230" stroke-width="2"/>
+<g class="hit" data-tip="NRMS 제목 R · seed 42: 24.79%"><circle cx="315.1" cy="412.0" r="9" fill="transparent"/><circle cx="315.1" cy="412.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NRMS 제목 R · seed 123: 25.20%"><circle cx="359.2" cy="412.0" r="9" fill="transparent"/><circle cx="359.2" cy="412.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NRMS 제목 R · seed 2026: 24.22%"><circle cx="253.7" cy="412.0" r="9" fill="transparent"/><circle cx="253.7" cy="412.0" r="3.5" fill="#9aa3b2"/></g>
+<g class="hit" data-tip="NRMS 제목 R: 평균 24.74% ± 0.49"><circle cx="309.7" cy="425.0" r="13" fill="transparent"/><circle cx="309.7" cy="425.0" r="7.5" fill="#fff" stroke="#f47230" stroke-width="2.5"/></g>
+<text x="946" y="430.0" font-size="13.5" font-weight="400" fill="#14181f">24.74% ± 0.49</text>
 </svg></div>
-<figcaption><b>순서: NAML (29.31%) &gt; C2 고정 (28.87%) &gt; 기존 SID H (27.67%) &gt; 기존 SID R &gt; NRMS.</b> C2 고정은 seed 3개가 모두 28.6% 이상으로, 기존 SID의 어느 seed보다도 높다. NAML과의 차이는 1.64%p → 0.44%p로 줄었다.</figcaption></figure>
-<figure><div class="figin"><svg viewBox="0 0 1100 198" style="min-width:760px" role="img" aria-label="C2 고정과 다른 모델의 test Top-1 차이">
-<line x1="230.0" y1="14" x2="230.0" y2="158" stroke="#eceef2"/>
-<text x="230.0" y="176" font-size="12" fill="#5b6577" text-anchor="middle">-1.0%p</text>
-<line x1="346.7" y1="14" x2="346.7" y2="158" stroke="#eceef2"/>
-<text x="346.7" y="176" font-size="12" fill="#5b6577" text-anchor="middle">-0.5%p</text>
-<line x1="463.3" y1="14" x2="463.3" y2="158" stroke="#8a93a6"/>
-<text x="463.3" y="176" font-size="12" fill="#5b6577" text-anchor="middle">+0.0%p</text>
-<line x1="580.0" y1="14" x2="580.0" y2="158" stroke="#eceef2"/>
-<text x="580.0" y="176" font-size="12" fill="#5b6577" text-anchor="middle">+0.5%p</text>
-<line x1="696.7" y1="14" x2="696.7" y2="158" stroke="#eceef2"/>
-<text x="696.7" y="176" font-size="12" fill="#5b6577" text-anchor="middle">+1.0%p</text>
-<line x1="813.3" y1="14" x2="813.3" y2="158" stroke="#eceef2"/>
-<text x="813.3" y="176" font-size="12" fill="#5b6577" text-anchor="middle">+1.5%p</text>
-<line x1="930.0" y1="14" x2="930.0" y2="158" stroke="#eceef2"/>
-<text x="930.0" y="176" font-size="12" fill="#5b6577" text-anchor="middle">+2.0%p</text>
+<figcaption><b>순서: NAML (H 29.31% · R 28.95%) &gt; C2 고정 (28.87%) &gt; 기존 SID H (27.67%) &gt; 기존 SID R &gt; NRMS.</b> C2 고정은 seed 3개가 모두 28.6% 이상으로, 기존 SID의 어느 seed보다도 높다. NAML과의 차이는 1.64% → 0.44%로 줄었다.</figcaption></figure>
+<figure><div class="figin"><svg viewBox="0 0 1100 244" style="min-width:760px" role="img" aria-label="C2 고정과 다른 모델의 test Top-1 차이">
+<line x1="230.0" y1="14" x2="230.0" y2="204" stroke="#eceef2"/>
+<text x="230.0" y="222" font-size="12" fill="#5b6577" text-anchor="middle">-1.0%</text>
+<line x1="346.7" y1="14" x2="346.7" y2="204" stroke="#eceef2"/>
+<text x="346.7" y="222" font-size="12" fill="#5b6577" text-anchor="middle">-0.5%</text>
+<line x1="463.3" y1="14" x2="463.3" y2="204" stroke="#8a93a6"/>
+<text x="463.3" y="222" font-size="12" fill="#5b6577" text-anchor="middle">+0.0%</text>
+<line x1="580.0" y1="14" x2="580.0" y2="204" stroke="#eceef2"/>
+<text x="580.0" y="222" font-size="12" fill="#5b6577" text-anchor="middle">+0.5%</text>
+<line x1="696.7" y1="14" x2="696.7" y2="204" stroke="#eceef2"/>
+<text x="696.7" y="222" font-size="12" fill="#5b6577" text-anchor="middle">+1.0%</text>
+<line x1="813.3" y1="14" x2="813.3" y2="204" stroke="#eceef2"/>
+<text x="813.3" y="222" font-size="12" fill="#5b6577" text-anchor="middle">+1.5%</text>
+<line x1="930.0" y1="14" x2="930.0" y2="204" stroke="#eceef2"/>
+<text x="930.0" y="222" font-size="12" fill="#5b6577" text-anchor="middle">+2.0%</text>
 <text x="214" y="48" font-size="13.5" fill="#14181f" text-anchor="end">C2 고정 − 기존 SID R</text>
-<g class="hit" data-tip="C2 고정 − 기존 SID R: +1.36%p"><rect x="463.3" y="29" width="318.2" height="26" rx="4" fill="#257de0"/></g>
-<text x="791.5" y="48" font-size="13.5" font-weight="700" fill="#14181f" text-anchor="start">+1.36%p</text>
+<g class="hit" data-tip="C2 고정 − 기존 SID R: +1.36%"><rect x="463.3" y="29" width="318.2" height="26" rx="4" fill="#257de0"/></g>
+<text x="791.5" y="48" font-size="13.5" font-weight="700" fill="#14181f" text-anchor="start">+1.36%</text>
 <text x="214" y="94" font-size="13.5" fill="#14181f" text-anchor="end">C2 고정 − 기존 SID H</text>
-<g class="hit" data-tip="C2 고정 − 기존 SID H: +1.20%p"><rect x="463.3" y="75" width="280.8" height="26" rx="4" fill="#257de0"/></g>
-<text x="754.2" y="94" font-size="13.5" font-weight="700" fill="#14181f" text-anchor="start">+1.20%p</text>
-<text x="214" y="140" font-size="13.5" fill="#14181f" text-anchor="end">C2 고정 − NAML H</text>
-<g class="hit" data-tip="C2 고정 − NAML H: -0.44%p"><rect x="361.5" y="121" width="101.8" height="26" rx="4" fill="#00b894"/></g>
-<text x="351.5" y="140" font-size="13.5" font-weight="700" fill="#14181f" text-anchor="end">-0.44%p</text>
+<g class="hit" data-tip="C2 고정 − 기존 SID H: +1.20%"><rect x="463.3" y="75" width="280.8" height="26" rx="4" fill="#257de0"/></g>
+<text x="754.2" y="94" font-size="13.5" font-weight="700" fill="#14181f" text-anchor="start">+1.20%</text>
+<text x="214" y="140" font-size="13.5" fill="#14181f" text-anchor="end">C2 고정 − NAML R</text>
+<g class="hit" data-tip="C2 고정 − NAML R: -0.08%"><rect x="445.5" y="121" width="17.8" height="26" rx="4" fill="#00b894"/></g>
+<text x="435.5" y="140" font-size="13.5" font-weight="700" fill="#14181f" text-anchor="end">-0.08%</text>
+<text x="214" y="186" font-size="13.5" fill="#14181f" text-anchor="end">C2 고정 − NAML H</text>
+<g class="hit" data-tip="C2 고정 − NAML H: -0.44%"><rect x="361.5" y="167" width="101.8" height="26" rx="4" fill="#00b894"/></g>
+<text x="351.5" y="186" font-size="13.5" font-weight="700" fill="#14181f" text-anchor="end">-0.44%</text>
 </svg></div>
-<figcaption><b>기존 SID보다 +1.20%p (H) · +1.36%p (R) 높고, 두 차이 모두 seed 흔들림(H ± 0.15, R ± 0.30, C2 고정 ± 0.20)보다 훨씬 크다.</b> NAML보다는 0.44%p 낮지만, NAML 자체의 seed 흔들림(± 0.49) 안이다.</figcaption></figure>
+<figcaption><b>기존 SID보다 +1.20% (H) · +1.36% (R) 높고, 두 차이 모두 seed 흔들림(H ± 0.15, R ± 0.30, C2 고정 ± 0.20)보다 훨씬 크다.</b> NAML보다는 H 후보 기준 0.44%, R 후보 기준 0.08% 낮고, 두 차이 모두 NAML 자체의 seed 흔들림(± 0.49 · ± 0.53) 안이다.</figcaption></figure>
 </div></section>
 
 <section class="band"><div class="wrap">
@@ -203,7 +233,7 @@ ul{margin:6px 0 0;padding-left:20px}
 <p class="sum">test 기준, seed 3개 평균. 네 지표 모두 C2 고정이 기존 SID H · R보다 높고 NAML 바로 아래다.</p>
 <div class="tbl"><table style="min-width:760px">
 <tr><th>모델</th><th class="n">Top-1</th><th class="n">± 표준편차</th><th class="n">AUC</th><th class="n">MRR</th><th class="n">nDCG@5</th><th class="n">seed별 Top-1 (42 / 123 / 2026)</th><th class="n">test 행</th></tr>
-<tr class="hl"><td><b>C2 고정 (이번)</b></td><td class="n"><b>28.87%</b></td><td class="n">± 0.20</td><td class="n"><b>0.6022</b></td><td class="n"><b>0.5353</b></td><td class="n"><b>0.6502</b></td><td class="n">28.65 / 29.04 / 28.93</td><td class="n">122,524</td></tr><tr><td>NAML H</td><td class="n">29.31%</td><td class="n">± 0.49</td><td class="n">0.6047</td><td class="n">0.5384</td><td class="n">0.6525</td><td class="n">29.00 / 29.88 / 29.06</td><td class="n">122,680</td></tr><tr><td>기존 SID H</td><td class="n">27.67%</td><td class="n">± 0.15</td><td class="n">0.5845</td><td class="n">0.5233</td><td class="n">0.6409</td><td class="n">27.51 / 27.81 / 27.70</td><td class="n">122,680</td></tr><tr><td>기존 SID R</td><td class="n">27.51%</td><td class="n">± 0.30</td><td class="n">0.5850</td><td class="n">0.5227</td><td class="n">0.6405</td><td class="n">27.67 / 27.17 / 27.69</td><td class="n">122,573</td></tr><tr><td>NRMS 제목+부제목 H</td><td class="n">26.40%</td><td class="n">± 0.49</td><td class="n">0.5728</td><td class="n">0.5129</td><td class="n">0.6330</td><td class="n">26.26 / 26.00 / 26.95</td><td class="n">122,680</td></tr><tr><td>NRMS 제목 H</td><td class="n">25.06%</td><td class="n">± 0.21</td><td class="n">0.5611</td><td class="n">0.5024</td><td class="n">0.6249</td><td class="n">24.94 / 25.30 / 24.94</td><td class="n">122,680</td></tr>
+<tr class="hl"><td><b>C2 고정 (이번)</b></td><td class="n"><b>28.87%</b></td><td class="n">± 0.20</td><td class="n"><b>0.6022</b></td><td class="n"><b>0.5353</b></td><td class="n"><b>0.6502</b></td><td class="n">28.65 / 29.04 / 28.93</td><td class="n">122,524</td></tr><tr><td>NAML H</td><td class="n">29.31%</td><td class="n">± 0.49</td><td class="n">0.6047</td><td class="n">0.5384</td><td class="n">0.6525</td><td class="n">29.00 / 29.88 / 29.06</td><td class="n">122,680</td></tr><tr><td>NAML R</td><td class="n">28.95%</td><td class="n">± 0.53</td><td class="n">0.6023</td><td class="n">0.5358</td><td class="n">0.6506</td><td class="n">28.44 / 29.50 / 28.92</td><td class="n">122,573</td></tr><tr><td>기존 SID H</td><td class="n">27.67%</td><td class="n">± 0.15</td><td class="n">0.5845</td><td class="n">0.5233</td><td class="n">0.6409</td><td class="n">27.51 / 27.81 / 27.70</td><td class="n">122,680</td></tr><tr><td>기존 SID R</td><td class="n">27.51%</td><td class="n">± 0.30</td><td class="n">0.5850</td><td class="n">0.5227</td><td class="n">0.6405</td><td class="n">27.67 / 27.17 / 27.69</td><td class="n">122,573</td></tr><tr><td>NRMS 제목+부제목 H</td><td class="n">26.40%</td><td class="n">± 0.49</td><td class="n">0.5728</td><td class="n">0.5129</td><td class="n">0.6330</td><td class="n">26.26 / 26.00 / 26.95</td><td class="n">122,680</td></tr><tr><td>NRMS 제목+부제목 R</td><td class="n">26.22%</td><td class="n">± 0.41</td><td class="n">0.5718</td><td class="n">0.5118</td><td class="n">0.6321</td><td class="n">26.34 / 26.56 / 25.76</td><td class="n">122,573</td></tr><tr><td>NRMS 제목 H</td><td class="n">25.06%</td><td class="n">± 0.21</td><td class="n">0.5611</td><td class="n">0.5024</td><td class="n">0.6249</td><td class="n">24.94 / 25.30 / 24.94</td><td class="n">122,680</td></tr><tr><td>NRMS 제목 R</td><td class="n">24.74%</td><td class="n">± 0.49</td><td class="n">0.5581</td><td class="n">0.4999</td><td class="n">0.6230</td><td class="n">24.79 / 25.20 / 24.22</td><td class="n">122,573</td></tr>
 </table></div>
 <div class="warn"><b>test 행 수가 조금 다르다.</b> C2 고정 122,524 · 기존 H 122,680 · R 122,573. 차이는 0.2% 미만이라 비교에 큰 영향은 없지만, 같은 행으로 맞춘 비교는 아니다.</div>
 </div></section>
@@ -247,7 +277,7 @@ ul{margin:6px 0 0;padding-left:20px}
 </svg></div>
 <figcaption><b>α = 0.5(클릭 무게를 약하게)가 α = 1보다 좋았다.</b> 가장 높은 a0p5_g1을 골랐다. 점선 = 기존 H의 Validation (seed 42).</figcaption></figure>
 <div class="two">
-<div class="tbl"><table style="min-width:0"><tr><th>설정</th><th class="n">α</th><th class="n">γ</th><th class="n">Val Top-1 (s42)</th><th class="n">− H</th></tr><tr><td>a0p5_g0p5</td><td class="n">0.5</td><td class="n">0.5</td><td class="n">27.33%</td><td class="n">-0.25%p</td></tr><tr class=hl><td><b>a0p5_g1</b></td><td class="n">0.5</td><td class="n">1</td><td class="n">27.93%</td><td class="n">+0.35%p</td></tr><tr><td>a1_g0p5</td><td class="n">1</td><td class="n">0.5</td><td class="n">26.05%</td><td class="n">-1.53%p</td></tr><tr><td>a1_g1</td><td class="n">1</td><td class="n">1</td><td class="n">26.26%</td><td class="n">-1.32%p</td></tr></table></div>
+<div class="tbl"><table style="min-width:0"><tr><th>설정</th><th class="n">α</th><th class="n">γ</th><th class="n">Val Top-1 (s42)</th><th class="n">− H</th></tr><tr><td>a0p5_g0p5</td><td class="n">0.5</td><td class="n">0.5</td><td class="n">27.33%</td><td class="n">-0.25%</td></tr><tr class=hl><td><b>a0p5_g1</b></td><td class="n">0.5</td><td class="n">1</td><td class="n">27.93%</td><td class="n">+0.35%</td></tr><tr><td>a1_g0p5</td><td class="n">1</td><td class="n">0.5</td><td class="n">26.05%</td><td class="n">-1.53%</td></tr><tr><td>a1_g1</td><td class="n">1</td><td class="n">1</td><td class="n">26.26%</td><td class="n">-1.32%</td></tr></table></div>
 <div class="tbl"><table style="min-width:0"><tr><th>seed (a0p5_g1)</th><th class="n">Validation Top-1</th><th class="n">Test Top-1</th></tr><tr><td>42</td><td class="n">27.93%</td><td class="n">28.65%</td></tr><tr><td>123</td><td class="n">27.50%</td><td class="n">29.04%</td></tr><tr><td>2026</td><td class="n">28.39%</td><td class="n">28.93%</td></tr><tr class="hl"><td><b>평균</b></td><td class="n"><b>27.94%</b> ± 0.45</td><td class="n"><b>28.87%</b> ± 0.20</td></tr></table></div>
 </div>
 <p class="note" style="color:var(--muted);font-size:14px;margin-top:10px">Validation은 앞 절반, Test는 별도 기간이다. seed 순서가 Validation과 Test에서 다르다(Validation은 2026이 가장 높고, Test는 123이 가장 높음). seed 하나의 Validation 값으로 Test를 짐작하기는 어렵고, 평균으로 봐야 한다.</p>
@@ -276,12 +306,12 @@ ul{margin:6px 0 0;padding-left:20px}
 <g class="hit" data-tip="C2 고정 (a0p5_g1): 62.7%"><path d="M250,80 h434.9 a4,4 0 0 1 4,4 v22 a4,4 0 0 1 -4,4 h-434.9 z" fill="#257de0"/></g>
 <text x="698.9" y="101" font-size="13.5" font-weight="700" fill="#14181f">62.7%</text>
 </svg></div>
-<figcaption><b>Train 기사 중 다른 기사와 (C1, C2, C3)가 같은 비율: 기존 H 약 8.5% → C2 고정 62.7%.</b> 그런데도 test Top-1은 1.2%p 올랐다. SID가 기사마다 달라야 좋은 것은 아니고, C2가 뜻 있는 묶음인 것이 더 중요해 보인다 (원인은 확인 전).</figcaption></figure>
+<figcaption><b>Train 기사 중 다른 기사와 (C1, C2, C3)가 같은 비율: 기존 H 약 8.5% → C2 고정 62.7%.</b> 그런데도 test Top-1은 1.2% 올랐다. SID가 기사마다 달라야 좋은 것은 아니고, C2가 뜻 있는 묶음인 것이 더 중요해 보인다 (원인은 확인 전).</figcaption></figure>
 </div></section>
 
 <section class="band"><div class="wrap">
 <h2>⑥ 정리와 다음</h2>
-<div class="key"><b>한 줄 요약:</b> C2를 "카테고리 안 사건 묶음"으로 고정하자 test Top-1이 27.67% → <b>28.87%</b>로 올라(+1.20%p, seed 3개 모두 기존보다 높음) NAML(29.31%)과의 차이가 0.44%p로 줄었다.</div>
+<div class="key"><b>한 줄 요약:</b> C2를 "카테고리 안 사건 묶음"으로 고정하자 test Top-1이 27.67% → <b>28.87%</b>로 올라(+1.20%, seed 3개 모두 기존보다 높음) NAML(29.31%)과의 차이가 0.44%로 줄었다.</div>
 <ul style="margin-top:12px">
 <li><b>왜 올랐는지 확인:</b> test 정답의 대부분은 Train에 없던 새 기사다. 새 기사가 C2 묶음에 붙는 방식이 바뀐 것이 영향을 줬는지, 정답 기사 종류별로 Top-1을 나눠 본다.</li>
 <li><b>인기도 · 최신성 결합:</b> C2 고정 점수에 인기도와 기사 나이를 더해 NAML을 넘는지 본다.</li>
