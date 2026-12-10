@@ -26,12 +26,12 @@ case "$RUN" in
         TRAIN="$E/post_rqvae/train_sequences.parquet"
         VAL="$E/split/validation_sequences_1pos4neg_half.parquet"
         TEST="$E/split/test_sequences_1pos4neg.parquet" ;;
-    c2fixed_*|c2tune_*) E="$PRE/experiments/$RUN"   # C2 고정 SID 로 만든 후보 (12/10)
+    c2fixed_*|c2tune_*|tigerrq_*) E="$PRE/experiments/$RUN"   # C2 고정 SID 로 만든 후보 (12/10) · 공개 TIGER RQ-VAE SID 후보 (tigerrq_, 12/10)
         [[ -d "$E" ]] || die "후보 폴더가 없습니다: $E"
         TRAIN="$E/post_rqvae/train_sequences.parquet"
         VAL="$E/split/validation_sequences_1pos4neg_half.parquet"
         TEST="$E/split/test_sequences_1pos4neg.parquet" ;;
-    *) die "RUN 은 h, r, v1, c2fixed_<변형>_s<seed>" ;;
+    *) die "RUN 은 h, r, v1, c2fixed_<변형>_s<seed>, tigerrq_s<seed>" ;;
 esac
 OUT="$V2/tiger/${RUN}_seed${SEED}"
 CFG_ARGS=()

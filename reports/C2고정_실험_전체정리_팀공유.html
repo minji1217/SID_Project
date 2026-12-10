@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C2 고정 실험 정리</title>
+<meta name="claude:search" content="EB-NeRD 뉴스 추천에서 SID의 두 번째 자리(C2)를 학습 전에 카테고리 안 사건 묶음으로 고정한 실험을 처음부터 끝까지 정리한 팀 공유 문서. 동기, 전처리, RQ-VAE, 새 기사 배정, 사전 점검, 결과, 튜닝, 같은 행 비교, 진단, 걸린 시간, 다음 할 일을 표와 막대그래프로 설명한다.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: 팀원이 처음 읽고 따라 할 수 있는 실험 보고서
+   IDEA 실험 노트 한 권: 결론 → 흐름 → 단계 → 결과 → 진단 → 다음
+   PICTURE 첫 화면: 같은 test 행에서 다섯 모델 Top-1 막대
+   COLOUR 흰 바탕, 검정 글, 우리 = 진한 파랑, 비교 모델 = 회색, 주의 = 주황
+   TYPE Pretendard / Noto Sans KR 한 벌, 굵기로 위계
+   LAYOUT 위: 제목 + 결론 + 막대 / 아래: 한 단 읽기 칸, 표와 그림은 같은 폭 */
+:root{color-scheme:light;--bg:#ffffff;--ink:#16181d;--mute:#5b6170;--line:#dfe2e8;--soft:#f4f6fa;--blue:#1f4fd1;--blue2:#dfe7fb;--grey:#9aa1ad;--warn:#c2531b;--warn2:#fbeadf;--green:#1d7a4f;--green2:#e2f3ea}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Pretendard,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.wrap{max-width:980px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header.top{padding-block:40px 28px;border-bottom:1px solid var(--line)}
+.kicker{color:var(--mute);font-size:14px;margin:0 0 6px}
+h1{font-size:clamp(30px,4.4vw,44px);line-height:1.12;letter-spacing:-.02em;margin:0 0 14px;font-weight:800}
+.lead{font-size:18px;margin:0 0 6px;max-width:62ch}
+.lead b{color:var(--blue)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start;margin-top:22px}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--soft);border-radius:10px;padding:12px 14px}
+.stat .n{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
+.stat .l{font-size:14px;color:var(--mute);line-height:1.4;margin-top:4px}
+.stat.us .n{color:var(--blue)}
+.stat.w .n{color:var(--warn)}
+.chart h3{font-size:16px;margin:0 0 10px}
+.bars{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:8px 10px;align-items:center;font-size:14px}
+.bars .nm{white-space:nowrap}
+.bars .tr{height:22px;background:var(--soft);border-radius:4px;position:relative;overflow:hidden}
+.bars .fl{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--grey)}
+.bars .fl.us{background:var(--blue)}
+.bars .fl.us2{background:#7d97e3}
+.bars .fl.wr{background:var(--warn)}
+.bars .v{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.bars .v small{font-weight:400;color:var(--mute)}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0;line-height:1.5}
+nav.toc{padding-block:18px;border-bottom:1px solid var(--line);font-size:14px}
+nav.toc ol{margin:0;padding-left:20px;columns:3 15em;column-gap:24px}
+nav.toc a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+nav.toc a:hover{color:var(--blue);border-color:var(--blue)}
+section{padding-block:34px 8px;border-bottom:1px solid var(--line)}
+h2{font-size:26px;line-height:1.25;letter-spacing:-.015em;margin:0 0 6px}
+h2 .no{color:var(--blue);margin-right:8px}
+.point{font-size:17px;font-weight:600;margin:0 0 16px;color:#2c3240}
+h3{font-size:18px;margin:26px 0 8px}
+p{margin:0 0 12px}
+ul,ol{margin:0 0 12px;padding-left:22px}
+li{margin-bottom:4px}
+.box{border-radius:10px;padding:14px 16px;margin:14px 0}
+.box.key{background:var(--blue2)}
+.box.warn{background:var(--warn2)}
+.box.ok{background:var(--green2)}
+.box.soft{background:var(--soft)}
+.box p:last-child,.box ul:last-child{margin-bottom:0}
+.box b.t{display:block;margin-bottom:4px}
+.scroll{overflow-x:auto;margin:12px 0 16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{font-weight:700;background:var(--soft);white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.us td{background:#eef2fd;font-weight:700}
+tr.pick td{background:#eef2fd}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:99px;background:var(--soft);color:var(--mute);white-space:nowrap;vertical-align:1px}
+.tag.fake{background:var(--warn2);color:var(--warn)}
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+@media(max-width:700px){.flow{grid-template-columns:minmax(0,1fr)}}
+.stage{border:1.5px solid var(--line);border-radius:12px;padding:14px;position:relative}
+.stage .h{font-weight:800;font-size:17px;margin-bottom:2px}
+.stage .s{font-size:13px;color:var(--mute);margin-bottom:8px}
+.stage ol{font-size:14.5px;padding-left:18px;margin:0}
+.stage.a{border-color:#9aa1ad}
+.stage.b{border-color:var(--blue)}
+.stage.c{border-color:#1d7a4f}
+.stage .out{margin-top:10px;font-size:13.5px;background:var(--soft);border-radius:8px;padding:6px 10px}
+.eq{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;background:var(--soft);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre;margin:10px 0 14px;line-height:1.6}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding-left:40px;margin-bottom:12px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.tl{list-style:none;padding:0;margin:14px 0;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 12px 18px}
+.tl li::before{content:"";position:absolute;left:-7px;top:7px;width:12px;height:12px;border-radius:50%;background:#fff;border:2.5px solid var(--blue)}
+.tl .d{font-weight:700;white-space:nowrap;margin-right:6px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:700px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.heat td.n{font-weight:600}
+.h0{background:#f4f6fa}.h1{background:#dfe7fb}.h2{background:#bfcff5}.h3{background:#8eaaee}.h4{background:#1f4fd1;color:#fff}
+.stack{display:flex;height:30px;border-radius:6px;overflow:hidden;margin:8px 0 6px;font-size:13px;font-weight:700;color:#fff}
+.stack span{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+details{margin:10px 0 16px;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+details summary{cursor:pointer;font-weight:700}
+footer{padding-block:28px 48px;color:var(--mute);font-size:14px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}h2{font-size:22px}.lead{font-size:17px}.stat .n{font-size:24px}}
+@media print{nav.toc{display:none}section{break-inside:auto}.box,.flow,table,.chart{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <p class="kicker">EB-NeRD SID 추천 · 히스토리 50 · 2026-12-10 · 정민지</p>
+  <h1>C2 고정 실험: SID 두 번째 자리를 사건 묶음으로 고정했다</h1>
+  <p class="lead">C2를 학습 전에 “카테고리 안 사건 묶음”으로 정해 두고 RQ-VAE는 C3만 배우게 했더니, 우리 Transformer가 <b>28.87%</b>로 기존 H보다 <b>1.20%</b> 올랐다. 같은 test 행에서 NAML(29.37%)보다는 0.50% 낮고, NRMS · TIGER보다는 높다. 다시 튜닝해도 28.83%로 거의 같았다.</p>
+  <div class="hero">
+    <div class="stats">
+      <div class="stat us"><div class="n">28.87%</div><div class="l">우리 모델 test Top-1 (seed 3개 평균 ± 0.20)</div></div>
+      <div class="stat us"><div class="n">+1.20%</div><div class="l">기존 H(27.67%)보다 높음</div></div>
+      <div class="stat w"><div class="n">96.1%</div><div class="l">새 기사 2,741개 중 Train 사건에 못 붙고 새 사건이 된 비율</div></div>
+      <div class="stat w"><div class="n">62.7%</div><div class="l">Train 기사 중 다른 기사와 (c1, c2, c3)가 겹치는 비율 (H 약 8.5%)</div></div>
+    </div>
+    <div class="chart">
+      <h3>같은 test 122,524행에서 Top-1 (seed 3개 평균)</h3>
+      <div class="bars" id="heroBars"></div>
+      <p class="note">무작위로 고르면 20%. 모두 C2 고정으로 만든 같은 후보 파일(정답 1 + 오답 4)에서 쟀다. 막대는 15%부터 그렸다.</p>
+    </div>
+  </div>
+</div></header>
+
+<nav class="toc"><div class="wrap"><ol>
+  <li><a href="#why">왜 했나</a></li>
+  <li><a href="#flow">전체 흐름 한 장</a></li>
+  <li><a href="#prep">A. 전처리: C2 정하기</a></li>
+  <li><a href="#rqvae">B. RQ-VAE: C3만 학습</a></li>
+  <li><a href="#newart">새 기사 배정 규칙</a></li>
+  <li><a href="#check">돌리기 전 점검 7가지</a></li>
+  <li><a href="#order">실험 순서와 고르는 규칙</a></li>
+  <li><a href="#result">결과: 네 설정 → 28.87%</a></li>
+  <li><a href="#tune">튜닝: 9 + 12 → 28.83%</a></li>
+  <li><a href="#same">같은 행 비교</a></li>
+  <li><a href="#tiger">TIGER 결과</a></li>
+  <li><a href="#diag">진단: 왜 새 사건이 많나</a></li>
+  <li><a href="#time">걸린 시간</a></li>
+  <li><a href="#settings">설정 한 장</a></li>
+  <li><a href="#end">결론 · 한계 · 다음</a></li>
+  <li><a href="#terms">용어</a></li>
+</ol></div></nav>
+
+<main>
+
+<section id="why"><div class="wrap">
+  <h2><span class="no">1</span>왜 했나</h2>
+  <p class="point">기존 SID의 C2는 학습하면서 정해져 “무엇끼리 묶였는지” 설명하기 어려웠다. C2를 뜻이 분명한 묶음으로 고정해 보자는 것이 출발점이다.</p>
+  <p>SID는 기사 하나를 숫자 네 자리 (c1, c2, c3, c4)로 나타낸다. 추천 모델(Transformer)은 다음에 볼 기사의 SID를 c1 → c2 → c3 순서로 맞힌다.</p>
+  <div class="scroll"><table>
+    <tr><th>자리</th><th>기존 (V1 · H · R)</th><th>C2 고정</th></tr>
+    <tr><td>c1</td><td>카테고리</td><td>카테고리 (같음)</td></tr>
+    <tr><td>c2</td><td>RQ-VAE가 학습하며 정함 (H · R은 사건 평균에서 시작만 함)</td><td><b>학습 전에 고정</b>: 같은 카테고리 안 사건들을 클릭 무게로 묶은 번호</td></tr>
+    <tr><td>c3</td><td>RQ-VAE가 학습</td><td>RQ-VAE가 학습 (C2 중심을 뺀 나머지로)</td></tr>
+    <tr><td>c4</td><td>(c1, c2, c3)가 같은 기사끼리 구분 번호</td><td>같음</td></tr>
+  </table></div>
+  <p>목표는 두 가지였다.</p>
+  <ol>
+    <li><b>같은 사건 기사는 같은 C2.</b> “감세안 발표 → 감세안 반대 → 국회 통과”처럼 이어지는 기사들이 같은 C2를 받으면, Transformer가 “다음엔 이 사건 쪽”을 배우기 쉽다.</li>
+    <li><b>클릭이 몰린 곳은 잘게.</b> 뉴스 · 스포츠처럼 클릭이 많은 카테고리에 C2 칸을 더 많이 준다.</li>
+  </ol>
+  <p>구조는 12/5 제안, 12/7 확정됐다. 확정 내용: C2는 KMeans로만 만들고 전처리에서 고정(번호와 중심 벡터 모두), C3는 e5에서 C2 중심을 뺀 나머지로 RQ-VAE가 학습, Transformer는 바꾸지 않는다.</p>
+</div></section>
+
+<section id="flow"><div class="wrap">
+  <h2><span class="no">2</span>전체 흐름 한 장</h2>
+  <p class="point">세 칸이다. A는 계산만 하고 끝나며 C2를 남긴다. B는 C3만 배운다. C는 기존 Transformer 그대로다.</p>
+  <div class="flow">
+    <div class="stage a"><div class="h">A. 전처리</div><div class="s">학습 없음 · CPU 몇 분</div>
+      <ol><li>카테고리 안에서만 사건 묶기</li><li>사건 벡터 z, 사건 무게 W</li><li>카테고리별 C2 칸 수 k_c</li><li>카테고리마다 가중 KMeans</li></ol>
+      <div class="out">남는 것: 기사별 C2 번호, C2 중심 (고정)</div></div>
+    <div class="stage b"><div class="h">B. RQ-VAE</div><div class="s">학습 · GPU 약 8 ~ 9분</div>
+      <ol><li>잔차 r = e5 − C2 중심</li><li>인코더 → C3 고르기 (512칸)</li><li>디코더 출력 + 중심 = 복원</li><li>새 기사도 같은 방식으로 SID</li></ol>
+      <div class="out">남는 것: 기사별 SID (c1, c2, c3, c4)</div></div>
+    <div class="stage c"><div class="h">C. Transformer</div><div class="s">학습 · GPU 약 50분 ~ 1시간</div>
+      <ol><li>후보 5개 만들기 (정답 1 + 오답 4)</li><li>히스토리 50 → 후보 점수</li><li>seed 42로 설정 고르기</li><li>고른 것만 seed 3개 · test 한 번</li></ol>
+      <div class="out">남는 것: Top-1, AUC, MRR, nDCG</div></div>
+  </div>
+  <div class="box soft"><p>기존 방식과 다른 곳은 A와 B뿐이다. C는 코드 · 설정 모두 V1 그대로다. SID 파일 형식(article_id, c1 ~ c4)과 칸 수(25 · 128 · 512)가 같아서 Transformer는 손대지 않았다.</p></div>
+  <h3>쓰는 재료</h3>
+  <ul>
+    <li><b>e5 벡터</b>: multilingual-e5-base, 입력 “제목 + 부제목”, 최대 256토큰, 768차원. 길이 1로 맞춰 쓴다.</li>
+    <li><b>개체</b>: 기사마다 원본 데이터에 들어 있는 사람 · 장소 · 기관 이름. 사건 묶기에만 쓴다.</li>
+    <li><b>발행 시각</b>, <b>카테고리</b>, <b>Train 기간 클릭 수</b>.</li>
+    <li>사건 · 중심 · 클릭 수 · 코드북은 모두 <b>Train 기간 것만</b> 쓴다. Validation · test 기간 기사(새 기사)는 5번 규칙으로 C2를 받는다.</li>
+  </ul>
+</div></section>
+
+<section id="prep"><div class="wrap">
+  <h2><span class="no">3</span>A. 전처리: C2 정하기</h2>
+  <p class="point">정치 기사 8개짜리 예시로 따라가면 쉽다. <span class="tag fake">숫자는 설명용 가짜</span></p>
+  <div class="scroll"><table>
+    <tr><th>기사</th><th>제목</th><th>개체</th><th>발행</th><th class="n">Train 클릭</th></tr>
+    <tr><td>A1</td><td>대통령, 감세안 발표</td><td>대통령, 감세안</td><td>12/1 09시</td><td class="n">99</td></tr>
+    <tr><td>A2</td><td>야당, 감세안 반대</td><td>감세안, 야당</td><td>12/1 15시</td><td class="n">49</td></tr>
+    <tr><td>A3</td><td>감세안 국회 통과</td><td>감세안, 국회</td><td>12/2 10시</td><td class="n">149</td></tr>
+    <tr><td>A4</td><td>부동산세 개편안</td><td>부동산세</td><td>12/1 11시</td><td class="n">149</td></tr>
+    <tr><td>A5</td><td>부동산세 개편 반발</td><td>부동산세, 야당</td><td>12/2 08시</td><td class="n">99</td></tr>
+    <tr><td>A6</td><td>총리 일본 방문</td><td>총리, 일본</td><td>12/1 13시</td><td class="n">9</td></tr>
+    <tr><td>A7</td><td>한일 정상회담</td><td>총리, 일본, 정상회담</td><td>12/2 16시</td><td class="n">19</td></tr>
+    <tr><td>A8</td><td>구청장 선거 공약</td><td>구청장, 선거</td><td>12/3 09시</td><td class="n">0</td></tr>
+  </table></div>
+
+  <h3>① 사건 묶기: 같은 카테고리 기사끼리만</h3>
+  <p>두 기사가 아래 두 조건을 모두 만족하면 선으로 잇는다. 이어진 덩어리 하나가 사건 하나다(union-find).</p>
+  <ul>
+    <li>개체 유사도(IDF 가중 Jaccard) <b>≥ 0.3</b></li>
+    <li>발행 간격 <b>72시간 이내</b> (앞뒤 모두)</li>
+  </ul>
+  <p>기존 사건 규칙과 같고, <b>카테고리가 다르면 아예 잇지 않는다</b>는 것만 새로 더했다.</p>
+  <div class="box soft"><b class="t">IDF 가중 Jaccard</b>
+    <p>겹치는 개체의 IDF 합 ÷ 두 기사 개체 전체의 IDF 합. IDF = log((N+1)/(df+1)) + 1 (N = Train 기사 수, df = 그 개체가 나온 기사 수). 드문 개체가 겹치면 크게, 흔한 개체가 겹치면 작게 친다.</p>
+    <p><b>너무 흔한 개체는 뺀다.</b> Train 기사 10,419개의 1% 이상(약 104개 이상)에 나오는 개체 48개는 유사도 계산에서 제외한다. 예: ekstra bladet(2,289개 기사), danmark, københavn, usa, twitter.</p>
+  </div>
+  <p>예시 결과: E1 {A1, A2, A3}, E2 {A4, A5}, E3 {A6, A7}, E4 {A8}. A2와 A5는 흔한 개체 ‘야당’만 겹쳐서 유사도가 낮아 이어지지 않는다.</p>
+  <p>실제: Train 기사 10,419개 → 사건 <b>9,794개</b>. 개체가 하나도 없는 기사(흔한 개체만 있는 기사 포함) 2,266개(21.7%)는 이을 상대가 없어 모두 혼자 사건이 된다.</p>
+
+  <h3>② 사건 벡터 z(E)와 사건 무게 W(E)</h3>
+  <div class="eq">z(E) = 사건 안 기사 e5의 평균
+W(E) = Σ (1 + 기사의 Train 클릭)^α     (사건 안 기사마다 더함)</div>
+  <p>α는 클릭을 얼마나 크게 볼지 정한다. α = 1이면 클릭 그대로, 0.5면 제곱근으로 눌러서, 0이면 기사 수만 센다. 1을 더해서 클릭 0인 기사도 무게 1을 받는다. 이제부터 KMeans는 기사가 아니라 <b>사건</b>을 묶는다.</p>
+
+  <h3>③ 카테고리마다 C2 칸 수 정하기</h3>
+  <div class="eq">카테고리 수요 D_c = 그 카테고리 사건 무게 W의 합
+k_c ∝ D_c^γ ,   1 ≤ k_c ≤ 그 카테고리 사건 수 ,   전체 합 = 128</div>
+  <p>γ는 큰 카테고리에 얼마나 몰아줄지 정한다. γ = 0이면 모든 카테고리 같은 수, 1이면 수요에 비례, 1보다 크면 큰 카테고리에 더 몰아준다. 소수점은 “최대 나머지 방식”으로 맞춘다(내림한 뒤 남는 칸을 소수점 아래가 큰 카테고리부터 1칸씩). 카테고리마다 <b>자기 전용 C2 번호대</b>를 받는다(예: 정치 0 ~ 2, 스포츠 3 ~ 5).</p>
+  <details><summary>실제 카테고리 24개 C2 칸 수 (α · γ 네 가지)</summary>
+  <div class="scroll"><table>
+    <tr><th>카테고리</th><th class="n">Train 기사</th><th class="n">Train 클릭</th><th class="n">α0.5 γ0.5</th><th class="n">α0.5 γ1</th><th class="n">α1 γ0.5</th><th class="n">α1 γ1</th></tr>
+    <tbody id="catRows"></tbody>
+  </table></div>
+  <p class="note">큰 4개 카테고리(nyheder · underholdning · sport · krimi)가 γ 0.5에서 69 ~ 77칸, γ 1에서 95 ~ 99칸을 받는다. 네 설정 모두 빈 C2 0개, 사건 수 상한에 걸린 카테고리 없음.</p>
+  </details>
+
+  <h3>④ 카테고리마다 가중 KMeans → C2 고정</h3>
+  <div class="eq">KMeans(n_clusters = k_c, n_init = 10, seed 42).fit(사건 벡터 z, sample_weight = W)
+C2 중심 = 묶음 안 사건 z의 W 가중 평균</div>
+  <p>무게를 주니 클릭이 많은 사건이 중심을 끌어당기고, 무거운 사건끼리는 잘 합쳐지지 않는다. 그래서 클릭이 몰린 쪽이 더 잘게 나뉜다.</p>
+  <p>예시(정치 3칸): E1 → C2 0번, E2 → 1번, E3 + E4 → 2번. E1 · E2는 가까워도 둘 다 무거워서 따로, E4는 무게 1이라 E3와 합쳐도 손해가 작다. <span class="tag fake">가짜 예시</span></p>
+  <div class="box key"><p><b>여기서 정한 C2 번호와 C2 중심은 끝까지 안 바뀐다.</b> 같은 사건 기사는 모두 같은 C2다. 반대는 아니다: C2 하나에 사건 여러 개가 들어가므로 같은 C2라도 다른 사건일 수 있다.</p></div>
+  <details><summary>네 설정의 C2 모양 (실제 결과)</summary>
+  <div class="scroll"><table>
+    <tr><th>α · γ</th><th class="n">가장 큰 k_c</th><th class="n">1칸 카테고리</th><th>코드당 기사 (최소 · 중앙 · 최대)</th><th class="n">C2가 설명한 분산</th></tr>
+    <tr><td>0.5 · 0.5</td><td class="n">20</td><td class="n">10</td><td>1 · 35 · 638</td><td class="n">0.165</td></tr>
+    <tr class="pick"><td>0.5 · 1 (최종)</td><td class="n">32</td><td class="n">14</td><td>1 · 20 · 778</td><td class="n">0.155</td></tr>
+    <tr><td>1 · 0.5</td><td class="n">23</td><td class="n">12</td><td>1 · 4 · 1,704</td><td class="n">0.101</td></tr>
+    <tr><td>1 · 1</td><td class="n">35</td><td class="n">16</td><td>1 · 4 · 1,771</td><td class="n">0.088</td></tr>
+  </table></div>
+  <p class="note">α = 1이면 클릭 많은 사건에 칸이 몰려 기사 4개짜리 C2가 흔해지고, 클릭 적은 사건들은 1,700개 넘는 큰 C2 하나에 함께 들어간다.</p>
+  </details>
+</div></section>
+
+<section id="rqvae"><div class="wrap">
+  <h2><span class="no">4</span>B. RQ-VAE: C3만 학습</h2>
+  <p class="point">e5에서 자기 C2 중심을 뺀 나머지(잔차)를 RQ-VAE에 넣어 C3만 고른다. C1 · C2 단계 양자화는 없다.</p>
+  <div class="eq">r  = e5 − C2 중심                 (768차원)
+z  = 인코더(r)                      (768 → 512 → 128)
+c3 = z에 가장 가까운 C3 코드          (C3 코드북 512 × 128, 모든 카테고리가 같이 씀)
+ê5 = C2 중심 + 디코더(q3)            (복원)</div>
+  <div class="scroll"><table>
+    <tr><th></th><th>학습 시작</th><th>학습 중</th></tr>
+    <tr><td>c1 · c2 번호, C2 중심</td><td>A 전처리 결과</td><td>안 바뀜 (고정 버퍼, 옵티마이저에 안 들어감)</td></tr>
+    <tr><td>인코더 · 디코더</td><td>무작위</td><td>복원 오차가 줄도록 학습</td></tr>
+    <tr><td>C3 코드북</td><td>학습 전 인코더로 Train 기사 10,419개의 z를 구해 KMeans(512)</td><td>학습. 그래서 기사의 c3도 바뀔 수 있음</td></tr>
+  </table></div>
+  <p>손실은 기존과 같은 네 가지(복원 1.0 · 코드북 0.25 · commitment 0.1 · 고유성 0.05)를 C3 한 단계에만 건다. 고유성 손실은 (c1, c2, c3)가 모두 같은 기사 쌍에만 벌점을 주므로, 지금은 “같은 C2 안에서 C3까지 같은 기사”만 밀어낸다.</p>
+  <p>나머지 숫자 설정(lr 2e-4, batch 256, AdamW, 10 epoch마다 평가, patience 20, 가장 복원 손실이 작은 checkpoint)은 V1 · H · R과 <b>전부 같다</b>. 새로 고른 것은 α · γ · C2 개수뿐이다.</p>
+  <div class="box soft"><p><b>새 기사(Validation · test 전용 2,741개)의 SID</b>: 5번 규칙으로 C2를 받은 뒤, 같은 인코더 · C3 코드북으로 c3를 고른다. c4는 (c1, c2, c3)가 같은 기사끼리 구분 번호.</p></div>
+</div></section>
+
+<section id="newart"><div class="wrap">
+  <h2><span class="no">5</span>새 기사 배정 규칙 (규칙 A)</h2>
+  <p class="point">Validation · test 기간에 처음 나온 기사는 시간 순서대로 하나씩, “이미 있는 사건에 붙일지, 새 사건을 만들지” 정한다. 미래 정보는 안 쓴다.</p>
+  <ol class="steps">
+    <li><b>후보 사건 찾기.</b> 아래 세 조건을 <b>모두</b> 만족하는 사건(Train 사건 + 앞서 만든 새 사건).
+      <ul><li>같은 카테고리</li><li>0 ≤ 기사 시각 − 사건의 마지막 기사 시각 ≤ 72시간</li><li>기사 개체와 <b>사건 개체 합집합</b>의 IDF 가중 Jaccard ≥ 0.3</li></ul></li>
+    <li><b>후보가 있으면</b> 유사도가 가장 큰 사건에 붙인다(같으면 사건 번호 작은 쪽). 그 사건의 C2를 그대로 받고, 사건의 개체 합집합과 마지막 시각을 갱신한다.</li>
+    <li><b>후보가 없으면</b> 새 사건을 만든다. C2는 자기 카테고리 번호대 안에서 e5와 가장 가까운 C2 중심. Train에 없는 카테고리(&lt;UNK&gt;)는 128개 전체 중 가장 가까운 중심.</li>
+    <li>코사인 대체 규칙 · 사건 합치기 · 앞 기사 다시 배정은 하지 않는다.</li>
+  </ol>
+  <h3>Train 사건 묶기와 무엇이 다른가</h3>
+  <div class="scroll"><table>
+    <tr><th></th><th>Train 사건</th><th>새 기사 배정</th></tr>
+    <tr><td>비교 방식</td><td>모든 기사 쌍을 비교, 이어진 덩어리</td><td>시간 순서로 하나씩, 사건 개체 합집합과 비교</td></tr>
+    <tr><td>시간 기준</td><td>두 기사 간격 72시간 (앞뒤 모두)</td><td>사건의 <b>마지막</b> 기사부터 <b>앞으로만</b> 72시간</td></tr>
+    <tr><td>결과 (실제)</td><td>10,419개 → 9,794 사건</td><td>2,741개 중 106개 붙음, 2,635개(96.1%) 새 사건</td></tr>
+  </table></div>
+  <p>새 기사 C2는 63 ~ 95종류가 쓰였고, 번호대를 벗어난 경우는 0이다. 96%가 새 사건이 된 이유는 12번 진단에 있다.</p>
+</div></section>
+
+<section id="check"><div class="wrap">
+  <h2><span class="no">6</span>돌리기 전 점검 7가지</h2>
+  <p class="point">본 학습 전에 한 번에 도는 점검을 만들어 가짜 데이터와 AWS에서 모두 통과시켰다. 일부러 틀린 입력은 모두 잡아냈다.</p>
+  <div class="scroll"><table>
+    <tr><th>#</th><th>무엇을</th><th>통과 기준</th></tr>
+    <tr><td>P1</td><td>설정 대조</td><td>RQ-VAE · Transformer 설정이 V1 · H · R과 항목별로 같음</td></tr>
+    <tr><td>P2</td><td>C2 배분</td><td>네 설정 모두 합 128, 1 ≤ k_c ≤ 사건 수, 따로 다시 계산한 값과 같음, 번호대 · 중심 · 잔차 확인</td></tr>
+    <tr><td>P3</td><td>새 기사 규칙</td><td>사건 생성 · 갱신 · C2 상속, &lt;UNK&gt; 예외가 전수 재구현과 같음</td></tr>
+    <tr><td>P4</td><td>후보 비교</td><td>기존과 같은 규칙 · seed, 한 행 안 (c1, c2, c3) 동점 0, SID와 무관한 부분(사용자 · 시각 · 히스토리) 같음, Validation / test 시간 분리</td></tr>
+    <tr><td>P5</td><td>1 epoch 시험</td><td>손실 · 기울기 경로 · C2 중심 고정 · C3 학습 · 저장 / 복원</td></tr>
+    <tr><td>P6</td><td>누수</td><td>클릭 수 = Train 기간만, 사건 · 중심 · IDF = Train 기사만, 미래 사건에 안 붙음</td></tr>
+    <tr><td>P7</td><td>설정 파일</td><td>구조 때문에 바뀌는 설정 항목 없음 (바뀐 것은 모두 코드)</td></tr>
+  </table></div>
+  <p>그 밖에: 카테고리 제한 없이 다시 묶으면 기존 Train 사건 9,794개와 <b>똑같이</b> 나오는지 먼저 확인했고(다르면 멈춤), 결과 폴더가 이미 있으면 덮어쓰지 않고 멈추게 했다.</p>
+</div></section>
+
+<section id="order"><div class="wrap">
+  <h2><span class="no">7</span>실험 순서와 설정 고르는 규칙</h2>
+  <p class="point">모든 모델이 같은 규칙: 후보 설정은 seed 42로만 학습해 Validation 1등을 고르고, 고른 것 하나만 seed 123 · 2026을 더 돌린다. test는 마지막에 한 번.</p>
+  <ul class="tl">
+    <li><span class="d">12/5</span>사건 묶음 기반 C2 제안</li>
+    <li><span class="d">12/7</span>구조 확정, 기존 코드와 대조, 점검 7가지 설계</li>
+    <li><span class="d">12/8</span>전처리(네 설정) → 새 기사 배정 → 설정별 RQ-VAE → SID → 후보 → Transformer(seed 42, Validation만) → 1등 α 0.5 · γ 1 → seed 123 · 2026 → test 한 번: <b>28.87%</b></li>
+    <li><span class="d">12/8 ~ 12/9</span>튜닝 1: C2 설정 범위를 넓혀 9개 비교 (19:32 ~ 06:11, 약 10시간 40분)</li>
+    <li><span class="d">튜닝 2</span>같은 SID로 Transformer lr × dropout 12개 그리드 → 5e-5 · 0.2: <b>28.83%</b></li>
+    <li><span class="d">12/10</span>같은 후보 파일에서 NAML · NRMS(두 가지) · TIGER, seed 3개씩</li>
+    <li><span class="d">12/10</span>진단: 새 사건 이유, 시간 때문에 막힌 경우, 개체 없는 기사, Train vs Validation</li>
+  </ul>
+  <div class="box soft"><b class="t">Validation과 test</b><p>Validation 기간(1주)을 시간 순으로 반 나눈다. 앞 절반 = Validation(설정 · epoch 고르기), 뒤 절반 = test(마지막에 한 번). test는 정한 설정만 돌릴 수 있게 막아 두었다.</p></div>
+  <div class="box soft"><b class="t">후보 파일 (1pos4neg)</b><p>정답 1 + 오답 4. 다섯 개의 (c1, c2, c3)가 모두 달라야 하고, 오답이 4개 안 남는 행은 뺀다. 그래서 SID가 바뀌면 test 행 수도 조금 바뀐다: H 122,680 · R 122,573 · V1 122,668 · C2 고정 <b>122,524</b>. 같은 후보 파일 안에서는 모든 모델이 같은 행이다.</p></div>
+</div></section>
+
+<section id="result"><div class="wrap">
+  <h2><span class="no">8</span>결과: 네 설정 → α 0.5 · γ 1 → 28.87%</h2>
+  <p class="point">C2 칸 128개로 두고 α · γ 네 조합을 비교했다. 클릭을 덜 세게 보고(α 0.5), 수요에 비례해 칸을 준(γ 1) 설정이 1등이었다.</p>
+  <div class="grid2">
+    <div class="chart"><h3>Validation Top-1 (seed 42)</h3><div class="bars" id="fourBars"></div><p class="note">막대는 24%부터 그렸다.</p></div>
+    <div>
+      <div class="scroll"><table>
+        <tr><th>seed</th><th class="n">Validation</th><th class="n">test</th></tr>
+        <tr><td>42</td><td class="n">27.93%</td><td class="n">28.65%</td></tr>
+        <tr><td>123</td><td class="n">27.50%</td><td class="n">29.04%</td></tr>
+        <tr><td>2026</td><td class="n">28.39%</td><td class="n">28.93%</td></tr>
+        <tr class="us"><td>평균</td><td class="n">27.94%</td><td class="n">28.87% ± 0.20</td></tr>
+      </table></div>
+      <p>AUC 0.6022 · MRR 0.5353 · nDCG 0.6502</p>
+    </div>
+  </div>
+  <h3>우리 모델끼리: 같은 Transformer, SID만 바꿈</h3>
+  <div class="bars" id="oursBars"></div>
+  <p class="note">H · R · C2 고정은 후보 파일이 달라 행이 조금 다르다(최대 0.13%). 막대는 25%부터.</p>
+  <div class="box key"><p><b>SID 겹침은 오히려 크게 늘었다.</b> Train 기사 중 다른 기사와 (c1, c2, c3)가 같은 비율: H 약 8.5% → C2 고정 62.7%. 그런데도 Top-1은 1.2% 올랐다. SID가 기사마다 달라야 좋은 것이 아니라, C2가 뜻 있는 묶음인 것이 더 중요해 보인다(원인 분석은 아직).</p></div>
+</div></section>
+
+<section id="tune"><div class="wrap">
+  <h2><span class="no">9</span>튜닝: C2 설정 9개 + Transformer 12개 → 28.83%</h2>
+  <p class="point">범위를 넓혀 다시 골라도 같은 C2 설정이 1등이었고, Transformer를 튜닝해도 test는 28.83%로 거의 같았다.</p>
+  <h3>튜닝 1: C2 설정 9개 (Validation, seed 42)</h3>
+  <p>원래 네 개에 α 0 · 0.25, γ 1.5, C2 칸 256을 더했다. 원래 네 개는 예전 폴더의 결과를 그대로 읽었다.</p>
+  <div class="bars" id="nineBars"></div>
+  <p class="note">막대는 24%부터. 1등과 2등 차이 0.60%.</p>
+
+  <h3>튜닝 2: Transformer lr × dropout 12개 (C2 α 0.5 · γ 1 고정)</h3>
+  <div class="scroll"><table class="heat">
+    <tr><th>lr \ dropout</th><th class="n">0</th><th class="n">0.1</th><th class="n">0.2</th><th class="n">0.3</th></tr>
+    <tr><td>5e-5</td><td class="n h1">27.95</td><td class="n h3">28.52</td><td class="n h4">28.69</td><td class="n h2">28.40</td></tr>
+    <tr><td>1e-4</td><td class="n h1">27.80</td><td class="n h2">28.10</td><td class="n h2">28.21</td><td class="n h1">27.99</td></tr>
+    <tr><td>2e-4</td><td class="n h0">27.49</td><td class="n h1">27.86</td><td class="n h2">28.12</td><td class="n h1">27.85</td></tr>
+  </table></div>
+  <p class="note">Validation Top-1 %, seed 42. 나머지 설정은 V1 그대로. 5e-5 · 0은 튜닝 전과 같은 설정인데 27.93 → 27.95로 조금 다르다(GPU 계산이 매번 완전히 같지는 않음).</p>
+  <div class="scroll"><table>
+    <tr><th></th><th>설정</th><th class="n">Validation (3 seed)</th><th class="n">test (3 seed)</th><th>seed별 test</th></tr>
+    <tr><td>튜닝 전</td><td>V1 그대로 (5e-5 · 0)</td><td class="n">27.94%</td><td class="n">28.87% ± 0.20</td><td>28.65 / 29.04 / 28.93</td></tr>
+    <tr><td>튜닝 후</td><td>5e-5 · dropout 0.2</td><td class="n">28.24%</td><td class="n">28.83% ± 0.04</td><td>28.87 / 28.83 / 28.79</td></tr>
+  </table></div>
+  <div class="box key"><b class="t">튜닝 전후는 같은 SID · 같은 test 행</b><p>RQ-VAE · SID · 후보 파일은 다시 만들지 않고 예전 것을 그대로 읽었다. Transformer만 다시 학습했다. 그래서 두 숫자는 같은 122,524행에서 잰 것이다.</p></div>
+  <p>주 비교에는 <b>튜닝 전 28.87%</b>를 쓴다. NAML · NRMS · TIGER도 C2 고정 후보에서 다시 고르지 않았기 때문이다. 튜닝 후 숫자는 “다시 골라도 거의 같다”는 보충 근거로만 쓴다.</p>
+</div></section>
+
+<section id="same"><div class="wrap">
+  <h2><span class="no">10</span>같은 행 비교: NAML · NRMS · TIGER</h2>
+  <p class="point">C2 고정 후보 파일(test 122,524행)에서 다섯 모델을 같은 규칙으로 돌렸다. 우리 모델은 NAML 다음 2등이다.</p>
+  <div class="scroll"><table>
+    <tr><th>모델</th><th>설정</th><th class="n">test (3 seed)</th><th class="n">Validation</th><th class="n">H 후보 대비</th></tr>
+    <tr><td>NAML</td><td>H에서 고른 lr 2e-4 · dropout 0.3</td><td class="n">29.37% ± 0.40</td><td class="n">27.94%</td><td class="n">+0.06%</td></tr>
+    <tr class="us"><td>우리 Transformer</td><td>V1 그대로</td><td class="n">28.87% ± 0.20</td><td class="n">27.94%</td><td class="n">+1.20%</td></tr>
+    <tr><td>NRMS 제목+부제목</td><td>H에서 고른 2e-4 · 0.1</td><td class="n">26.24% ± 0.27</td><td class="n">25.74%</td><td class="n">−0.16%</td></tr>
+    <tr><td>NRMS 제목</td><td>H에서 고른 2e-4 · 0.2</td><td class="n">24.71% ± 0.42</td><td class="n">25.40%</td><td class="n">−0.35%</td></tr>
+    <tr><td>TIGER</td><td>우리 V1 설정 그대로</td><td class="n">21.53% ± 0.29</td><td class="n">20.22%</td><td class="n">+1.34%</td></tr>
+  </table></div>
+  <ul>
+    <li><b>NAML은 거의 그대로</b>(29.31 → 29.37), <b>우리는 1.20% 올라</b> 차이가 1.64% → 0.50%로 줄었다.</li>
+    <li>NAML · NRMS는 SID를 안 쓰고 제목 글자로 기사를 표현하므로, 후보 파일이 바뀌어도 거의 같다. 우리 모델과 TIGER는 SID를 쓰므로 C2 고정의 영향을 받는다.</li>
+    <li>Validation에서는 NAML과 우리가 27.94%로 같다.</li>
+  </ul>
+  <div class="box soft"><b class="t">공정한가</b>
+    <ul>
+      <li>C2 고정 후보에서는 아무도 설정을 다시 고르지 않았다(우리 = V1 값, 나머지 = H에서 고른 값). 공정.</li>
+      <li>NAML · NRMS는 그리드 가장자리(lr 2e-4)를 골랐다. 범위를 넓히면 조금 더 오를 수 있다.</li>
+      <li>RQ-VAE 쪽에서 새로 고른 것은 α · γ · 칸 수 9개뿐(NAML 그리드 9칸과 횟수 비슷).</li>
+    </ul></div>
+</div></section>
+
+<section id="tiger"><div class="wrap">
+  <h2><span class="no">11</span>TIGER 결과</h2>
+  <p class="point">TIGER도 C2 고정에서 1.34% 올랐지만 21.53%로 무작위(20%) 근처다. 후보 중 고르기가 아니라 정답 SID를 만들어 내도록 배우는 모델이라 이 과제에 약하다.</p>
+  <p>TIGER는 T5 인코더-디코더로 다음 기사의 SID를 c1 → c2 → c3 순서로 생성하고, 후보 점수 = 그 후보 SID를 만들어 낼 확률이다.</p>
+  <div class="scroll"><table>
+    <tr><th>seed</th><th class="n">가장 좋은 epoch</th><th class="n">Validation</th><th class="n">test</th><th class="n">AUC</th><th class="n">MRR</th><th class="n">nDCG</th><th class="n">c3 맞힌 비율</th></tr>
+    <tr><td>42</td><td class="n">1</td><td class="n">20.19%</td><td class="n">21.50%</td><td class="n">0.5263</td><td class="n">0.4733</td><td class="n">0.6027</td><td class="n">1.02%</td></tr>
+    <tr><td>123</td><td class="n">1</td><td class="n">20.40%</td><td class="n">21.83%</td><td class="n">0.5329</td><td class="n">0.4773</td><td class="n">0.6058</td><td class="n">1.20%</td></tr>
+    <tr><td>2026</td><td class="n">1</td><td class="n">20.06%</td><td class="n">21.26%</td><td class="n">0.5233</td><td class="n">0.4709</td><td class="n">0.6008</td><td class="n">1.12%</td></tr>
+  </table></div>
+  <ul>
+    <li>모든 seed에서 <b>epoch 1이 가장 좋고</b> 그 뒤 Validation이 계속 떨어진다(약 20.2% → epoch 6에 18.5%).</li>
+    <li>점수를 자리별로 끊어 보면 c1만 쓸 때 약 25.7%, c1 + c2까지 약 25.3%, c3까지 더하면 21.5%. <b>c3가 점수를 깎는다</b>(c3 맞힌 비율 약 1%).</li>
+    <li>후보 파일별 TIGER(v1 설정): H 20.19% · R 20.63% · C2 고정 21.53%. 공개 설정(ref)은 H · R · V1에서만 seed 42로 참고: 17.30 · 17.77 · 16.69%. C2 고정에서는 ref를 돌리지 않았다.</li>
+  </ul>
+</div></section>
+
+<section id="diag"><div class="wrap">
+  <h2><span class="no">12</span>진단: 새 기사는 왜 96%가 새 사건이 됐나</h2>
+  <p class="point">가장 큰 이유는 “개체가 거의 안 겹친다”(65%)와 “개체가 아예 없다”(30%)다. 시간 조건 때문에 막힌 경우는 10%뿐이다.</p>
+  <h3>새 사건 2,635개의 이유 (72시간 안 같은 카테고리 사건 기준)</h3>
+  <div class="stack" role="img" aria-label="유사도 0.3 미만 65.3%, 개체 없음 29.8%, 72시간 안 같은 카테고리 사건 없음 5.0%">
+    <span style="width:65.3%;background:var(--warn)">유사도 &lt; 0.3 · 65.3%</span>
+    <span style="width:29.8%;background:#e3a07a;color:#3a1a08">개체 없음 · 29.8%</span>
+    <span style="width:5%;background:#9aa1ad"></span>
+  </div>
+  <div class="legend"><span><i style="background:var(--warn)"></i>유사도 0.3 미만 1,720개</span><span><i style="background:#e3a07a"></i>개체 없음 784개</span><span><i style="background:#9aa1ad"></i>72시간 안 같은 카테고리 사건 없음 131개 (5.0%)</span></div>
+  <div class="grid2" style="margin-top:16px">
+    <div>
+      <h3 style="margin-top:0">유사도 0.3 미만 1,720개</h3>
+      <ul>
+        <li>80%는 가장 비슷한 사건과도 유사도 0.1 미만, 53%는 겹치는 개체가 <b>하나도 없음</b>.</li>
+        <li>0.2 ~ 0.3에 걸린 것은 7%뿐.</li>
+        <li>기준을 낮춰도 새 사건 비율은 천천히 준다: 0.25 → 94.4%, 0.2 → 92.3%, 0.15 → 89.4%, 0.1 → 85.1%.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-top:0">개체 없음 784개</h3>
+      <ul>
+        <li>개체가 아예 추출되지 않은 기사 753개 + 흔한 개체(48개)만 있어서 다 빠진 기사 31개.</li>
+        <li>Train에서도 같은 기사 2,266개(21.7%)는 모두 혼자 사건이다. 규칙이 같으니 결과도 같다.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>유사도는 넘었는데 시간 때문에 막힌 경우</h3>
+  <p>배정 규칙을 그대로 다시 돌리면서 72시간 밖 사건과의 유사도도 함께 쟀다(다시 돌린 배정은 저장된 결과와 같음).</p>
+  <ul>
+    <li>새 사건 2,635개 중 <b>268개(10.2%)</b>는 유사도 0.3 이상인 사건이 있었지만 시간 조건으로 막혔다. 그 중 245개(91.4%)는 Train 사건.</li>
+    <li>막힌 시간 간격: 기사가 사건보다 <b>먼저</b> 나옴 90개(34%), 72시간 ~ 4일 8개, 4 ~ 7일 27개, 1 ~ 2주 25개, <b>2주 이상 118개(44%)</b>. 유사도 중앙값 0.425.</li>
+    <li>새 기사 발행일은 2000-10-20 ~ 2023-06-01로 넓다(오래된 기사가 다시 노출되는 경우).</li>
+    <li>시간 조건을 완전히 없애도 새 사건 비율은 많아야 약 86%까지만 내려간다(대략 계산).</li>
+  </ul>
+  <h3>Train과 Validation은 다르게 묶이나</h3>
+  <p>규칙은 같다(개체 유사도 0.3, 72시간, 같은 카테고리, 흔한 개체 제외). 다른 점은 Train은 모든 기사 쌍을 비교해 앞뒤 72시간 모두 보고, 새 기사는 시간 순서대로 사건의 마지막 기사부터 앞으로만 본다는 것. 개체 없는 기사가 혼자 사건이 되는 것은 둘 다 같다.</p>
+  <div class="box warn"><p><b>정리:</b> C2 고정에서 오른 것은 Train에서 만든 C2 묶음 덕분으로 보인다(아직 나눠서 확인하지는 않음). Validation · test 새 기사는 대부분 Train 사건에 붙지 못하고, “카테고리 안에서 e5가 가장 가까운 C2 중심”으로 C2를 받는다. 즉 새 기사에서는 사건보다 <b>내용 근접</b>이 C2를 정하고 있다.</p></div>
+</div></section>
+
+<section id="time"><div class="wrap">
+  <h2><span class="no">13</span>걸린 시간 (GPU 1개)</h2>
+  <div class="scroll"><table>
+    <tr><th>실험</th><th>단위</th><th class="n">걸린 시간</th><th>메모</th></tr>
+    <tr><td>C2 전처리 + 새 기사 배정</td><td>네 설정 한 번에</td><td class="n">몇 분</td><td>CPU</td></tr>
+    <tr><td>RQ-VAE (C3만)</td><td>설정 하나</td><td class="n">약 8 ~ 9분</td><td></td></tr>
+    <tr><td>우리 Transformer</td><td>설정 하나 (학습 + Validation)</td><td class="n">약 50분 ~ 1시간</td><td>가장 길 때 1시간 42분</td></tr>
+    <tr><td>C2 설정 튜닝 전체</td><td>RQ-VAE + Transformer 5쌍</td><td class="n">약 10시간 40분</td><td>12/8 19:32 ~ 12/9 06:11</td></tr>
+    <tr><td>NAML · C2 고정</td><td>seed 3개</td><td class="n">7시간 11분</td><td>seed당 약 2시간 23분</td></tr>
+    <tr><td>NRMS 제목+부제목 · C2 고정</td><td>seed 3개</td><td class="n">3시간 28분</td><td></td></tr>
+    <tr><td>NRMS 제목 · C2 고정</td><td>seed 3개</td><td class="n">3시간 22분</td><td></td></tr>
+    <tr><td>TIGER · C2 고정</td><td>seed 3개</td><td class="n">49분</td><td>seed당 약 16분</td></tr>
+  </table></div>
+</div></section>
+
+<section id="settings"><div class="wrap">
+  <h2><span class="no">14</span>설정 한 장</h2>
+  <div class="scroll"><table>
+    <tr><th>부분</th><th>설정</th><th>어디서 왔나</th></tr>
+    <tr><td>사건 묶기</td><td>IDF 가중 Jaccard ≥ 0.3, 72시간, union-find, 흔한 개체(Train 1% 이상) 제외, <b>같은 카테고리만</b></td><td>기존 규칙 + 카테고리 제한</td></tr>
+    <tr><td>C2</td><td>α 0.5 · γ 1 · 128칸, 카테고리별 가중 KMeans(n_init 10, seed 42)</td><td>Validation으로 고름 (9개 중 1등)</td></tr>
+    <tr><td>RQ-VAE</td><td>768 → 512 → 128, C3 512칸, lr 2e-4, batch 256, AdamW, fp16, 손실 1.0 / 0.25 / 0.1 / 고유성 0.05 (margin 0.5), 복원 손실 최소 checkpoint, seed 42</td><td>V1 그대로</td></tr>
+    <tr><td>후보</td><td>정답 1 + 오답 4, (c1, c2, c3) 모두 다름, 오답 추첨 seed 42 한 번</td><td>기존 규칙</td></tr>
+    <tr><td>Transformer</td><td>인코더 2 + 디코더 2층, d 256, head 8, FFN 1024, lr 5e-5, dropout 0, batch 128, 히스토리 50, 최대 30 epoch (patience 5), 점수 = c1 · c2 · c3 자리 점수의 합, 후보 5개 비교 손실</td><td>V1 그대로</td></tr>
+    <tr><td>모델 seed</td><td>42 · 123 · 2026</td><td>공통</td></tr>
+  </table></div>
+</div></section>
+
+<section id="end"><div class="wrap">
+  <h2><span class="no">15</span>결론 · 한계 · 다음 할 일</h2>
+  <div class="grid2">
+    <div class="box ok"><b class="t">알게 된 것</b>
+      <ul>
+        <li>C2를 카테고리 안 사건 묶음으로 고정하면 같은 Transformer가 1.2% 오른다(27.67 → 28.87%).</li>
+        <li>범위를 넓혀 다시 골라도 같은 설정(α 0.5 · γ 1 · 128)이 1등, Transformer 튜닝해도 28.83%. 결과가 설정 운이 아니다.</li>
+        <li>SID 겹침이 8.5% → 62.7%로 늘어도 성능은 올랐다.</li>
+        <li>같은 행에서 NAML과 차이 0.50%, Validation은 같음.</li>
+      </ul></div>
+    <div class="box warn"><b class="t">한계</b>
+      <ul>
+        <li>새 기사 96%가 Train 사건에 못 붙는다. 사건 정보가 Validation · test에는 거의 전해지지 않는다.</li>
+        <li>개체 없는 기사(Train 21.7%)는 언제나 혼자 사건.</li>
+        <li>왜 오르는지(C2 묶음 덕인지, 겹침이 늘어서인지)는 아직 나눠 보지 않았다.</li>
+        <li>히스토리 50 한 가지만 했다.</li>
+      </ul></div>
+  </div>
+  <h3>다음 할 일 (후보)</h3>
+  <ol>
+    <li><b>정답 기사 종류별 분석</b>: 정답이 Train 사건에 붙은 기사 / 새 사건 / 개체 없음일 때 각각 Top-1을 나눠 보기.</li>
+    <li><b>히스토리 5 실험</b>: 히스토리 50에서 고른 설정 그대로 세 모델 비교. 짧은 히스토리에서 NRMS · NAML이 더 떨어지는지.</li>
+    <li><b>개체 보강</b>: 본문으로 만든 임베딩이나 개체 추출로 개체 없는 기사 줄이기.</li>
+    <li><b>인기 · 최신성</b>: 새 기사가 대부분 새 사건이므로, 클릭 수나 발행 시각 정보를 함께 쓰는 방법.</li>
+  </ol>
+</div></section>
+
+<section id="terms" style="border-bottom:0"><div class="wrap">
+  <h2><span class="no">16</span>용어</h2>
+  <div class="scroll"><table>
+    <tr><th>용어</th><th>뜻</th></tr>
+    <tr><td>SID</td><td>기사를 나타내는 숫자 네 자리 (c1, c2, c3, c4)</td></tr>
+    <tr><td>코드북</td><td>코드마다 대표 벡터를 하나씩 모아 둔 표. 기사를 가장 가까운 코드에 붙인다.</td></tr>
+    <tr><td>사건</td><td>개체가 겹치고 시간이 가까운 기사 묶음. C2 고정에서는 같은 카테고리 안에서만 만든다.</td></tr>
+    <tr><td>C2 중심</td><td>C2 묶음 안 사건 벡터의 무게 평균. 학습 전에 정해 고정.</td></tr>
+    <tr><td>잔차</td><td>e5 − C2 중심. RQ-VAE는 이것만 받아 C3를 배운다.</td></tr>
+    <tr><td>α</td><td>사건 무게에 클릭을 얼마나 반영할지. 0 = 기사 수만, 1 = 클릭 그대로.</td></tr>
+    <tr><td>γ</td><td>카테고리별 C2 칸 수를 수요에 얼마나 몰아줄지. 0 = 똑같이, 1 = 비례.</td></tr>
+    <tr><td>새 기사</td><td>Train 기간에 없고 Validation · test 기간에 처음 나온 기사 (2,741개)</td></tr>
+    <tr><td>Top-1</td><td>후보 5개 중 정답을 1등으로 고른 비율. 무작위 20%.</td></tr>
+    <tr><td>H · R · V1</td><td>앞선 SID 실험. V1 = 기본 RQ-VAE, H = C2 시작점을 Train 사건 평균으로, R = 카테고리를 뺀 잔차 평균으로.</td></tr>
+  </table></div>
+</div></section>
+
+</main>
+
+<footer><div class="wrap">숫자는 모두 test Top-1(seed 42 · 123 · 2026 평균)이며 따로 적은 곳만 Validation이다. 정치 기사 8개 예시는 설명용 가짜 숫자다.</div></footer>
+
+<script>
+{
+const bar=(rows,lo,hi)=>rows.map(r=>{const w=Math.max(2,(r.v-lo)/(hi-lo)*100);return `<div class="nm">${r.n}</div><div class="tr"><div class="fl ${r.c||''}" style="width:${w}%"></div></div><div class="v">${r.v.toFixed(2)}%${r.s?` <small>${r.s}</small>`:''}</div>`}).join('');
+document.getElementById('heroBars').innerHTML=bar([
+ {n:'NAML',v:29.37,s:'± 0.40'},
+ {n:'우리 Transformer',v:28.87,c:'us',s:'± 0.20'},
+ {n:'NRMS 제목+부제목',v:26.24,s:'± 0.27'},
+ {n:'NRMS 제목',v:24.71,s:'± 0.42'},
+ {n:'TIGER',v:21.53,s:'± 0.29'}],15,30);
+document.getElementById('fourBars').innerHTML=bar([
+ {n:'α 0.5 · γ 1',v:27.93,c:'us'},
+ {n:'α 0.5 · γ 0.5',v:27.33},
+ {n:'α 1 · γ 1',v:26.26},
+ {n:'α 1 · γ 0.5',v:26.05}],24,28.5);
+document.getElementById('oursBars').innerHTML=bar([
+ {n:'C2 고정',v:28.87,c:'us',s:'± 0.20'},
+ {n:'H',v:27.67,s:'± 0.15'},
+ {n:'R',v:27.51,s:'± 0.30'}],25,29.5);
+document.getElementById('nineBars').innerHTML=bar([
+ {n:'α 0.5 · γ 1',v:27.93,c:'us'},
+ {n:'α 0.5 · γ 0.5',v:27.33},
+ {n:'α 0 · γ 1',v:27.14},
+ {n:'α 0.25 · γ 1.5',v:26.97},
+ {n:'α 0.5 · γ 1.5',v:26.80},
+ {n:'α 0.25 · γ 1',v:26.67},
+ {n:'α 1 · γ 1',v:26.26},
+ {n:'α 1 · γ 0.5',v:26.05},
+ {n:'α 0.5 · γ 1 · 256칸',v:25.66}],24,28.5);
+const cats=[['nyheder','2,552','71,666',20,32,23,35],['underholdning','1,896','44,493',16,21,18,22],['sport','1,720','58,223',18,25,21,28],['krimi','1,677','29,448',15,17,15,14],['side9','571','225',6,3,2,1],['forbrug','515','4,710',7,4,6,2],['sex_og_samliv','440','1,402',6,3,4,1],['auto','299','0',4,1,2,1],['nationen','282','8,641',7,4,8,4],['musik','186','6,147',6,2,7,3],['ferie','76','155',3,1,1,1],['biler','64','0',2,1,1,1],['penge','56','8,789',6,3,8,4],['opinionen','22','69',2,1,1,1],['haandvaerkeren','16','1',1,1,1,1],['plus','10','0',1,1,1,1],['play','9','1',1,1,1,1],['incoming','7','0',1,1,1,1],['vin','7','0',1,1,1,1],['om_ekstra_bladet','4','0',1,1,1,1],['services','3','0',1,1,1,1],['dagsorden','3','0',1,1,1,1],['video','2','0',1,1,1,1],['bibliotek','2','307',1,1,2,1],['합','10,419','234,277',128,128,128,128]];
+document.getElementById('catRows').innerHTML=cats.map(c=>`<tr${c[0]==='합'?' style="font-weight:700"':''}><td>${c[0]}</td>${c.slice(1).map(x=>`<td class="n">${x}</td>`).join('')}</tr>`).join('');
+}
+</script>
+</body>
+</html>
