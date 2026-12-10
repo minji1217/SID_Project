@@ -807,27 +807,28 @@ Body: FC København vandt søndag 3-1 over Brøndby IF. Mads Holm blev matchvind
 <p class="note">시간 후보는 "같은 카테고리에서 72시간 안에 있었던 아무 사건"이라 대부분 다른 이야기다. Train 안에서도 두 기사 이상 묶인 기사는 1,071 / 10,419 (10.3%)뿐이라, 이 사건 규칙에서는 기사 대부분이 혼자 사건이다. <b>해석:</b> 94.7%는 규칙이 엄격한 결과이지 개체 부족 때문만은 아니다. 아래에서 못 붙은 1,927개를 가장 가까운 사건 유사도로 나눠 확인했다.</p>
 
 <h3>못 붙은 1,927개를 "가장 비슷한 사건과의 유사도"로 나누면: 대부분 정말 다른 이야기, 아깝게 놓친 것은 123개</h3>
-<p>새 기사 배정을 같은 규칙 · 같은 순서로 다시 돌리면서, 기사마다 72시간 안 같은 카테고리 사건 중 가장 높은 유사도를 0.3 아래까지 기록했다. 다시 돌린 결과는 저장된 배정과 모두 같았다 <b>통과</b>. 아래는 LLM 채움 결과이고, 기존(채우기 전) 값은 받는 대로 채운다.</p>
+<p>새 기사 배정을 같은 규칙 · 같은 순서로 다시 돌리면서, 기사마다 72시간 안 같은 카테고리 사건 중 가장 높은 유사도를 0.3 아래까지 기록했다. 다시 돌린 결과는 저장된 배정과 모두 같았다 <b>통과</b> (기존 · LLM 채움 둘 다).</p>
 <div class="tw"><table class="cases">
-<tr><th>가장 높은 유사도</th><th class="n">기사</th><th class="n">비율</th><th>뜻</th></tr>
-<tr><td data-l="가장 높은 유사도">0 (겹치는 개체 없음)</td><td class="n" data-l="기사">1,094</td><td class="n" data-l="비율">56.8%</td><td data-l="뜻">같은 시간대 사건과 이름이 하나도 안 겹친다 → 다른 이야기</td></tr>
-<tr><td data-l="가장 높은 유사도">0 초과 ~ 0.1</td><td class="n" data-l="기사">455</td><td class="n" data-l="비율">23.6%</td><td data-l="뜻">흔한 편인 이름 하나 정도 겹침 → 거의 다른 이야기</td></tr>
-<tr><td data-l="가장 높은 유사도">0.1 ~ 0.2</td><td class="n" data-l="기사">255</td><td class="n" data-l="비율">13.2%</td><td data-l="뜻">애매</td></tr>
-<tr><td data-l="가장 높은 유사도">0.2 ~ 0.25</td><td class="n" data-l="기사">78</td><td class="n" data-l="비율">4.0%</td><td data-l="뜻">아깝게 놓침 (아래 예시)</td></tr>
-<tr><td data-l="가장 높은 유사도">0.25 ~ 0.3</td><td class="n" data-l="기사">45</td><td class="n" data-l="비율">2.3%</td><td data-l="뜻">아깝게 놓침. 예시를 보면 대부분 같은 이야기나 같은 시리즈</td></tr>
+<tr><th>가장 높은 유사도</th><th class="n">기존</th><th class="n">LLM 채움</th><th>뜻</th></tr>
+<tr><td data-l="가장 높은 유사도">시간 후보 · 개체 다 있는데 못 붙음 (아래 행의 합)</td><td class="n" data-l="기존">1,720</td><td class="n" data-l="LLM 채움">1,927</td><td data-l="뜻">LLM 채움에서 207개 늘었다 (개체가 생긴 새 기사가 들어옴)</td></tr>
+<tr><td data-l="가장 높은 유사도">0 (겹치는 개체 없음)</td><td class="n" data-l="기존">919 (53.4%)</td><td class="n" data-l="LLM 채움">1,094 (56.8%)</td><td data-l="뜻">같은 시간대 사건과 이름이 하나도 안 겹친다 → 다른 이야기</td></tr>
+<tr><td data-l="가장 높은 유사도">0 초과 ~ 0.1</td><td class="n" data-l="기존">449 (26.1%)</td><td class="n" data-l="LLM 채움">455 (23.6%)</td><td data-l="뜻">흔한 편인 이름 하나 정도 겹침 → 거의 다른 이야기</td></tr>
+<tr><td data-l="가장 높은 유사도">0.1 ~ 0.2</td><td class="n" data-l="기존">233 (13.5%)</td><td class="n" data-l="LLM 채움">255 (13.2%)</td><td data-l="뜻">애매</td></tr>
+<tr><td data-l="가장 높은 유사도">0.2 ~ 0.25</td><td class="n" data-l="기존">67 (3.9%)</td><td class="n" data-l="LLM 채움">78 (4.0%)</td><td data-l="뜻">아깝게 놓침 (아래 예시)</td></tr>
+<tr><td data-l="가장 높은 유사도">0.25 ~ 0.3</td><td class="n" data-l="기존">52 (3.0%)</td><td class="n" data-l="LLM 채움">45 (2.3%)</td><td data-l="뜻">아깝게 놓침. 예시를 보면 대부분 같은 이야기나 같은 시리즈</td></tr>
 </table></div>
-<p class="meta">붙은 기사 144개의 유사도는 중앙값 0.426 · 최소 0.301이다.</p>
+<p class="meta">붙은 기사의 유사도: 기존 106개 중앙값 0.393 · 최소 0.305, LLM 채움 144개 중앙값 0.426 · 최소 0.301. <b>해석:</b> 늘어난 207개 중 175개만큼이 "겹치는 개체 0" 구간에서 늘었다 (구간별 증가 수 비교). 새로 개체를 얻은 기사도 대부분 정말 새 이야기로 보인다.</p>
 
 <div class="tw"><table class="cases">
-<tr><th>기준을 낮추면 (어림)</th><th class="n">더 붙는 기사</th><th class="n">새 사건 비율</th></tr>
-<tr><td data-l="기준을 낮추면 (어림)">지금 0.3</td><td class="n" data-l="더 붙는 기사">–</td><td class="n" data-l="새 사건 비율">94.7%</td></tr>
-<tr><td data-l="기준을 낮추면 (어림)">0.25</td><td class="n" data-l="더 붙는 기사">+45</td><td class="n" data-l="새 사건 비율">약 93.1%</td></tr>
-<tr><td data-l="기준을 낮추면 (어림)">0.2</td><td class="n" data-l="더 붙는 기사">+123</td><td class="n" data-l="새 사건 비율">약 90.3%</td></tr>
-<tr><td data-l="기준을 낮추면 (어림)">0.15</td><td class="n" data-l="더 붙는 기사">+237</td><td class="n" data-l="새 사건 비율">약 86.1%</td></tr>
+<tr><th>기준을 낮추면 (어림)</th><th class="n">기존</th><th class="n">LLM 채움</th></tr>
+<tr><td data-l="기준을 낮추면 (어림)">지금 0.3</td><td class="n" data-l="기존">96.1%</td><td class="n" data-l="LLM 채움">94.7%</td></tr>
+<tr><td data-l="기준을 낮추면 (어림)">0.25</td><td class="n" data-l="기존">+52 → 약 94.2%</td><td class="n" data-l="LLM 채움">+45 → 약 93.1%</td></tr>
+<tr><td data-l="기준을 낮추면 (어림)">0.2</td><td class="n" data-l="기존">+119 → 약 91.8%</td><td class="n" data-l="LLM 채움">+123 → 약 90.3%</td></tr>
+<tr><td data-l="기준을 낮추면 (어림)">0.15</td><td class="n" data-l="기존">+220 → 약 88.1%</td><td class="n" data-l="LLM 채움">+237 → 약 86.1%</td></tr>
 </table></div>
 <p class="note">어림: 앞 기사가 붙으며 사건 개체가 늘어 뒤 기사도 붙는 효과는 빼고 셌다. 이 기준은 Train 사건을 만들 때도 같은 값이라, 실제로 바꾸면 Train 사건까지 모두 다시 만들어진다. 그래서 TODO1과는 따로 하는 실험이다.</p>
 
-<p><b>아깝게 놓친 기사 예시</b> (유사도 높은 순 12개 중 7개. 제목은 실제, 우리말 뜻과 판단은 해석)</p>
+<p><b>아깝게 놓친 기사 예시</b> (LLM 채움, 유사도 높은 순 12개 중 7개. 기존 쪽 예시도 대부분 같은 기사다. 제목은 실제, 우리말 뜻과 판단은 해석)</p>
 <div class="tw"><table class="cases">
 <tr><th>새 기사 제목</th><th class="n">유사도</th><th>겹친 개체</th><th>판단 (해석)</th></tr>
 <tr><td data-l="새 기사 제목">Danmark vinder stort i Moldova og er en sejr fra VM<br><span class="meta">덴마크, 몰도바에 대승 · 월드컵까지 1승</span></td><td class="n" data-l="유사도">0.300</td><td data-l="겹친 개체"><code>dbu</code> · <code>andreas skov olsen</code> · <code>yussuf poulsen</code> · <code>qatar</code> 등 6개</td><td data-l="판단 (해석)">같은 경기 · 같은 예선 이야기</td></tr>
@@ -837,8 +838,9 @@ Body: FC København vandt søndag 3-1 over Brøndby IF. Mads Holm blev matchvind
 <tr><td data-l="새 기사 제목">Forsvarer strategi: - Vi prøvede alt<br><span class="meta">전략을 변호: "다 해봤다"</span></td><td class="n" data-l="유사도">0.295</td><td data-l="겹친 개체"><code>monaco</code> · <code>kevin magnussen</code> · <code>max verstappen</code> 등 드라이버 5명</td><td data-l="판단 (해석)">같은 대회 (F1 모나코)</td></tr>
 <tr><td data-l="새 기사 제목">FCK-spillere jubler over Brøndby-scoring: - Helt sindssygt!<br><span class="meta">FCK 선수들, 브뢴뷔 골에 환호</span></td><td class="n" data-l="유사도">0.279</td><td data-l="겹친 개체"><code>viborg</code> · <code>fc nordsjælland</code></td><td data-l="판단 (해석)">같은 리그 같은 라운드. 한 사건으로 볼지는 정의에 따라 다름</td></tr>
 <tr><td data-l="새 기사 제목">Mette muld i mund: Nu håber hun<br><span class="meta">메테 프레데릭센 관련 정치 기사</span></td><td class="n" data-l="유사도">0.289</td><td data-l="겹친 개체"><code>nato</code> · <code>socialdemokratiet</code></td><td data-l="판단 (해석)">애매 (흔한 편인 조직 두 개만 겹침)</td></tr>
+<tr><td data-l="새 기사 제목">Voldsom prisstigning: Landbrugsejendom solgt på Søbylundvej<br><span class="meta">큰 가격 상승: 농가 매매 (기존 쪽 예시)</span></td><td class="n" data-l="유사도">0.292</td><td data-l="겹친 개체"><code>udviklings - og forenklingsstyrelsen</code> (관청 이름)</td><td data-l="판단 (해석)"><b>가짜</b>. 부동산 매매 기사마다 들어가는 정형 문구. 다른 매매 기사와 같은 이야기가 아님</td></tr>
 </table></div>
-<p class="callout"><b>해석:</b> 94.7%의 대부분은 시간 조건(660개)이거나 정말 다른 이야기(유사도 0~0.1, 1,549개)다. 0.3 기준 때문에 놓친 같은 이야기는 많아야 123개(새 기사의 4.5%) 정도다. 놓친 예시 상당수는 F1 · 축구 리그 · 테니스 대회처럼 매주 이어지는 시리즈라, "같은 사건"을 어디까지로 볼지가 기준 값보다 먼저 정할 문제다.</p>
+<p class="callout"><b>해석:</b> 94.7%의 대부분은 시간 조건(660개)이거나 정말 다른 이야기(유사도 0~0.1, 1,549개)다. 0.3 기준 때문에 놓친 같은 이야기는 많아야 123개(새 기사의 4.5%) 정도다. 놓친 예시 상당수는 F1 · 축구 리그 · 테니스 대회처럼 매주 이어지는 시리즈라, "같은 사건"을 어디까지로 볼지가 기준 값보다 먼저 정할 문제다. 부동산 매매 기사처럼 정형 문구의 관청 이름으로 겹치는 가짜도 섞여 있어, 기준만 낮추면 잘못 묶이는 기사도 함께 늘어난다.</p>
 
 <h3>⑦ 다음</h3>
 <div class="plan">
