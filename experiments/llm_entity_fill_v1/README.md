@@ -65,6 +65,7 @@ CUDA_VISIBLE_DEVICES=0 nohup bash experiments/llm_entity_fill_v1/run_regenerate.
 - `diagnose_test_drop.py` (읽기만, 학습 없음): test Top-1 이 왜 내려갔는지. 정답 · 오답 4개가 기존과 같은 문제만 골라 비교, LLM 채운 기사가 낀 문제인지로 나눔, SID 모양, c1 단계 비교.
 - `diagnose_filled_popularity.py` (읽기만, 학습 없음): "채운 기사를 모델이 더 자주 고르게 됐다" 해석 확인. 채운 기사의 정답 비율, 모델이 채운 기사를 1등으로 고른 비율, 채운 기사가 속한 SID 묶음의 Train 정답 비율.
 - `diagnose_entity_counts.py` (읽기만, 학습 없음): 데이터셋 NER 개체와 LLM 개체 비교. 기사당 개체 수, 이상한 모양의 개체 (1~2글자 · 숫자 · 소문자 시작 · 긴 이름 · 같은 이름 여러 종류) 예시, 원래 · 채운 기사별 사건 묶임 비율.
+- `diagnose_old_article_effect.py` (읽기만, 학습 없음): 채운 기사가 덜 클릭되는 것이 "개체 없음" 때문인지 "옛 기사" 때문인지. Test 후보를 Train/새 기사 × 원래/채운 × 기사 나이로 나눠 정답 비율과 모델이 1등으로 고른 비율.
 - 결과: `data/output/llm_entity_fill_v1/regen/` (raw · pre · c2 · regen_compare.json · regen_summary.json),
   RQ-VAE 는 `data/output/rqvae/llmfill_a0p5_g1_lu0.05_m0.5_s42/`. 로그 `~/minji/llmfill_regen_logs/`.
 
@@ -81,4 +82,5 @@ python experiments/llm_entity_fill_v1/tests/test_regen_offline.py   # 원문 복
 python experiments/llm_entity_fill_v1/tests/test_diagnose_drop_offline.py   # test 하락 진단 (가짜 예측)
 python experiments/llm_entity_fill_v1/tests/test_diagnose_popularity_offline.py   # 채운 기사 인기 진단
 python experiments/llm_entity_fill_v1/tests/test_diagnose_entity_counts_offline.py   # NER · LLM 개체 수 · 모양
+python experiments/llm_entity_fill_v1/tests/test_diagnose_old_effect_offline.py   # 옛 기사 효과
 ```

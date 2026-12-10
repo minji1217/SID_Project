@@ -151,7 +151,7 @@ td.rec{color:var(--accent);font-weight:700}
 <body><main>
 
 <header style="display:flex;flex-direction:column;gap:16px">
-<p class="meta">12/10 랩미팅 TODO1 · 계획서 · 1단계 · 2단계 끝 · 3단계 학습 · Test 끝 (28.87% → 28.26%, 원인 진단 중)</p>
+<p class="meta">12/10 랩미팅 TODO1 · 계획서 · 1단계 · 2단계 끝 · 3단계 학습 · Test 끝 (28.87% → 28.26%). 원인 진단 결과 포함</p>
 <h1>개체가 빈 기사 약 3,050개를 LLM으로 채우고, 전처리부터 다시 돌려 비교한다</h1>
 <p class="lead">사건 묶기는 기사 속 개체(사람 · 조직 · 장소 이름)가 겹치는지로만 판단한다. 개체가 없는 기사는 늘 혼자 사건이 된다. 이 기사들에 LLM으로 개체를 채우고, <b>LLM 개체도 원래 개체와 똑같이</b> 다룬다. 채운 원문으로 같은 전처리를 처음부터 다시 돌려 표기 통일 변환표 · IDF · 흔한 개체 목록 · 사건을 새로 만들고, 같은 설정으로 학습해 28.87%와 비교한다.</p>
 <div class="kpis">
@@ -714,7 +714,7 @@ Body: FC København vandt søndag 3-1 over Brøndby IF. Mads Holm blev matchvind
 
 <section>
 <p class="sec-no">10 · 2단계 · 3단계 점검 결과</p>
-<h2>3,050개를 모두 채웠고, 대상 기사의 98%가 사건 비교에 쓸 개체를 얻었다. 그런데 test Top-1은 28.87%에서 28.26%로 조금 낮아졌다 (−0.61%, 아직 확정 아님)</h2>
+<h2>3,050개를 모두 채웠고, 대상 기사의 98%가 사건 비교에 쓸 개체를 얻었다. 그런데 test Top-1은 28.87%에서 28.26%로 조금 낮아졌다 (−0.61%). 채운 기사는 원래 덜 클릭되는데, 개체를 채우자 SID에서 그 표시가 흐려졌기 때문으로 보인다</h2>
 <p>2단계(전체 채우기)와 3단계(원문 복사본 만들기 → 전처리 처음부터 → C2 → 기존과 비교 → RQ-VAE → SID → 후보 → Transformer seed 3개 → Test)가 모두 끝났다. 학습 결과는 ⑦에 있다. 아래 숫자는 모두 AWS에서 나온 실제 값이다 <span class="real">AWS 실제 값</span>. "해석"이라고 적은 문장만 판단이다.</p>
 <div class="kpis">
 <div class="kpi"><b>3,050 / 3,050</b><span>LLM 응답 성공 (실패 0)</span></div>
@@ -897,19 +897,75 @@ Body: FC København vandt søndag 3-1 over Brøndby IF. Mads Holm blev matchvind
 
 <p class="callout"><b>해석:</b> 모델이 LLM 채운 기사를 "고를 만한 기사"로 보게 됐다. 그래서 채운 기사가 정답일 때는 크게 좋아졌지만(+20.89%), 채운 기사는 정답보다 오답으로 9배 더 많이 나와서(21,186 : 2,342, 보통 기사라면 약 4배) 전체로는 손해다. 즉 채운 기사는 원래 덜 클릭되는 기사이고, 예전 SID는 이 기사들을 따로 모아 "잘 안 클릭되는 묶음"으로 학습했을 수 있다. LLM 개체로 이 기사들이 다른 기사와 섞인 묶음으로 옮겨 가면서 그 신호가 흐려진 것으로 보인다. 이 해석이 맞다면, "개체가 없다"는 사실 자체가 기사 종류(짧은 공지, 매매 기사, 9면 코너 등)를 알려 주는 정보였다. 그러면 모든 기사의 개체를 LLM으로 다시 뽑아도 이 손실은 해결되지 않는다.</p>
 
-<p><b>해석을 확인하는 진단 (학습 없음, 다음에 돌림)</b></p>
+<h3>해석 확인 결과: 맞다. 채운 기사는 원래 덜 클릭되고, 예전 모델은 그것을 알고 덜 골랐다. 개체를 채운 뒤에는 그 구분이 사라졌다</h3>
+<p>학습 없이 저장된 후보 파일 · SID · Test 예측만 읽어서 셌다. 후보 1개 = 정답 1 + 오답 4라서, 클릭 가능성이 보통인 기사는 후보로 나왔을 때 정답인 비율이 약 20%다.</p>
+<p><b>A. 채운 기사는 덜 클릭된다</b></p>
 <div class="tw"><table class="cases">
-<tr><th>보는 것</th><th>해석이 맞다면</th></tr>
-<tr><td data-l="보는 것">A. 후보로 나왔을 때 정답인 비율: 채운 기사 vs 나머지 (Train 후보 · Test 후보)</td><td data-l="해석이 맞다면">채운 기사가 나머지보다 낮다 (보통 기사는 약 20%)</td></tr>
-<tr><td data-l="보는 것">B. 같은 문제에서 모델이 채운 기사를 1등으로 고른 비율 (seed별)</td><td data-l="해석이 맞다면">기존보다 LLM 채움에서 높다. 특히 채운 기사가 오답일 때도 더 고른다</td></tr>
-<tr><td data-l="보는 것">C. 채운 기사가 속한 SID 묶음의 Train 정답 비율, 묶음 안 채운 기사 비율</td><td data-l="해석이 맞다면">묶음 정답 비율은 올라가고 (덜 클릭되는 묶음 → 보통 묶음), 채운 기사끼리 모인 정도는 줄었다</td></tr>
+<tr><th>후보 파일</th><th class="n">채운 기사: 등장 · 정답 비율</th><th class="n">나머지: 등장 · 정답 비율</th><th class="n">채운 ÷ 나머지</th></tr>
+<tr><td data-l="후보 파일">Train 후보</td><td class="n" data-l="채운 기사: 등장 · 정답 비율">42,614 · <b>10.21%</b></td><td class="n" data-l="나머지: 등장 · 정답 비율">1,120,621 · 20.37%</td><td class="n" data-l="채운 ÷ 나머지">0.50배</td></tr>
+<tr><td data-l="후보 파일">Test 후보</td><td class="n" data-l="채운 기사: 등장 · 정답 비율">25,277 · <b>9.36%</b></td><td class="n" data-l="나머지: 등장 · 정답 비율">587,343 · 20.46%</td><td class="n" data-l="채운 ÷ 나머지">0.46배</td></tr>
+</table></div>
+<div class="tw"><table class="cases">
+<tr><th>Test 후보 속 채운 기사 종류</th><th class="n">등장</th><th class="n">정답 비율</th></tr>
+<tr><td data-l="Test 후보 속 채운 기사 종류">Train 기사 · 원래 개체 없음</td><td class="n" data-l="등장">13,453</td><td class="n" data-l="정답 비율"><b>2.01%</b></td></tr>
+<tr><td data-l="Test 후보 속 채운 기사 종류">Train 기사 · 흔한 개체만</td><td class="n" data-l="등장">786</td><td class="n" data-l="정답 비율">9.29%</td></tr>
+<tr><td data-l="Test 후보 속 채운 기사 종류">새 기사 · 원래 개체 없음</td><td class="n" data-l="등장">6,989</td><td class="n" data-l="정답 비율">19.75%</td></tr>
+<tr><td data-l="Test 후보 속 채운 기사 종류">새 기사 · 흔한 개체만</td><td class="n" data-l="등장">4,049</td><td class="n" data-l="정답 비율">15.86%</td></tr>
+</table></div>
+<p class="note">Test에서 덜 클릭되는 쪽은 주로 <b>개체가 없던 Train 기사</b>다 (2.01%). 개체가 없던 새 기사는 보통 기사와 비슷하다 (19.75%). Train 기사는 Test 노출 시각에는 이미 오래된 기사라서, "개체 없음" 때문인지 "옛 기사" 때문인지는 아래 남은 질문에서 나눠 본다.</p>
+<p><b>B. 모델이 채운 기사를 1등으로 고른 비율 (채운 기사가 후보에 있는 같은 문제 23,528개)</b></p>
+<div class="tw"><table class="cases">
+<tr><th>seed</th><th class="n">무작위로 고르면</th><th class="n">기존</th><th class="n">LLM 채움</th><th class="n">채운 기사가 오답일 때 기존 → LLM 채움</th></tr>
+<tr><td data-l="seed">42</td><td class="n" data-l="무작위로 고르면">21.32%</td><td class="n" data-l="기존">12.96%</td><td class="n" data-l="LLM 채움">20.87%</td><td class="n" data-l="채운 기사가 오답일 때 기존 → LLM 채움">9.68% → 17.15%</td></tr>
+<tr><td data-l="seed">123</td><td class="n" data-l="무작위로 고르면">21.32%</td><td class="n" data-l="기존">5.81%</td><td class="n" data-l="LLM 채움">25.04%</td><td class="n" data-l="채운 기사가 오답일 때 기존 → LLM 채움">4.38% → 20.43%</td></tr>
+<tr><td data-l="seed">2026</td><td class="n" data-l="무작위로 고르면">21.32%</td><td class="n" data-l="기존">17.57%</td><td class="n" data-l="LLM 채움">22.15%</td><td class="n" data-l="채운 기사가 오답일 때 기존 → LLM 채움">13.43% → 18.02%</td></tr>
+</table></div>
+<p class="note">기존 모델은 세 seed 모두 채운 기사를 무작위보다 덜 골랐다. 덜 클릭되는 기사이므로 맞는 행동이다. LLM 채움 뒤에는 거의 무작위 수준이 됐고, 채운 기사가 오답일 때도 더 고르게 됐다.</p>
+<p><b>C. 채운 기사가 속한 SID 묶음 (Test 후보에 나온 채운 기사 기준)</b></p>
+<div class="tw"><table class="cases">
+<tr><th>묶음 단위</th><th class="n">묶음의 Train 정답 비율</th><th class="n">묶음 안 채운 기사 비율</th><th class="n">Train 후보에 없는 묶음</th></tr>
+<tr><td data-l="묶음 단위">(c1,c2) · 채운 기사</td><td class="n" data-l="묶음의 Train 정답 비율">15.76% → 14.73%</td><td class="n" data-l="묶음 안 채운 기사 비율">24.79% → 25.78%</td><td class="n" data-l="Train 후보에 없는 묶음">0.01% → 0.01%</td></tr>
+<tr><td data-l="묶음 단위">(c1,c2) · 나머지</td><td class="n" data-l="묶음의 Train 정답 비율">19.44% → 19.29%</td><td class="n" data-l="묶음 안 채운 기사 비율">15.48% → 15.01%</td><td class="n" data-l="Train 후보에 없는 묶음">0.00% → 0.00%</td></tr>
+<tr><td data-l="묶음 단위"><b>(c1,c2,c3) · 채운 기사</b></td><td class="n" data-l="묶음의 Train 정답 비율"><b>2.37% → 8.39%</b></td><td class="n" data-l="묶음 안 채운 기사 비율"><b>75.08% → 47.95%</b></td><td class="n" data-l="Train 후보에 없는 묶음">43.28% → 22.00%</td></tr>
+<tr><td data-l="묶음 단위">(c1,c2,c3) · 나머지</td><td class="n" data-l="묶음의 Train 정답 비율">10.50% → 12.37%</td><td class="n" data-l="묶음 안 채운 기사 비율">5.60% → 4.56%</td><td class="n" data-l="Train 후보에 없는 묶음">59.46% → 65.28%</td></tr>
+</table></div>
+<p class="note">왼쪽이 기존, 오른쪽이 LLM 채움이다. "묶음의 Train 정답 비율"은 Train 후보에 그 묶음이 있을 때만 계산했다. (c1,c2) 단계에서는 거의 그대로이고, 차이는 맨 아래 c3 단계에서 생겼다. 예전에는 채운 기사들이 자기들끼리 모인 c3 코드(묶음의 75%가 채운 기사)를 받았고, 그 코드는 Train에서 거의 정답이 아니었다 (2.37%). 즉 그 코드 자체가 "잘 안 클릭됨" 표시였다.</p>
+<h3>데이터셋 NER과 LLM 개체의 양 · 모양: 비슷하다</h3>
+<p>"데이터셋 NER이 개체를 훨씬 덜 뽑고 이상한 개체가 많아서 LLM 개체와 섞이며 성능이 떨어졌을 수 있다"는 가설도 세어 봤다.</p>
+<div class="tw"><table class="cases">
+<tr><th>기사</th><th class="n">기사 수</th><th class="n">개체 종류 평균 (중앙값)</th><th class="n">사건 비교용 평균 (중앙값)</th><th class="n">사건 비교용 2개 이하</th></tr>
+<tr><td data-l="기사">Train · 원래 기사 (NER)</td><td class="n" data-l="기사 수">8,153</td><td class="n" data-l="개체 종류 평균 (중앙값)">9.8 (8)</td><td class="n" data-l="사건 비교용 평균 (중앙값)">8.2 (7)</td><td class="n" data-l="사건 비교용 2개 이하">12.7%</td></tr>
+<tr><td data-l="기사">Train · 채운 기사 (LLM)</td><td class="n" data-l="기사 수">2,229</td><td class="n" data-l="개체 종류 평균 (중앙값)">10.3 (8)</td><td class="n" data-l="사건 비교용 평균 (중앙값)">9.0 (7)</td><td class="n" data-l="사건 비교용 2개 이하">22.5%</td></tr>
+<tr><td data-l="기사">새 기사 · 원래 기사 (NER)</td><td class="n" data-l="기사 수">1,957</td><td class="n" data-l="개체 종류 평균 (중앙값)">9.9 (8)</td><td class="n" data-l="사건 비교용 평균 (중앙값)">8.4 (7)</td><td class="n" data-l="사건 비교용 2개 이하">14.8%</td></tr>
+<tr><td data-l="기사">새 기사 · 채운 기사 (LLM)</td><td class="n" data-l="기사 수">777</td><td class="n" data-l="개체 종류 평균 (중앙값)">9.1 (7)</td><td class="n" data-l="사건 비교용 평균 (중앙값)">7.9 (6)</td><td class="n" data-l="사건 비교용 2개 이하">22.3%</td></tr>
+</table></div>
+<div class="tw"><table class="cases">
+<tr><th>이상한 모양</th><th>NER (이름 102,800개 중)</th><th>LLM (이름 30,043개 중)</th></tr>
+<tr><td data-l="이상한 모양">1~2글자</td><td data-l="NER (이름 102,800개 중)">2.6% · <code>S</code> <code>DR</code> <code>EU</code> <code>V</code> <code>dk</code></td><td data-l="LLM (이름 30,043개 중)">1.3% · <code>DR</code> <code>HA</code> <code>VM</code> <code>VG</code></td></tr>
+<tr><td data-l="이상한 모양">숫자 섞임</td><td data-l="NER (이름 102,800개 중)">1.4% · <code>TV 2</code> <code>Formel 1</code></td><td data-l="LLM (이름 30,043개 중)">4.3% · <code>Side 9</code> <code>TV2</code> <code>TV3</code></td></tr>
+<tr><td data-l="이상한 모양">소문자로 시작</td><td data-l="NER (이름 102,800개 중)">4.0% · <code>danskere</code> <code>danskerne</code> <code>dansker</code> <code>russerne</code></td><td data-l="LLM (이름 30,043개 중)">3.7% · <code>ekstrabladet.dk</code> <code>amerikanske</code> <code>danske</code></td></tr>
+<tr><td data-l="이상한 모양">5단어 이상</td><td data-l="NER (이름 102,800개 중)">0.9% · <code>Styrelsen for Dataforsyning og Effektivisering</code></td><td data-l="LLM (이름 30,043개 중)">1.8% · <code>Månedens Side 9 - pige</code></td></tr>
+<tr><td data-l="이상한 모양">숫자만 · 문장부호로 시작/끝</td><td data-l="NER (이름 102,800개 중)">0.2% · <code>19</code> <code>. Jean Carroll</code></td><td data-l="LLM (이름 30,043개 중)">0.4% · <code>+</code> <code>nationen!</code></td></tr>
+<tr><td data-l="이상한 모양">같은 이름이 여러 종류</td><td data-l="NER (이름 102,800개 중)">29.9% (이름 2,322개) · 예: <code>danmark</code> LOC 1,620 · ORG 9</td><td data-l="LLM (이름 30,043개 중)">19.9% (이름 496개) · 예: <code>ekstra bladet</code> ORG 949 · PROD 10</td></tr>
+</table></div>
+<div class="tw"><table class="cases">
+<tr><th>Train 기사가 다른 기사와 같은 사건</th><th class="n">기존</th><th class="n">LLM 채움</th><th>LLM 채움에서 짝의 종류</th></tr>
+<tr><td data-l="Train 기사가 다른 기사와 같은 사건">원래 기사 8,153개</td><td class="n" data-l="기존">885 (10.9%)</td><td class="n" data-l="LLM 채움">895 (11.0%)</td><td data-l="LLM 채움에서 짝의 종류">원래 기사 99.2% · 채운 기사 0.8%</td></tr>
+<tr><td data-l="Train 기사가 다른 기사와 같은 사건">채운 기사 2,229개</td><td class="n" data-l="기존">0</td><td class="n" data-l="LLM 채움">176 (7.9%)</td><td data-l="LLM 채움에서 짝의 종류">원래 기사 19.1% · 채운 기사 80.9%</td></tr>
+</table></div>
+<p class="note">기사당 개체 수는 NER과 LLM이 거의 같다. 이상한 모양은 양쪽 모두 몇 % 수준이고 종류만 다르다 (NER은 국적 단어, LLM은 <code>Side 9</code> 계열 · 사이트 주소 · 형용사). <code>S</code> · <code>V</code>는 정당 약자로 대부분 진짜 개체로 보인다. 같은 이름이 여러 종류로 나오는 경우도 대부분 한 종류가 압도적이다. 사건으로 묶인 채운 기사 176개는 짝의 81%가 다른 채운 기사이고, 사건 비교용 개체 평균이 3.4개로 적다 (혼자인 채운 기사는 9.4개).</p>
+<p class="callout"><b>해석:</b> 성능이 떨어진 원인은 NER과 LLM 개체의 양 · 모양 차이보다, <b>"개체가 없던 기사는 잘 안 클릭된다"는 정보가 사라진 것</b>으로 보인다. 예전에는 개체가 없던 기사들이 SID 맨 아래 단계에서 자기들끼리 모여 있었고, 모델은 그 코드를 피하도록 배웠다. 개체를 채우자 이 기사들이 다른 기사와 섞여 구분되지 않게 됐다. 그래서 새 기사가 정답일 때는 좋아졌지만(+20.89%), 덜 클릭되는 옛 Train 기사를 더 많이 고르게 되어 전체로는 −0.61%다. 이 원인이라면 모든 기사의 개체를 LLM으로 다시 뽑아도 점수가 회복될 근거는 약하다.</p>
+<p><b>남은 질문: "개체가 없어서"인가, "옛 기사여서"인가</b></p>
+<div class="tw"><table class="cases">
+<tr><th>보는 것</th><th>알 수 있는 것</th></tr>
+<tr><td data-l="보는 것">Test 후보 기사를 Train 기사 / 새 기사, 원래 기사 / 채운 기사, 기사 나이(노출 시각 − 발행 시각: 1일 안 · 1~3일 · 3~7일 · 7~30일 · 30일 넘음)로 나눠 정답 비율과 모델이 1등으로 고른 비율</td><td data-l="알 수 있는 것">같은 나이 칸에서도 채운 기사가 원래 기사보다 덜 클릭되면 "개체 없음" 효과다. 같은 나이 칸에서 비슷하면 "옛 기사" 효과이고, 그 경우 모델은 옛 원래 기사는 계속 잘 피하는데 옛 채운 기사만 못 피하게 된 것인지 함께 본다</td></tr>
 </table></div>
 
 <h3>⑧ 다음</h3>
 <div class="plan">
-<div class="pl"><span class="no">먼저</span><h3>해석 확인 (학습 없음)</h3><ul><li>위 A · B · C를 몇 분 안에 본다</li><li>채운 기사가 덜 클릭되는 기사인지, 모델이 더 고르게 됐는지, 묶음이 바뀌었는지</li></ul></div>
+<div class="pl"><span class="no">먼저</span><h3>옛 기사 효과 나눠 보기 (학습 없음)</h3><ul><li>같은 나이 칸 안에서 원래 기사와 채운 기사의 정답 비율 · 모델이 고른 비율 비교</li><li>"개체 없음" 신호인지 "옛 기사" 신호인지 확인</li></ul></div>
 <div class="pl"><span class="no">필요하면</span><h3>RQ-VAE 흔들림 재기</h3><ul><li>기존 · LLM 채움을 RQ-VAE seed 하나씩 더 (각 약 3시간)</li><li>차이가 계속 −0.6% 근처면 실제로 낮아진 것</li></ul></div>
-<div class="pl"><span class="no">방향 논의</span><h3>모든 기사 개체를 LLM으로</h3><ul><li>원래 NER 개체와 LLM 개체가 섞인 것이 원인이면, 모든 기사를 같은 방식(LLM)으로 다시 뽑는 방안</li><li>비용 약 $2~5 <span class="ex">어림</span></li><li>다만 원인이 "개체 없음 신호가 사라진 것"이면 이 방법으로는 해결되지 않는다. 해석 확인 결과를 보고 함께 정한다</li></ul></div>
+<div class="pl"><span class="no">방향 논의</span><h3>모든 기사 개체를 LLM으로</h3><ul><li>원래 NER 개체와 LLM 개체가 섞인 것이 원인이면, 모든 기사를 같은 방식(LLM)으로 다시 뽑는 방안</li><li>비용 약 $2~5 <span class="ex">어림</span></li><li>진단 결과 원인은 NER · LLM이 섞인 것보다 "개체 없음 = 덜 클릭됨" 신호가 사라진 쪽이라, 점수 회복 근거는 약하다. 한 가지 방식으로 맞춘 일관성 확인 실험의 의미는 있다 (학습 약 3시간)</li><li>함께 정한다</li></ul></div>
 <div class="pl"><span class="no">확인할 것</span><h3>아포스트로피 261개</h3><ul><li>어떤 이름인지 예를 본다 (<code>O'Brien</code> 같은 진짜 이름인지, 소유격 <code>Jens'</code> 같은 것인지)</li><li>소유격이 많으면 표기 맞추기 규칙에 넣을지 정한다</li></ul></div>
 </div>
 </section>
