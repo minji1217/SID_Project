@@ -36,6 +36,10 @@ tr.hl td{background:#f3f7fe}
 .key{background:#eef3fd;border-left:5px solid var(--k);border-radius:8px;padding:12px 16px;margin:14px 0 0;max-width:64em}
 .warn{background:#fff7e8;border-left:5px solid #d99500;border-radius:8px;padding:12px 16px;margin:14px 0 0;max-width:64em}
 ul{margin:6px 0 0;padding-left:20px}
+h3{font-size:16.5px;margin:20px 0 8px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:0 7px;margin-right:4px}
+.same{background:#e3f5ea;color:#1d7a4c}.chg{background:#fde9d6;color:#a65411}
+.smt{color:var(--muted);font-size:13px}
 #tip{position:fixed;pointer-events:none;background:#14181f;color:#fff;font-size:13px;padding:6px 10px;border-radius:6px;opacity:0;transition:opacity .1s;z-index:9;max-width:320px}
 @media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:23px}.two{grid-template-columns:1fr}}
 @media print{
@@ -361,9 +365,10 @@ ul{margin:6px 0 0;padding-left:20px}
 <p class="sum">NAML · NRMS도 C2 고정 후보 파일(Train · Validation · test 122,524행)로 다시 학습 · 평가했다. 설정은 R 때와 같이 H에서 고른 lr · dropout 그대로, seed 3개. 짝이 되는 우리 모델은 Transformer도 그대로 둔 <b>튜닝 전</b>이다.</p>
 <div class="tbl"><table style="min-width:860px">
 <tr><th>모델</th><th class="n">H 후보</th><th class="n">R 후보</th><th class="n">C2 고정 후보</th><th class="n">C2 고정 seed별 (42 / 123 / 2026)</th><th class="n">C2 고정 Validation</th><th class="n">C2 고정 − H</th></tr>
-<tr class=hl><td><b>우리 · C2 고정 튜닝 전</b><br><span style="color:#5b6577;font-size:12.5px">lr 5e-5 · dropout 0 (V1 값) · H · R 칸은 기존 SID</span></td><td class="n">27.67%</td><td class="n">27.51%</td><td class="n"><b>28.87%</b> ± 0.20</td><td class="n">28.65 / 29.04 / 28.93</td><td class="n">27.94%</td><td class="n"><b>+1.20%</b></td></tr><tr><td>NAML<br><span style="color:#5b6577;font-size:12.5px">lr 2e-4 · dropout 0.3 (H에서 고른 값)</span></td><td class="n">29.31%</td><td class="n">28.95%</td><td class="n">29.45% <span style="color:#a65411">(seed 1개, 진행 중)</span></td><td class="n">29.45 / … / …</td><td class="n">27.96%</td><td class="n">+0.14%</td></tr><tr><td>NRMS 제목+부제목<br><span style="color:#5b6577;font-size:12.5px">lr 2e-4 · dropout 0.1 (H에서 고른 값)</span></td><td class="n">26.40%</td><td class="n">26.22%</td><td class="n">26.24% ± 0.27</td><td class="n">26.00 / 26.19 / 26.53</td><td class="n">25.74%</td><td class="n">-0.16%</td></tr><tr><td>NRMS 제목<br><span style="color:#5b6577;font-size:12.5px">lr 2e-4 · dropout 0.2 (H에서 고른 값)</span></td><td class="n">25.06%</td><td class="n">24.74%</td><td class="n">24.71% ± 0.42</td><td class="n">24.84 / 24.24 / 25.06</td><td class="n">25.40%</td><td class="n">-0.35%</td></tr>
+<tr class=hl><td><b>우리 · C2 고정 튜닝 전</b><br><span style="color:#5b6577;font-size:12.5px">lr 5e-5 · dropout 0 (V1 값) · H · R 칸은 기존 SID</span></td><td class="n">27.67%</td><td class="n">27.51%</td><td class="n"><b>28.87%</b> ± 0.20</td><td class="n">28.65 / 29.04 / 28.93</td><td class="n">27.94%</td><td class="n"><b>+1.20%</b></td></tr><tr><td>NAML<br><span style="color:#5b6577;font-size:12.5px">lr 2e-4 · dropout 0.3 (H에서 고른 값)</span></td><td class="n">29.31%</td><td class="n">28.95%</td><td class="n">29.37% ± 0.40</td><td class="n">29.45 / 29.73 / 28.94</td><td class="n">27.94%</td><td class="n">+0.06%</td></tr><tr><td>NRMS 제목+부제목<br><span style="color:#5b6577;font-size:12.5px">lr 2e-4 · dropout 0.1 (H에서 고른 값)</span></td><td class="n">26.40%</td><td class="n">26.22%</td><td class="n">26.24% ± 0.27</td><td class="n">26.00 / 26.19 / 26.53</td><td class="n">25.74%</td><td class="n">-0.16%</td></tr><tr><td>NRMS 제목<br><span style="color:#5b6577;font-size:12.5px">lr 2e-4 · dropout 0.2 (H에서 고른 값)</span></td><td class="n">25.06%</td><td class="n">24.74%</td><td class="n">24.71% ± 0.42</td><td class="n">24.84 / 24.24 / 25.06</td><td class="n">25.40%</td><td class="n">-0.35%</td></tr>
 </table></div>
-<div class="key"><b>같은 행으로 비교한 차이:</b> 우리(튜닝 전) 28.87% vs NAML 29.45% (seed 1개) → -0.58%. NRMS는 C2 고정 후보에서 H보다 조금 낮았다(R과 비슷). 우리 모델만 같은 후보에서 H 대비 +1.20% 올랐다.</div>
+<div class="key"><b>같은 행으로 비교한 차이:</b> 우리(튜닝 전) 28.87% vs NAML 29.37% → -0.50%. H 후보 대비 C2 고정 후보에서 우리는 +1.20%, NAML은 +0.06% 변했고, NRMS는 H보다 조금 낮았다(R과 비슷). 후보 파일만 바뀐 효과는 모델마다 다르다.</div>
+<p class="sum" style="margin-top:12px"><b>TIGER</b>(정답 SID를 생성하도록 학습)도 같은 C2 고정 후보로 돌리는 중이다(우리 Transformer와 똑같은 설정, seed 3개). 참고로 H · R 후보에서는 우리 Transformer 설정으로 20.19% · 20.63%, 공개 구현 설정(seed 42)으로 17.30% · 17.77%였다(무작위 20%).</p>
 </div></section>
 
 <section class="band"><div class="wrap">
@@ -372,8 +377,50 @@ ul{margin:6px 0 0;padding-left:20px}
 <ul style="margin-top:12px">
 <li><b>어느 값을 쓸지:</b> 미리 정한 규칙(Validation으로 고름)대로면 튜닝 후(lr 5e-5 · dropout 0.2, 28.83% ± 0.04)다. 튜닝 전(lr 5e-5 · dropout 0, 28.87% ± 0.20)과 차이가 seed 흔들림 안이라 어느 쪽을 써도 결론은 같다.</li>
 <li><b>설정 탓이 아님:</b> C2 범위를 넓히고 Transformer를 NAML · NRMS와 같은 범위로 튜닝해도 약 28.8 ~ 28.9%에 머물렀다. NAML과의 남은 차이는 하이퍼파라미터보다 입력 정보나 모델 구조에서 온다고 볼 수 있다.</li>
-<li><b>NAML과의 차이:</b> 0.4 ~ 0.5% 낮지만 NAML의 seed 흔들림(± 0.49) 안이다.</li>
+<li><b>NAML과의 차이:</b> H 후보의 NAML(29.31%)과 비교하면 0.44% 낮았다. 같은 C2 고정 후보(같은 122,524행)에서는 NAML이 29.37%라서 차이가 0.50%다. NAML 자체의 seed 흔들림(± 0.40)과 비슷한 크기다. Validation 평균은 우리 27.94% · NAML 27.94%로 거의 같고, test에서만 차이가 났다.</li>
 </ul>
+</div></section>
+
+<section class="band pb"><div class="wrap">
+<h2>⑨ 실험 설정 (모델별)</h2>
+<p class="sum">모든 모델은 설정을 한 번 골라 두고, 다른 후보 파일(H · R · C2 고정)에도 그대로 썼다. 비교는 같은 후보 파일(Train · Validation · test)끼리 한다.</p>
+
+<h3>RQ-VAE (SID 만들기)</h3>
+<div class="tbl"><table style="min-width:760px">
+<tr><th style="width:12%">실험</th><th style="width:30%">그대로 가져온 것</th><th>새로 바꾼 것 · 고른 것</th><th class="n" style="width:11%">test 행</th></tr>
+<tr><td><b>V1</b></td><td>— (기준)</td><td>이때 설정을 정함 (아래 표)</td><td class="n">122,668</td></tr>
+<tr><td><b>H</b></td><td><span class="tag same">같음</span>V1 RQ-VAE 설정 전부</td><td>전처리(사건 묶음)를 새로 함. C2 코드북 시작점 = Train 사건별 평균(인코더 출력 h), 그 뒤 RQ-VAE 학습</td><td class="n">122,680</td></tr>
+<tr><td><b>R</b></td><td><span class="tag same">같음</span>V1 RQ-VAE 설정 전부</td><td>H와 같고, C2 시작점만 카테고리를 뺀 잔차(r1) 평균</td><td class="n">122,573</td></tr>
+<tr class="hl"><td><b>C2 고정</b></td><td><span class="tag same">같음</span>V1 숫자 설정 전부</td><td><span class="tag chg">구조</span>C2를 학습 전에 고정(카테고리별 클릭 가중 KMeans), RQ-VAE는 남은 부분으로 C3만 학습<br><span class="tag chg">새 설정</span>C2 설정 9개(α · γ · C2 개수)를 seed 42 Validation으로 비교 → <b>α 0.5 · γ 1 · C2 128개</b></td><td class="n">122,524</td></tr>
+</table></div>
+<div class="two">
+<div class="tbl"><table style="min-width:0">
+<tr><th style="width:28%">V1 RQ-VAE 설정</th><th>값 (H · R · C2 고정 모두 같음)</th></tr>
+<tr><td>기사 임베딩</td><td>multilingual-e5-base 768차원, 입력 = 제목 + 부제목 (최대 256 토큰)</td></tr>
+<tr><td>학습</td><td>lr 2e-4 · weight decay 0 · batch 256 · AdamW · fp16 · 10 epoch마다 평가 (최소 200 · patience 20)</td></tr>
+<tr><td>구조</td><td>인코더 768 → 512 → 128 · C1 / C2 / C3 = 25 / 128 / 512</td></tr>
+<tr><td>손실 가중치</td><td>복원 1.0 · codebook 0.25 · commitment 0.1 · uniq 0.05 (margin 0.5)</td></tr>
+<tr><td>checkpoint · seed</td><td>best_rec (Validation 기사 복원 손실 최소) · seed 42</td></tr>
+</table></div>
+<div class="tbl"><table style="min-width:0">
+<tr><th style="width:30%">구조 때문에 바뀐 것</th><th>V1 · H · R</th><th>C2 고정</th></tr>
+<tr><td>학습하는 코드북</td><td>C2 · C3</td><td>C3만</td></tr>
+<tr><td>RQ-VAE 입력</td><td>기사 임베딩</td><td>기사 임베딩 − 그 기사의 C2 중심</td></tr>
+<tr><td>KMeans 초기화</td><td>C2 = Train 사건 평균</td><td>C3 = Train 기사 벡터 (k 512)</td></tr>
+<tr><td>손실</td><td>세 단계 합</td><td>C3 한 단계 (가중치 값 그대로)</td></tr>
+</table></div>
+</div>
+
+<h3>추천 모델</h3>
+<div class="tbl"><table style="min-width:900px">
+<tr><th style="width:15%">모델</th><th style="width:24%">기사 입력</th><th>구조 · 학습 설정</th><th style="width:22%">lr · dropout 고르는 법</th></tr>
+<tr class="hl"><td><b>우리 Transformer</b></td><td>SID 토큰 (c1 · c2 · c3 · c4)만. 텍스트는 SID를 거쳐서만 (제목 + 부제목)</td><td>2층 · d256 · head 8 · d_ff 1024 · history 50 · batch 128 · 최대 30 epoch (patience 5) · 후보 5개 중 정답 고르기 학습</td><td>V1에서 84개 설정 탐색 → lr 5e-5 · dropout 0. H · R · C2 고정(튜닝 전) 모두 그대로. 튜닝 후만 C2 고정 후보로 12개 그리드 → 5e-5 · 0.2</td></tr>
+<tr><td><b>NAML</b><br><span class="smt">Microsoft Recommenders</span></td><td>단어 벡터(fastText 300) · 제목 칸 = 제목 + 부제목 30단어 · 본문 앞 50단어 · 카테고리 · 하위 카테고리(마지막)</td><td>공개 MIND 예제 설정: CNN 400 · window 3 · history 50 · 오답 4 · Adam · batch 32 · 5 epoch</td><td>H 후보로 9개 그리드 (lr 5e-5 · 1e-4 · 2e-4 × dropout 0.1 · 0.2 · 0.3) → <b>2e-4 · 0.3</b>. R · C2 고정은 그대로</td></tr>
+<tr><td><b>NRMS 제목+부제목</b></td><td>단어 벡터(fastText 300) · 제목 + 부제목 30단어</td><td>공개 MIND 예제 설정: head 20 × 20 · history 50 · 오답 4 · Adam · batch 32 · 5 epoch</td><td>같은 9개 그리드 → <b>2e-4 · 0.1</b>. R · C2 고정은 그대로</td></tr>
+<tr><td><b>NRMS 제목</b></td><td>단어 벡터(fastText 300) · 제목 30단어</td><td>NRMS 제목+부제목과 같음</td><td>같은 9개 그리드 → <b>2e-4 · 0.2</b>. R · C2 고정은 그대로</td></tr>
+<tr><td><b>TIGER</b><br><span class="smt">공개 구현</span></td><td>우리와 같은 SID (c1 · c2 · c3)</td><td>T5 인코더–디코더, 정답 SID를 c1 → c2 → c3 차례로 생성하도록 학습, 후보 점수 = 생성 확률<br><b>v1 (주 결과)</b>: 우리 Transformer V1 설정과 똑같이 (2 + 2층 · d256 · head 8 · d_ff 1024 · dropout 0 · AdamW 5e-5 · batch 128 · history 50 · 최대 30 epoch, patience 5) · seed 3개<br><b>ref (참고, H · R · V1만)</b>: 공개 구현 설정 (4 + 4층 · d384 · head 6 · AdamW 1e-3 · batch 640 · history 20) · seed 42</td><td>새로 고르지 않음. v1 설정을 모든 후보 파일에 그대로</td></tr>
+</table></div>
+<p class="smt">공통: Validation = 원래 validation 주간의 앞 절반(설정 · epoch 고르기), test = 뒤 절반(마지막에 한 번). 후보 = 정답 1 + 오답 4, 다섯 개의 SID(c1, c2, c3)가 모두 다름, 오답 추첨은 seed 42로 한 번만. 모델 학습 seed는 42 · 123 · 2026.</p>
 </div></section>
 <div id="tip"></div>
 <script>

@@ -67,19 +67,19 @@ ul { padding-left:20px; margin:6px 0; } li { margin:3px 0; }
 <tr><td><b>NAML · NRMS · H</b></td><td>공개 코드(Microsoft Recommenders) MIND 예제 설정: batch 32 · 5 epoch 등</td><td>H 후보로 lr · dropout 9개 그리드 (lr 5e-5 · 1e-4 · 2e-4 × dropout 0.1 · 0.2 · 0.3), 모델마다 따로</td></tr>
 <tr><td><b>NAML · NRMS · R</b></td><td><span class="tag same">같음</span> H에서 고른 lr · dropout + 나머지 공개 코드 설정</td><td>없음</td></tr>
 <tr class="hl"><td><b>NAML · NRMS · C2 고정</b></td><td><span class="tag same">같음</span> H에서 고른 lr · dropout + 나머지 공개 코드 설정</td><td>없음 (12/10 실행)</td></tr>
-<tr><td><b>TIGER</b> (공개 구현)</td><td>ref: 공개 설정 그대로 (d384 · 6 head · 4층 · AdamW 1e-3 · batch 640 · history 20)<br>v1: 우리 Transformer V1 설정과 똑같이</td><td>없음 · H · R · V1 · C2 고정 모두 같은 두 설정 (v1 seed 3개, ref seed 42)</td></tr>
+<tr><td><b>TIGER</b> (공개 구현)</td><td>ref: 공개 설정 그대로 (d384 · 6 head · 4층 · AdamW 1e-3 · batch 640 · history 20)<br>v1: 우리 Transformer V1 설정과 똑같이</td><td>없음 · v1 설정을 H · R · V1 · C2 고정 모두에 그대로 (seed 3개). ref는 H · R · V1에서만 seed 42로 참고</td></tr>
 </table></div>
 
 <h3>후보 파일별 설정과 결과 (test Top-1)</h3>
 <div class="tbl"><table style="min-width:860px">
 <tr><th style="width:16%">모델</th><th>H 후보 (122,680행)</th><th>R 후보 (122,573행)</th><th>C2 고정 후보 (122,524행)</th></tr>
 <tr class="hl"><td><b>우리 Transformer</b><br><span class="sm">SID 사용</span></td><td>V1 값 (5e-5 · 0)<br><b>27.67%</b> ± 0.15</td><td>V1 값<br><b>27.51%</b> ± 0.30</td><td><b>튜닝 전</b>: V1 값 → <b>28.87%</b> ± 0.20<br><span class="sm">튜닝 후: 5e-5 · 0.2 → 28.83% ± 0.04</span></td></tr>
-<tr><td><b>NAML</b></td><td>2e-4 · 0.3 (그리드로 고름)<br><b>29.31%</b> ± 0.49</td><td>H 값<br><b>28.95%</b> ± 0.53</td><td class="new">H 값 · <span class="tag run">진행 중</span><br>seed 42: 29.45%</td></tr>
+<tr><td><b>NAML</b></td><td>2e-4 · 0.3 (그리드로 고름)<br><b>29.31%</b> ± 0.49</td><td>H 값<br><b>28.95%</b> ± 0.53</td><td class="new">H 값<br><b>29.37%</b> ± 0.40</td></tr>
 <tr><td><b>NRMS 제목+부제목</b></td><td>2e-4 · 0.1 (그리드로 고름)<br><b>26.40%</b> ± 0.49</td><td>H 값<br><b>26.22%</b> ± 0.41</td><td class="new">H 값<br><b>26.24%</b> ± 0.27</td></tr>
 <tr><td><b>NRMS 제목</b></td><td>2e-4 · 0.2 (그리드로 고름)<br><b>25.06%</b> ± 0.21</td><td>H 값<br><b>24.74%</b> ± 0.49</td><td class="new">H 값<br><b>24.71%</b> ± 0.42</td></tr>
-<tr><td><b>TIGER</b><br><span class="sm">SID 사용</span></td><td>ref · v1 (기존 결과)</td><td>ref · v1 (기존 결과)</td><td class="new">ref · v1 · <span class="tag run">예정</span></td></tr>
+<tr><td><b>TIGER</b><br><span class="sm">SID 사용</span></td><td>v1 설정 (V1 값)<br><b>20.19%</b> ± 0.17<br><span class="sm">ref 설정 (seed 42 하나): 17.30%</span></td><td>v1 설정<br><b>20.63%</b> ± 0.43<br><span class="sm">ref 설정 (seed 42 하나): 17.77%</span></td><td class="new">v1 설정 (seed 3개) · <span class="tag run">진행 중</span><br><span class="sm">14:29 시작, 약 15:25 끝</span></td></tr>
 </table></div>
-<p class="sm">주황 칸 = 12/10 새로 돌린 것. 우리 Transformer의 H · R 칸은 기존 SID(H · R)로 만든 결과다. NRMS의 C2 고정 seed별 값: 제목+부제목 26.00 / 26.19 / 26.53, 제목 24.84 / 24.24 / 25.06.</p>
+<p class="sm">주황 칸 = 12/10 새로 돌린 것. 우리 Transformer의 H · R 칸은 기존 SID(H · R)로 만든 결과다. NAML의 C2 고정 seed별 값: 29.45 / 29.73 / 28.94. NRMS의 C2 고정 seed별 값: 제목+부제목 26.00 / 26.19 / 26.53, 제목 24.84 / 24.24 / 25.06. TIGER v1 설정 seed별 값: H 20.09 / 20.09 / 20.39, R 21.13 / 20.41 / 20.35. TIGER ref 설정은 seed 42만 돌렸다: H 17.30%, R 17.77% (V1 16.69%, 무작위 20%보다 낮음). TIGER는 후보 중 고르기가 아니라 정답 SID를 생성하도록 학습해서 이 데이터에서는 무작위 수준이다.</p>
 
 <!-- ======================= 3 ======================= -->
 <h2>3. 공통 규칙</h2>
@@ -105,5 +105,26 @@ ul { padding-left:20px; margin:6px 0; } li { margin:3px 0; }
 <li>"튜닝 후"(28.83%)는 C2 고정 후보에서 직접 골랐으므로 NAML(H 값)과 나란히 놓는 주 비교에는 쓰지 않는다. "다시 튜닝해도 거의 같다"는 보충 근거로만 쓴다.</li>
 <li>test 행 수는 SID마다 다르다(최대 0.13%). 같은 후보 파일 안에서는 모든 모델이 같은 행이다.</li>
 </ul></div>
+
+<!-- ======================= 5 ======================= -->
+<h2>5. 걸린 시간</h2>
+<p class="sm">로그 · 결과 폴더의 시작 · 끝 시각으로 계산. GPU 1개. "공유" = 다른 실험과 GPU를 같이 쓴 때라 더 느리다.</p>
+<div class="tbl"><table style="min-width:760px">
+<tr><th style="width:30%">실험</th><th>단위</th><th class="n">걸린 시간</th><th class="n">seed 하나당</th><th>언제 · 조건</th></tr>
+<tr class="hl"><td><b>NRMS 제목 · C2 고정 후보</b></td><td>seed 3개 (변환 포함)</td><td class="n">3시간 22분</td><td class="n">약 1시간 7분</td><td>12/10 · GPU 단독</td></tr>
+<tr class="hl"><td><b>NRMS 제목+부제목 · C2 고정 후보</b></td><td>seed 3개 (변환 포함)</td><td class="n">3시간 28분</td><td class="n">약 1시간 9분</td><td>12/10 · GPU 단독</td></tr>
+<tr class="hl"><td><b>NAML · C2 고정 후보</b></td><td>seed 3개 (변환 포함)</td><td class="n">7시간 11분</td><td class="n">약 2시간 23분</td><td>12/10 · GPU 단독</td></tr>
+<tr><td>NRMS 제목 · R 후보</td><td>seed 3개 (변환 제외)</td><td class="n">4시간 46분</td><td class="n">약 1시간 35분</td><td>12/4 ~ 12/5</td></tr>
+<tr><td>NRMS 제목+부제목 · R 후보</td><td>seed 3개 (변환 제외)</td><td class="n">4시간 56분</td><td class="n">약 1시간 39분</td><td>12/5</td></tr>
+<tr><td>NAML · R 후보</td><td>seed 3개 (변환 제외)</td><td class="n">7시간 10분</td><td class="n">약 2시간 23분</td><td>12/6</td></tr>
+<tr><td>NAML · H 그리드 한 칸</td><td>seed 1개</td><td class="n">4시간 53분</td><td class="n">—</td><td>12/5 ~ 12/6 · GPU 공유</td></tr>
+<tr><td>TIGER v1 설정 · H 후보</td><td>seed 1개</td><td class="n">16분</td><td class="n">—</td><td>11/26</td></tr>
+<tr><td>TIGER ref 설정 · H 후보</td><td>seed 1개</td><td class="n">20분</td><td class="n">—</td><td>11/23</td></tr>
+<tr><td>TIGER v1 설정 · C2 고정 후보</td><td>seed 3개</td><td class="n">약 55분 (예상)</td><td class="n">—</td><td>12/10 14:29 시작</td></tr>
+<tr><td>RQ-VAE · C2 고정 (설정 하나)</td><td>학습 1번</td><td class="n" id="t_rq">약 8 ~ 9분</td><td class="n">—</td><td>12/8 ~ 12/9 튜닝</td></tr>
+<tr><td>우리 Transformer · C2 고정 (설정 하나)</td><td>학습 + Validation 1번</td><td class="n" id="t_tf">약 50분 ~ 1시간<br>(가장 길 때 1시간 42분)</td><td class="n">—</td><td>12/8 ~ 12/9 튜닝</td></tr>
+<tr><td>C2 고정 튜닝 전체 (설정 5개)</td><td>RQ-VAE + Transformer 5쌍 (중간에 멈춘 실행 포함)</td><td class="n">약 10시간 40분</td><td class="n">—</td><td>12/8 19:32 ~ 12/9 06:11</td></tr>
+</table></div>
+<div class="note"><b>그리드를 모두 다시 한다면 (방법 B, 예상).</b> C2 고정 후보에서 NAML 그리드 9개 약 21시간, NRMS 두 가지(각 9개) 합쳐 약 20시간, TIGER 그리드 약 3시간, 고른 설정의 seed 2개씩 약 8시간 → <b>GPU 1개로 약 2 ~ 3일</b>. 범위를 넓히면(lr 4e-4 · dropout 0.4 추가) 더 걸린다.</div>
 
 </main></body></html>
