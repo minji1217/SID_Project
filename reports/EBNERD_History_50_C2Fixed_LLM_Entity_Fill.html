@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM 개체 채우기 결과</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--k:#1f3f99;--ink:#14181f;--muted:#5b6577;--line:#e3e6eb;--bg:#f6f7f9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.7 "Noto Sans KR",system-ui,sans-serif}
+.wrap{max-width:1160px;margin:0 auto;padding:0 16px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:34px 0 26px}
+h1{margin:0 0 6px;font-size:28px}
+h2{margin:0 0 6px;font-size:21px}
+h3{font-size:16.5px;margin:20px 0 8px}
+.sub{color:var(--muted);margin:0}
+.lead{margin:14px 0 0;max-width:64em;color:#2b3240}
+.band{padding:30px 0;border-bottom:1px solid var(--line)}
+.band:nth-child(even){background:#fff}
+.sum{color:#2b3240;margin:0 0 14px;max-width:64em}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.tile .v{font-size:26px;font-weight:700}
+.tile .l{color:var(--muted);font-size:13.5px;line-height:1.5}
+figure{margin:0 0 14px;background:#fafbfc;border:1px solid var(--line);border-radius:12px;padding:14px}
+.figin{background:#fff;border-radius:8px;padding:12px;overflow-x:auto}
+svg{display:block;width:100%;height:auto}svg text{font-family:inherit}
+figcaption{color:var(--muted);font-size:14px;margin-top:10px}
+figcaption b{color:var(--ink)}
+.sw{width:12px;height:12px;border-radius:50%;display:inline-block;vertical-align:-1px}
+.tbl{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid #eef0f3;text-align:left;vertical-align:top}
+th{background:#f3f5f8;color:var(--muted);font-weight:700}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.en{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.55;color:#2b3240;width:52%}
+td.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.55}
+tr.hl td{background:#f3f7fe}
+tr.grp td{background:#f8f9fb;font-weight:700;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.two>div{min-width:0}
+.key{background:#eef3fd;border-left:5px solid var(--k);border-radius:8px;padding:12px 16px;margin:14px 0 0;max-width:64em}
+.warn{background:#fff7e8;border-left:5px solid #d99500;border-radius:8px;padding:12px 16px;margin:14px 0 0;max-width:64em}
+.smt{color:var(--muted);font-size:13px}
+.opt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.opt>div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.opt h3{margin:0 0 6px}
+.opt ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.opt .no{font-size:12.5px;font-weight:700;color:var(--k)}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:23px}.two,.opt{grid-template-columns:1fr}}
+@media print{
+  @page{size:A4;margin:11mm 10mm}
+  body{background:#fff}
+  .band{padding:18px 0}
+  figure,.tbl,.key,.warn,.tile,.opt>div{break-inside:avoid}
+  h2,h3{break-after:avoid}
+  .pb{break-before:page}
+}
+</style></head><body>
+<header><div class="wrap">
+<h1>LLM으로 기사 개체 채우기 결과</h1>
+<p class="sub">EB-NeRD · 히스토리 50 · C2 고정 (튜닝 전 설정) · test 기준 · seed 3개(42, 123, 2026) 평균 · LLM = Haiku · 작성 2026-12-11</p>
+<p class="lead"><b>개체가 없던 기사 3,050개에 LLM으로 개체를 채웠더니 97.9%가 사건 비교용 개체를 얻었지만, 다른 기사와 실제로 묶인 것은 208개였고 test Top-1은 28.87%에서 28.26%로 조금 낮아졌다.</b>
+사건 묶기는 기사 속 개체(사람 · 조직 · 장소 이름)가 겹치는지로만 판단한다. 그래서 개체가 없는 기사는 늘 혼자 사건이었다.
+LLM 개체도 원래 개체와 똑같이 다뤄 전처리부터 다시 돌렸고, 학습은 C2 고정 튜닝 전과 같은 설정이다.</p>
+<div class="tiles">
+<div class="tile"><div class="v">97.9%</div><div class="l">채운 기사 3,050개 중 사건 비교용 개체를 얻은 비율<br>비용 $1.06</div></div>
+<div class="tile"><div class="v">0 → 208</div><div class="l">그중 다른 기사와 같은 사건이 된 기사</div></div>
+<div class="tile"><div class="v">3,050 → 81</div><div class="l">비교할 개체가 없는 기사 (전체 13,160개 중)</div></div>
+<div class="tile"><div class="v">28.26%</div><div class="l">test Top-1 (± 0.54)<br>C2 고정 튜닝 전 28.87%보다 −0.61%</div></div>
+</div>
+</div></header>
+
+<section class="band"><div class="wrap">
+<h2>① 진행 순서</h2>
+<p class="sum">먼저 개체가 있는 기사로 LLM이 원래 NER만큼 뽑는지 시험하고, 같은 설정으로 대상 기사 전체를 채웠다. 채운 개체를 원문에 넣은 뒤에는 원래 개체와 구분 없이 전처리부터 다시 돌렸다.</p>
+<figure><div class="figin"><svg viewBox="0 0 1100 110" style="min-width:760px" role="img" aria-label="LLM 개체 채우기 진행 순서">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#8a93a6"/></marker></defs>
+<rect x="0" y="10" width="160" height="86" rx="8" fill="#fff" stroke="#c9ced8" stroke-width="1.6"/><text x="80.0" y="37" font-size="14.5" font-weight="700" text-anchor="middle" fill="#14181f">1. 대상 고르기</text><text x="80.0" y="59" font-size="12.5" text-anchor="middle" fill="#2b3240">비교할 개체가 없는</text><text x="80.0" y="78" font-size="12.5" text-anchor="middle" fill="#5b6577">기사 3,050개</text>
+<line x1="162" y1="53" x2="186" y2="53" stroke="#8a93a6" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="188" y="10" width="160" height="86" rx="8" fill="#fff" stroke="#c9ced8" stroke-width="1.6"/><text x="268.0" y="37" font-size="14.5" font-weight="700" text-anchor="middle" fill="#14181f">2. 품질 테스트</text><text x="268.0" y="59" font-size="12.5" text-anchor="middle" fill="#2b3240">개체 있는 기사 300개로</text><text x="268.0" y="78" font-size="12.5" text-anchor="middle" fill="#5b6577">원래 NER과 비교</text>
+<line x1="350" y1="53" x2="374" y2="53" stroke="#8a93a6" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="376" y="10" width="160" height="86" rx="8" fill="#eef3fd" stroke="#1f3f99" stroke-width="1.6"/><text x="456.0" y="37" font-size="14.5" font-weight="700" text-anchor="middle" fill="#14181f">3. 전체 채우기</text><text x="456.0" y="59" font-size="12.5" text-anchor="middle" fill="#2b3240">3,050개를 LLM에</text><text x="456.0" y="78" font-size="12.5" text-anchor="middle" fill="#5b6577">Batch로 한 번에</text>
+<line x1="538" y1="53" x2="562" y2="53" stroke="#8a93a6" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="564" y="10" width="160" height="86" rx="8" fill="#eef3fd" stroke="#1f3f99" stroke-width="1.6"/><text x="644.0" y="37" font-size="14.5" font-weight="700" text-anchor="middle" fill="#14181f">4. 원문에 넣기</text><text x="644.0" y="59" font-size="12.5" text-anchor="middle" fill="#2b3240">표기를 원래 NER</text><text x="644.0" y="78" font-size="12.5" text-anchor="middle" fill="#5b6577">모양으로 맞춤</text>
+<line x1="726" y1="53" x2="750" y2="53" stroke="#8a93a6" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="752" y="10" width="160" height="86" rx="8" fill="#fff" stroke="#c9ced8" stroke-width="1.6"/><text x="832.0" y="37" font-size="14.5" font-weight="700" text-anchor="middle" fill="#14181f">5. 전처리 다시</text><text x="832.0" y="59" font-size="12.5" text-anchor="middle" fill="#2b3240">IDF · 흔한 개체 ·</text><text x="832.0" y="78" font-size="12.5" text-anchor="middle" fill="#5b6577">사건 · C2 새로</text>
+<line x1="914" y1="53" x2="938" y2="53" stroke="#8a93a6" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="940" y="10" width="160" height="86" rx="8" fill="#fff" stroke="#c9ced8" stroke-width="1.6"/><text x="1020.0" y="37" font-size="14.5" font-weight="700" text-anchor="middle" fill="#14181f">6. 학습 · test</text><text x="1020.0" y="59" font-size="12.5" text-anchor="middle" fill="#2b3240">C2 고정 튜닝 전과</text><text x="1020.0" y="78" font-size="12.5" text-anchor="middle" fill="#5b6577">같은 설정</text>
+</svg></div>
+<figcaption>파란 칸이 LLM을 쓰는 단계다. 나머지는 기존 전처리 · 학습 코드를 그대로 쓴다.</figcaption></figure>
+<div class="tbl"><table style="min-width:760px">
+<tr><th style="width:22%">단계</th><th>내용</th></tr>
+<tr><td>1. 대상 고르기</td><td>흔한 개체(Train 기사 1% 이상에 나오는 48개)를 빼면 비교할 개체가 0개인 기사. Train 2,266개(21.7%) · 새 기사 784개(28.6%), 모두 3,050개</td></tr>
+<tr><td>2. 품질 테스트</td><td>개체가 있는 Train 기사 300개(카테고리 비율대로, seed 42)에서 개체를 가리고 LLM에게 뽑게 한 뒤 원래 NER 개체와 비교</td></tr>
+<tr><td>3. 전체 채우기</td><td>같은 프롬프트로 3,050개를 Batch로 한 번에. 응답 실패 0. 입력 17.1M · 출력 0.76M 토큰, $1.06</td></tr>
+<tr><td>4. 원문에 넣기</td><td>원문 복사본의 대상 기사 개체 목록에 추가. 원래 NER의 표기 습관에 맞춰 하이픈은 띄우고(916개) 끝의 's는 뗌(29개). 원래 개체와 겹치는 164개는 한 번만</td></tr>
+<tr><td>5. 전처리 다시</td><td>표기 변환표 · IDF · 흔한 개체 · 사건 · C2를 처음부터 새로 만듦</td></tr>
+<tr><td>6. 학습 · test</td><td>C2 α 0.5 · γ 1 · 128개 → RQ-VAE(seed 42) → SID → 후보 → Transformer lr 5e-5 · dropout 0 · seed 3개. 고르는 단계 없이 test 한 번</td></tr>
+</table></div>
+</div></section>
+
+<section class="band pb"><div class="wrap">
+<h2>② LLM이 실제로 받는 요청</h2>
+<p class="sum">지시문은 모든 기사에 같다. 그 뒤에 기사마다 새로 고른 예시 5개와 대상 기사 글이 붙는다. 답은 정해진 JSON 모양 <code>{"entities": [{"type": "ORG", "name": "…"}, …]}</code>으로만 받는다.</p>
+<div class="tbl"><table style="min-width:860px">
+<tr><th>실제로 보내는 글 (원문)</th><th>한국어 뜻</th></tr>
+<tr><td class="en">You extract named entities from Danish news articles (Ekstra Bladet). The output is used to decide which articles report on the same story, so a wrong entity is worse than a missed one: a wrong entity can join unrelated stories.</td><td>덴마크 뉴스(Ekstra Bladet) 기사에서 개체를 뽑는다. 결과는 같은 이야기 기사를 묶는 데 쓰인다. 그래서 틀린 개체가 빠진 개체보다 나쁘다. 틀린 개체는 상관없는 기사를 묶는다.</td></tr>
+<tr><td class="en">Extract each distinct named entity that appears in the title, subtitle or body, once, with one type:</td><td>제목 · 부제목 · 본문에 나온 개체를 하나씩, 종류 하나를 붙여 뽑는다:</td></tr>
+<tr><td class="en">- PER: a named person<br>- ORG: a named organisation (company, club, party, authority, media outlet, band)<br>- LOC: a named place (country, city, region, street, venue, building)<br>- PROD: a named product, brand, title of a work, app, vehicle or model<br>- EVENT: a named event (tournament, festival, war, election, named storm)<br>- MISC: any other proper name or proper-name expression (nationality or group adjective, language, award, other names)</td><td>- PER: 사람<br>- ORG: 조직 (회사, 구단, 정당, 기관, 언론, 밴드)<br>- LOC: 장소 (나라, 도시, 지역, 거리, 경기장, 건물)<br>- PROD: 제품 (브랜드, 작품 제목, 앱, 차량, 모델)<br>- EVENT: 행사 (대회, 축제, 전쟁, 선거, 이름 붙은 폭풍)<br>- MISC: 그 밖의 고유명사 (국적 · 집단 형용사, 언어, 상 등)</td></tr>
+<tr><td class="en">Rules:</td><td>규칙:</td></tr>
+<tr><td class="en">1. Only entities that actually appear in the title, subtitle or body of the target article.</td><td>1. 대상 기사의 제목 · 부제목 · 본문에 실제로 있는 것만.</td></tr>
+<tr><td class="en">2. Copy each name exactly as it is written in the text: same spelling, capitalisation, Danish form, possessive -s and hyphens.</td><td>2. 적힌 그대로 베낀다. 철자, 대소문자, 덴마크어 형태, 소유격 -s, 하이픈까지.</td></tr>
+<tr><td class="en">3. Do not translate, expand, shorten, correct or normalise names.</td><td>3. 번역 · 늘이기 · 줄이기 · 고치기 · 정리하기 금지.</td></tr>
+<tr><td class="en">4. Do not use outside knowledge to infer or add entities that are not written in the text.</td><td>4. 바깥 지식으로 글에 없는 개체를 추측해 넣지 않는다.</td></tr>
+<tr><td class="en">5. Only proper names. No common nouns, pronouns, job titles without a name, dates, numbers or amounts.</td><td>5. 고유명사만. 일반 명사, 대명사, 이름 없는 직함, 날짜, 숫자, 금액은 뺀다.</td></tr>
+<tr><td class="en">6. If the same entity appears in several forms and the context makes clear they are the same entity, give the fullest form that appears in the text, once.</td><td>6. 같은 개체가 여러 형태로 나오고 같은 대상이 분명하면, 글에 나온 가장 긴 형태로 한 번만.</td></tr>
+<tr><td class="en">7. If you are not sure whether something is a named entity, or which type it has, leave it out.</td><td>7. 개체인지, 어떤 종류인지 확실하지 않으면 뺀다.</td></tr>
+<tr><td class="en">8. If the article has no named entities, return an empty list.</td><td>8. 개체가 없으면 빈 목록.</td></tr>
+<tr><td class="en">The examples below are other articles from the same newspaper, mostly from the same section, with the entities found by the existing NER system. Follow their choice of entities, types and spelling. Do not copy entities from the examples into your answer unless they also appear in the target article.</td><td>아래 예시는 같은 신문, 대부분 같은 분야의 다른 기사와 기존 NER의 답이다. 무엇을 개체로 잡고 어떤 종류 · 표기로 적는지 따르되, 예시의 개체가 대상 기사에 없으면 베끼지 않는다.</td></tr>
+<tr><td class="en">Examples:<br>&lt;example 1&gt; Title: … Subtitle: … Body: … Answer: {"entities": [{"type": "LOC", "name": "…"}, …]} &lt;/example 1&gt;<br>… &lt;example 5&gt;</td><td>예시 5개: 각각 제목 · 부제목 · 본문과 기존 NER의 답 (아래 고르는 법)</td></tr>
+<tr><td class="en">Extract the named entities from this article.<br>Title: … Subtitle: … Body: …</td><td>(user 메시지) 이 기사에서 개체를 뽑아라. 대상 기사의 제목 · 부제목 · 본문 (원래 개체는 보여주지 않음)</td></tr>
+</table></div>
+<div class="two">
+<div class="key" style="margin:0"><b>예시 5개 고르는 법</b> (대상 기사마다 새로)
+<ul style="margin:6px 0 0;padding-left:18px">
+<li>후보: 개체가 있는 Train 기사 (품질 테스트 때는 시험 기사 300개 제외)</li>
+<li>본문 300 ~ 2,000자, 원래 NER 개체 2 ~ 15개인 기사만</li>
+<li>대상 기사 앞뒤 72시간 안 기사는 뺌 (같은 사건 이름이 답에 새지 않게)</li>
+<li>그중 <b>같은 카테고리에서 무작위 5개</b>. 모자라면 다른 카테고리에서 채움</li>
+<li>씨앗 = 42 + 기사 번호. 기사마다 다르지만 다시 돌려도 같은 5개</li>
+<li>예시의 답 = 원래 NER 결과 그대로 (정리하지 않음)</li>
+</ul></div>
+<div class="key" style="margin:0"><b>왜 이렇게 했나</b>
+<ul style="margin:6px 0 0;padding-left:18px">
+<li>같은 카테고리: 스포츠는 선수 · 구단, 정치는 정치인 · 정당처럼 분야마다 무엇을 개체로 적는지가 달라서</li>
+<li>기사마다 새로: 예시 몇 개의 치우침이 카테고리 전체로 번지지 않게</li>
+<li>5개: 2개면 제품 · 행사 · 기타 같은 드문 종류가 한 번도 안 나올 수 있다</li>
+<li>"틀린 개체가 빠진 개체보다 나쁘다"와 규칙 4 · 6 · 7: 엉뚱한 기사를 같은 사건으로 묶지 않게</li>
+<li>설정: Batch · effort low · JSON 형식 고정 · 요청 하나 평균 약 6,700토큰</li>
+</ul></div>
+</div>
+</div></section>
+
+<section class="band pb"><div class="wrap">
+<h2>③ 채점 방법 (품질 테스트 300개)</h2>
+<p class="sum">정답은 원래 NER 개체다. 두 가지로 채점했다.</p>
+<div class="two">
+<div>
+<h3 style="margin-top:0">(가) 개체 맞추기</h3>
+<div class="tbl"><table style="min-width:0">
+<tr><th>개체 (설명용 예시)</th><th>원래 NER</th><th>LLM</th><th>채점</th></tr>
+<tr><td class="mono">PER::mette frederiksen</td><td>있음</td><td>있음</td><td>맞힘</td></tr>
+<tr><td class="mono">ORG::folketinget</td><td>있음</td><td>있음</td><td>맞힘</td></tr>
+<tr><td class="mono">LOC::københavn</td><td>없음</td><td>있음</td><td>원래에 없는 개체</td></tr>
+<tr><td colspan="4">정밀도 = 맞힘 2 ÷ LLM 3 = 67% · 재현율 = 맞힘 2 ÷ 원래 2 = 100%</td></tr>
+</table></div>
+<p class="smt">양쪽 모두 같은 정리(소문자 · 소유격 · 하이픈 변환표)를 거친 뒤 종류::이름으로 비교한다. 흔한 개체는 사건 비교에 안 쓰므로 채점에서도 뺀다. 원래 NER이 놓친 진짜 개체를 LLM이 찾아도 "틀림"으로 세므로 정밀도는 실제보다 낮게 나온다.</p>
+</div>
+<div>
+<h3 style="margin-top:0">(나) 사건 묶음 맞추기</h3>
+<div class="tbl"><table style="min-width:0">
+<tr><th>원래 개체로</th><th>LLM 개체로</th><th>뜻</th></tr>
+<tr><td>묶임</td><td>묶임</td><td>맞음</td></tr>
+<tr><td>안 묶임</td><td>묶임</td><td><b>잘못 묶음</b> (가장 나쁨)</td></tr>
+<tr><td>묶임</td><td>안 묶임</td><td>놓침 (채우기 전과 같음)</td></tr>
+</table></div>
+<p class="smt">시험 기사마다 같은 카테고리 · 72시간 안의 Train 기사와 짝을 짓고, 시험 기사 쪽만 원래 개체와 LLM 개체로 각각 유사도(IDF 가중 Jaccard)를 계산한다. 0.3 이상이면 묶인다.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>④ 품질 테스트 결과 (Haiku, 기사 300개)</h2>
+<p class="sum">LLM은 원래 NER보다 개체를 약 16% 더 찾았고, 원래 개체의 70%를 찾았다. 정밀도는 58%지만, "틀림"으로 센 것을 직접 읽어 보니 대부분 원래 NER이 놓친 진짜 개체였고 LLM이 지어낸 개체는 없었다.</p>
+<div class="tbl"><table style="min-width:700px">
+<tr><th>지표</th><th class="n">값</th><th>읽는 법</th></tr>
+<tr><td>정밀도 (사건 비교용 개체)</td><td class="n"><b>57.9%</b></td><td>LLM이 낸 개체 중 원래 NER에도 있는 비율</td></tr>
+<tr><td>재현율</td><td class="n"><b>69.7%</b></td><td>원래 NER 개체 중 LLM이 찾은 비율</td></tr>
+<tr><td>정밀도 · 이름만 비교 (종류 무시)</td><td class="n">66.9%</td><td>종류만 다른 경우가 꽤 있다</td></tr>
+<tr><td>개체 수 LLM / 원래</td><td class="n">3,424 / 2,949</td><td>LLM이 약 16% 더 많이 찾는다</td></tr>
+<tr><td>기존 개체 목록과 맞는 표기</td><td class="n">79.6%</td><td>약 20%는 Train에 없던 표기</td></tr>
+<tr><td>사건 묶음: 맞음 · 놓침 · 잘못 묶음</td><td class="n">24 · 28 · 8</td><td>연결 정밀도 0.75 · 재현율 0.46. 짝이 있는 기사가 적어(32개) 참고용</td></tr>
+<tr><td>비용</td><td class="n">$0.11</td><td>300개, Batch 가격</td></tr>
+</table></div>
+
+<h3>정밀도 58%의 속: 무작위 기사 12개에서 "LLM에만 있는 개체" 51개를 하나씩 읽고 분류</h3>
+<figure><div class="figin"><svg viewBox="0 0 1100 120" style="min-width:760px" role="img" aria-label="LLM만 있는 개체 51개 분류">
+<rect x="0.0" y="10" width="709.8" height="46" fill="#2e7d4f"/>
+<text x="10.0" y="39" font-size="15" font-weight="700" fill="#fff">33 (65%)</text>
+<rect x="711.8" y="10" width="213.7" height="46" fill="#e0a526"/>
+<text x="721.8" y="39" font-size="15" font-weight="700" fill="#fff">10 (20%)</text>
+<rect x="927.5" y="10" width="149.0" height="46" fill="#f2cf73"/>
+<text x="937.5" y="39" font-size="15" font-weight="700" fill="#fff">7 (14%)</text>
+<rect x="1078.4" y="10" width="19.6" height="46" fill="#b9bfca"/>
+<rect x="0" y="78" width="14" height="14" rx="3" fill="#2e7d4f"/><text x="20" y="90" font-size="13" fill="#14181f">진짜 개체, 원래 NER이 놓침 33</text>
+<rect x="220" y="78" width="14" height="14" rx="3" fill="#e0a526"/><text x="240" y="90" font-size="13" fill="#14181f">종류만 다름 10</text>
+<rect x="440" y="78" width="14" height="14" rx="3" fill="#f2cf73"/><text x="460" y="90" font-size="13" fill="#14181f">적는 모양만 다름 7</text>
+<rect x="660" y="78" width="14" height="14" rx="3" fill="#b9bfca"/><text x="680" y="90" font-size="13" fill="#14181f">애매함 1</text>
+<rect x="880" y="78" width="14" height="14" rx="3" fill="#b3261e"/><text x="900" y="90" font-size="13" fill="#14181f">LLM이 지어낸 개체 0</text>
+</svg></div>
+<figcaption>채점에서 "틀림"이 된 개체를 모두 직접 읽고 판단했다. <b>LLM 쪽 문제</b>는 애매함 1개(2%)뿐이고 지어낸 개체는 0개다.
+<b>원래 NER 쪽 문제</b>(놓친 진짜 개체)가 33개(65%), <b>적는 습관 차이</b>(종류 · 표기)가 17개(33%)다.
+반대 방향으로, 원래 NER에도 이름을 잘못 자른 조각이 섞여 있다 (예: roll · i · let · hus · nazi). 이런 조각은 LLM이 안 내면 재현율에서 "놓침"으로 세어진다 (개수는 세지 않았다).</figcaption></figure>
+
+<h3>실제 기사로 보기 (위 12개 중 6개, 제목과 개체는 실제 값)</h3>
+<div class="tbl"><table style="min-width:900px">
+<tr><th style="width:20%">기사</th><th style="width:22%">원래 NER에만</th><th style="width:28%">LLM에만</th><th>판단</th></tr>
+<tr><td><b>Mike slås i Ukraine: Putins danske mareridt</b><br><span class="smt">우크라이나에서 싸우는 덴마크인</span></td><td class="mono">MISC::russerne</td><td class="mono">LOC::ukraine · LOC::rusland · LOC::donbas · LOC::irpin · LOC::kiyv · LOC::afghanistan · LOC::helmand · MISC::amerikanere</td><td>원래 NER이 지명을 하나도 못 잡았다. LLM은 모두 잡았지만 채점에서는 8개 모두 &quot;틀림&quot;으로 셌다.</td></tr><tr><td><b>Raser efter VAR-dom: - Det er pisse-frustrerende</b><br><span class="smt">VAR 판정에 분노</span></td><td class="mono">LOC::brøndby · LOC::randers · ORG::superligaen</td><td class="mono">ORG::brøndby · ORG::randers · EVENT::superligaen</td><td>이름은 같고 종류만 다르다. 축구 구단은 조직이라 LLM 쪽이 맞지만, 키가 종류::이름이라 서로 겹치지 않는다.</td></tr><tr><td><b>Tina Turner er død</b><br><span class="smt">티나 터너 사망</span></td><td class="mono">PER::roll · PROD::i · PROD::let · PROD::together · PROD::river deep mountain high</td><td class="mono">PER::tina turner · PROD::proud mary · PROD::what&#x27;s love got to do with it · PROD::let&#x27;s stay together · MISC::amerikanske · MISC::schweizisk · PROD::river deep - mountain high</td><td>원래 NER은 아포스트로피에서 이름을 자른다 (rock &#x27;n&#x27; roll → roll, Let&#x27;s Stay Together → let · together). 정작 티나 터너는 놓쳤다.</td></tr><tr><td><b>Knaldet: Kæmpe bøde for ulovligt byggeri</b><br><span class="smt">불법 건축에 큰 벌금</span></td><td class="mono">PER::emilie martinsen - kønigsfeldt · PROD::strandridergården 등 4개</td><td class="mono">PER::emilie martinsen-kønigsfeldt · LOC::marselisborg slot · LOC::strandvejen · PER::kjeld thomsen 등 8개</td><td>같은 사람인데 원래 NER은 하이픈을 띄워 적고 LLM은 글 그대로 적었다 (원문에 넣을 때 코드로 맞춤). LLM은 strandridergården을 놓쳤다.</td></tr><tr><td><b>MF kritiserer &#x27;mobbekultur&#x27;</b><br><span class="smt">의원, '괴롭힘 문화' 비판</span></td><td class="mono">ORG::alt · PER::anders storgaards · ORG::twitter · ORG::ft · ORG::ku 등 7개</td><td class="mono">ORG::alt. · PER::anders storgaard · LOC::christiansborg 등 5개</td><td>정당 이름 alt / alt.는 끝의 점만, 사람 이름은 소유격 -s만 다르다. LLM은 twitter와 약어 ft · ku를 놓쳤다.</td></tr><tr><td><b>Jimmy Carter modtager hospicebehandling</b><br><span class="smt">지미 카터 호스피스 치료</span></td><td class="mono">ORG::det hvide hus · ORG::usa · PROD::nobels fredspris</td><td class="mono">PER::jimmy carter · PER::rosalynn carter · LOC::det hvide hus · EVENT::nobels fredspris · MISC::nobels fredspris</td><td>LLM이 노벨 평화상 하나에 종류를 두 개 붙였다 (&quot;종류는 하나&quot; 규칙 위반, LLM 실수). 원래 NER은 USA를 조직으로 적었다.</td></tr>
+</table></div>
+<p class="smt">판단은 직접 읽은 것이다. 표기 차이(하이픈 · 소유격)는 원문에 넣을 때 코드로 맞췄다. 원래 NER은 하이픈을 항상 띄우고(1,691개 중 붙인 것 0개), 아포스트로피가 들어간 이름이 0개다 (원문 전체 이름 146,813개를 셈).</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>⑤ 전체 채우기와 전처리 결과</h2>
+<p class="sum">대상 기사는 거의 모두 개체를 얻었지만, 다른 기사와 실제로 묶인 것은 208개다. 같은 사건이 되려면 72시간 안에 같은 개체를 가진 기사가 있어야 하는데, 개체가 없던 기사들은 대부분 그런 짝이 없는 단독 기사로 보인다 (해석).</p>
+<figure><div class="figin"><svg viewBox="0 0 1100 236" style="min-width:760px" role="img" aria-label="채운 기사 3,050개가 어디까지 갔나">
+<text x="0" y="26" font-size="14" font-weight="700" fill="#14181f">대상 기사</text>
+<text x="0" y="46" font-size="12" fill="#5b6577">비교할 개체가 없던 기사 (Train 2,266 · 새 기사 784)</text>
+<rect x="430" y="14" width="560.0" height="28" rx="3" fill="#1f3f99"/>
+<text x="1000.0" y="34" font-size="15" font-weight="700" fill="#14181f">3,050</text>
+<text x="0" y="83" font-size="14" font-weight="700" fill="#14181f">LLM 개체를 받음</text>
+<text x="0" y="103" font-size="12" fill="#5b6577">원래 개체와 겹치지 않는 새 개체가 1개 이상</text>
+<rect x="430" y="71" width="551.9" height="28" rx="3" fill="#1f3f99"/>
+<text x="991.9" y="91" font-size="15" font-weight="700" fill="#14181f">3,006</text>
+<text x="0" y="140" font-size="14" font-weight="700" fill="#14181f">흔한 개체를 빼고도 비교용 개체 있음</text>
+<text x="0" y="160" font-size="12" fill="#5b6577">97.9%. 사건 비교에 쓸 수 있는 상태</text>
+<rect x="430" y="128" width="548.4" height="28" rx="3" fill="#1f3f99"/>
+<text x="988.4" y="148" font-size="15" font-weight="700" fill="#14181f">2,987</text>
+<text x="0" y="197" font-size="14" font-weight="700" fill="#14181f">다른 기사와 같은 사건이 됨</text>
+<text x="0" y="217" font-size="12" fill="#5b6577">Train 176 + 새 기사가 앞선 사건에 붙음 32</text>
+<rect x="430" y="185" width="38.2" height="28" rx="3" fill="#7fa7e8"/>
+<text x="478.2" y="205" font-size="15" font-weight="700" fill="#14181f">208</text>
+</svg></div>
+<figcaption>막대 길이는 3,050개 기준이다.</figcaption></figure>
+
+<h3>비교할 개체가 없는 기사: 3,050개 → 81개</h3>
+<div class="tbl"><table style="min-width:760px">
+<tr><th>남은 81개</th><th class="n">Train</th><th class="n">새 기사</th><th>이유</th></tr>
+<tr><td>대상 기사인데 여전히 없음</td><td class="n">54</td><td class="n">9</td><td>LLM이 새 개체를 안 줌 44개 (0개를 냈거나 원래 개체와 같음) · 낸 개체가 모두 흔한 개체</td></tr>
+<tr><td>대상이 아니었는데 새로 없어짐</td><td class="n">15</td><td class="n">3</td><td>LLM 개체가 더해지며 <b>흔한 개체가 48 → 60개</b>로 늘어, 개체가 그 이름 하나뿐이던 기사가 비교할 개체를 잃음 (예: odense · kina · parken)</td></tr>
+<tr class="hl"><td><b>합계</b></td><td class="n"><b>69</b></td><td class="n"><b>12</b></td><td>전체 13,160개 중 81개 (계산). 채우기 전에는 3,050개 (Train 2,266 · 새 기사 784)</td></tr>
+</table></div>
+
+<h3>기존 전처리와 LLM 채움 전처리 비교</h3>
+<div class="tbl"><table style="min-width:820px">
+<tr><th>항목</th><th class="n">기존</th><th class="n">LLM 채움</th><th>읽는 법</th></tr>
+<tr class="grp"><td colspan="4">개체</td></tr>
+<tr><td>Train 개체 종류 수</td><td class="n">30,943</td><td class="n">40,594</td><td>LLM이 새 이름 9,703개를 더함</td></tr>
+<tr><td>표기 변환표 (같은 개체 다른 표기)</td><td class="n">697줄</td><td class="n">814줄</td><td>새로 117줄 (예: hong - kong → hong kong)</td></tr>
+<tr><td>흔한 개체 (사건 비교에서 뺌)</td><td class="n">48</td><td class="n">60</td><td>새로 흔해짐: england · frederiksberg · italien · kina · new york · odense · parken · randers · bandidos · berlingske · hells angels · side 9</td></tr>
+<tr><td>비교할 개체가 없는 기사</td><td class="n">3,050</td><td class="n">81</td><td>위 표</td></tr>
+<tr class="grp"><td colspan="4">사건 (같은 카테고리 · IDF 가중 Jaccard ≥ 0.3 · 72시간)</td></tr>
+<tr><td>Train 사건 수</td><td class="n">9,831</td><td class="n">9,728</td><td>Train 기사 10,419개</td></tr>
+<tr><td>두 기사 이상 묶인 Train 기사</td><td class="n">885</td><td class="n">1,071</td><td>+186. 그중 대상 기사 176</td></tr>
+<tr><td>LLM이 손대지 않은 Train 기사 중 비교용 개체가 바뀐 기사</td><td class="n">–</td><td class="n">953</td><td>대부분 새로 흔해진 12개가 비교에서 빠져서. 실제로 사건 짝이 바뀐 기사는 138개</td></tr>
+<tr><td>새 기사 중 앞선 사건에 붙은 기사</td><td class="n">106</td><td class="n">144</td><td>Train 사건 25 → 53 · 앞선 새 기사의 사건 81 → 91</td></tr>
+<tr><td>새 기사가 혼자 새 사건이 되는 비율</td><td class="n">96.1%</td><td class="n">94.7%</td><td>아래 그림</td></tr>
+<tr class="grp"><td colspan="4">C2 · SID</td></tr>
+<tr><td>C2 묶음이 기존과 같은 정도 (ARI, 1이면 같음)</td><td class="n">(기준)</td><td class="n">0.489</td><td>채우지 않은 기사까지 묶음이 다시 짜임</td></tr>
+<tr><td>SID (c1, c2, c3)를 다른 기사와 나눠 쓰는 기사</td><td class="n">67.24%</td><td class="n">65.86%</td><td>기사 13,160개 기준</td></tr>
+</table></div>
+
+<h3>새 기사 2,741개가 사건에 못 붙은 이유: 개체 없음은 거의 사라졌지만 그만큼 "유사도 0.3 미만"으로 옮겨 갔다</h3>
+<figure><div class="figin"><svg viewBox="0 0 1100 150" style="min-width:760px" role="img" aria-label="새 기사 2,741개가 막힌 곳, 기존과 LLM 채움 비교">
+<text x="0" y="32" font-size="14" font-weight="700" fill="#14181f">기존 전처리</text>
+<rect x="170.0" y="12" width="219.2" height="30" fill="#b9bfca"/>
+<text x="178.0" y="33" font-size="13" font-weight="700" fill="#fff">659</text>
+<rect x="391.2" y="12" width="83.9" height="30" fill="#b3261e"/>
+<text x="399.2" y="33" font-size="13" font-weight="700" fill="#fff">256</text>
+<rect x="477.1" y="12" width="575.3" height="30" fill="#e0a526"/>
+<text x="485.1" y="33" font-size="13" font-weight="700" fill="#fff">1,720</text>
+<rect x="1054.4" y="12" width="33.6" height="30" fill="#1f3f99"/>
+<text x="0" y="80" font-size="14" font-weight="700" fill="#14181f">LLM 채움 전처리</text>
+<rect x="170.0" y="60" width="219.5" height="30" fill="#b9bfca"/>
+<text x="178.0" y="81" font-size="13" font-weight="700" fill="#fff">660</text>
+<rect x="391.5" y="60" width="1.4" height="30" fill="#b3261e"/>
+<rect x="394.9" y="60" width="644.8" height="30" fill="#e0a526"/>
+<text x="402.9" y="81" font-size="13" font-weight="700" fill="#fff">1,927</text>
+<rect x="1041.7" y="60" width="46.3" height="30" fill="#1f3f99"/>
+<text x="1049.7" y="81" font-size="13" font-weight="700" fill="#fff">144</text>
+<rect x="170" y="118" width="14" height="14" rx="3" fill="#b9bfca"/><text x="190" y="130" font-size="13" fill="#14181f">72시간 안 같은 카테고리 사건 없음</text>
+<rect x="420" y="118" width="14" height="14" rx="3" fill="#b3261e"/><text x="440" y="130" font-size="13" fill="#14181f">비교할 개체 없음</text>
+<rect x="670" y="118" width="14" height="14" rx="3" fill="#e0a526"/><text x="690" y="130" font-size="13" fill="#14181f">유사도 0.3 미만</text>
+<rect x="920" y="118" width="14" height="14" rx="3" fill="#1f3f99"/><text x="940" y="130" font-size="13" fill="#14181f">앞선 사건에 붙음</text>
+</svg></div>
+<figcaption>왼쪽부터 차례로 셌다. "비교할 개체 없음"이 256 → 10으로 줄었지만, 개체를 얻은 기사 대부분은 72시간 안 사건과 겹치는 개체가 없어 유사도 0.3을 넘지 못했다. 못 붙은 기사 중 유사도 0.2 ~ 0.3으로 아깝게 놓친 기사는 123개뿐이다.</figcaption></figure>
+</div></section>
+
+<section class="band pb"><div class="wrap">
+<h2>⑥ 성능: C2 고정 튜닝 전과 같은 설정으로 학습</h2>
+<p class="sum">다섯 지표가 모두 조금 낮다. test Top-1은 28.87%에서 28.26%로 −0.61%다. NAML · NRMS는 C2 고정 튜닝 전의 Train · Validation · test 후보 파일로 돌린 결과이고, TIGER는 추천 모델만 공개 코드인 경우와 RQ-VAE까지 공개 코드인 경우 두 가지다.</p>
+<figure><div class="figin"><svg viewBox="0 0 1100 428" style="min-width:760px" role="img" aria-label="test Top-1 비교">
+<line x1="300.0" y1="24" x2="300.0" y2="384" stroke="#eceef2"/>
+<text x="300.0" y="404" font-size="12.5" fill="#5b6577" text-anchor="middle">15%</text>
+<line x1="404.8" y1="24" x2="404.8" y2="384" stroke="#eceef2"/>
+<text x="404.8" y="404" font-size="12.5" fill="#5b6577" text-anchor="middle">17.5%</text>
+<line x1="509.7" y1="24" x2="509.7" y2="384" stroke-dasharray="5 4" stroke="#b3261e" stroke-width="1.6"/>
+<text x="509.7" y="404" font-size="12.5" fill="#b3261e" text-anchor="middle">20% 무작위</text>
+<line x1="614.5" y1="24" x2="614.5" y2="384" stroke="#eceef2"/>
+<text x="614.5" y="404" font-size="12.5" fill="#5b6577" text-anchor="middle">22.5%</text>
+<line x1="719.4" y1="24" x2="719.4" y2="384" stroke="#eceef2"/>
+<text x="719.4" y="404" font-size="12.5" fill="#5b6577" text-anchor="middle">25%</text>
+<line x1="824.2" y1="24" x2="824.2" y2="384" stroke="#eceef2"/>
+<text x="824.2" y="404" font-size="12.5" fill="#5b6577" text-anchor="middle">27.5%</text>
+<line x1="929.0" y1="24" x2="929.0" y2="384" stroke="#eceef2"/>
+<text x="929.0" y="404" font-size="12.5" fill="#5b6577" text-anchor="middle">30%</text>
+<text x="284" y="57.0" font-size="14" font-weight="700" fill="#14181f" text-anchor="end">NAML</text>
+<text x="284" y="74.0" font-size="12" fill="#5b6577" text-anchor="end">제목 · 부제목 · 카테고리 글자</text>
+<rect x="300" y="48.0" width="602.6" height="22" rx="3" fill="#00b894" stroke="#00b894" stroke-width="2"/>
+<circle cx="906.0" cy="59.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<circle cx="917.7" cy="59.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<circle cx="884.6" cy="59.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<text x="962.0" y="64.0" font-size="14" font-weight="700" fill="#14181f">29.37%<tspan font-weight="400" fill="#5b6577" font-size="12.5"> ± 0.40</tspan></text>
+<text x="284" y="107.0" font-size="14" font-weight="700" fill="#14181f" text-anchor="end">C2 고정 (튜닝 전)</text>
+<text x="284" y="124.0" font-size="12" fill="#5b6577" text-anchor="end">기존 개체로 만든 SID</text>
+<rect x="300" y="98.0" width="581.6" height="22" rx="3" fill="#1f3f99" stroke="#1f3f99" stroke-width="2"/>
+<circle cx="872.4" cy="109.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<circle cx="888.8" cy="109.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<circle cx="884.2" cy="109.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<text x="962.0" y="114.0" font-size="14" font-weight="700" fill="#14181f">28.87%<tspan font-weight="400" fill="#5b6577" font-size="12.5"> ± 0.20</tspan></text>
+<rect x="4" y="137.0" width="1092" height="44" rx="8" fill="#f3f7fe"/>
+<text x="284" y="157.0" font-size="14" font-weight="700" fill="#14181f" text-anchor="end">C2 고정 + LLM 채움</text>
+<text x="284" y="174.0" font-size="12" fill="#5b6577" text-anchor="end">LLM 채움 개체로 전처리부터 다시</text>
+<rect x="300" y="148.0" width="556.1" height="22" rx="3" fill="#7fa7e8" stroke="#7fa7e8" stroke-width="2"/>
+<circle cx="881.2" cy="159.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<circle cx="836.8" cy="159.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<circle cx="850.6" cy="159.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<text x="962.0" y="164.0" font-size="14" font-weight="700" fill="#14181f">28.26%<tspan font-weight="400" fill="#5b6577" font-size="12.5"> ± 0.54</tspan></text>
+<text x="284" y="207.0" font-size="14" font-weight="700" fill="#14181f" text-anchor="end">NRMS 제목+부제목</text>
+<text x="284" y="224.0" font-size="12" fill="#5b6577" text-anchor="end">제목 · 부제목 글자</text>
+<rect x="300" y="198.0" width="471.4" height="22" rx="3" fill="#f47230" stroke="#f47230" stroke-width="2"/>
+<circle cx="761.3" cy="209.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<circle cx="769.3" cy="209.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<circle cx="783.5" cy="209.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<text x="962.0" y="214.0" font-size="14" font-weight="700" fill="#14181f">26.24%<tspan font-weight="400" fill="#5b6577" font-size="12.5"> ± 0.27</tspan></text>
+<text x="284" y="257.0" font-size="14" font-weight="700" fill="#14181f" text-anchor="end">NRMS 제목</text>
+<text x="284" y="274.0" font-size="12" fill="#5b6577" text-anchor="end">제목 글자</text>
+<rect x="300" y="248.0" width="407.2" height="22" rx="3" fill="#f4a26b" stroke="#f4a26b" stroke-width="2"/>
+<circle cx="712.6" cy="259.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<circle cx="687.5" cy="259.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<circle cx="721.9" cy="259.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<text x="962.0" y="264.0" font-size="14" font-weight="700" fill="#14181f">24.71%<tspan font-weight="400" fill="#5b6577" font-size="12.5"> ± 0.42</tspan></text>
+<text x="284" y="307.0" font-size="14" font-weight="700" fill="#14181f" text-anchor="end">TIGER · C2 고정 SID</text>
+<text x="284" y="324.0" font-size="12" fill="#5b6577" text-anchor="end">추천 모델만 공개 TIGER</text>
+<rect x="300" y="298.0" width="273.8" height="22" rx="3" fill="#8e5cc4" stroke="#8e5cc4" stroke-width="2"/>
+<circle cx="572.6" cy="309.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<circle cx="586.4" cy="309.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<circle cx="562.5" cy="309.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<text x="962.0" y="314.0" font-size="14" font-weight="700" fill="#14181f">21.53%<tspan font-weight="400" fill="#5b6577" font-size="12.5"> ± 0.29</tspan></text>
+<text x="284" y="357.0" font-size="14" font-weight="700" fill="#14181f" text-anchor="end">TIGER 공개 원본</text>
+<text x="284" y="374.0" font-size="12" fill="#5b6577" text-anchor="end">RQ-VAE부터 공개 TIGER</text>
+<rect x="300" y="348.0" width="221.0" height="22" rx="3" fill="#fff" stroke="#8e5cc4" stroke-width="2"/>
+<circle cx="527.7" cy="359.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<circle cx="507.6" cy="359.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<circle cx="526.9" cy="359.0" r="3.6" fill="#fff" stroke="#14181f" stroke-width="1.3"/>
+<text x="962.0" y="364.0" font-size="14" font-weight="700" fill="#14181f">20.27%<tspan font-weight="400" fill="#5b6577" font-size="12.5"> ± 0.27</tspan></text>
+</svg></div>
+<figcaption>막대 = seed 3개 평균, 흰 점 = seed 하나, 빨간 점선 = 무작위(5개 중 1개, 20%). 막대는 15%부터 그렸다.
+C2 고정 · NAML · NRMS · TIGER · C2 고정 SID는 같은 후보 파일(test 122,524행)이다. <b>LLM 채움</b>과 <b>TIGER 공개 원본</b>은 SID가 달라 후보를 같은 규칙 · 같은 seed로 새로 만들었다 (LLM 채움은 99.0%가 같은 문제이고, 같은 문제만 봐도 −0.61%).</figcaption></figure>
+<div class="tbl"><table style="min-width:820px">
+<tr><th>모델</th><th class="n">Validation</th><th class="n">test Top-1</th><th class="n">AUC</th><th class="n">MRR</th><th class="n">nDCG@5</th></tr>
+<tr><td><span class="sw" style="background:#00b894;border:2px solid #00b894"></span> <b>NAML</b></td><td class="n">27.94%</td><td class="n"><b>29.37%</b> ± 0.40</td><td class="n">0.6058</td><td class="n">0.5391</td><td class="n">0.6530</td></tr><tr><td><span class="sw" style="background:#1f3f99;border:2px solid #1f3f99"></span> <b>C2 고정 (튜닝 전)</b></td><td class="n">27.94%</td><td class="n"><b>28.87%</b> ± 0.20</td><td class="n">0.6022</td><td class="n">0.5353</td><td class="n">0.6502</td></tr><tr class="hl"><td><span class="sw" style="background:#7fa7e8;border:2px solid #7fa7e8"></span> <b>C2 고정 + LLM 채움</b></td><td class="n">26.87%</td><td class="n"><b>28.26%</b> ± 0.54</td><td class="n">0.5906</td><td class="n">0.5282</td><td class="n">0.6446</td></tr><tr><td><span class="sw" style="background:#f47230;border:2px solid #f47230"></span> <b>NRMS 제목+부제목</b></td><td class="n">25.74%</td><td class="n"><b>26.24%</b> ± 0.27</td><td class="n">0.5709</td><td class="n">0.5114</td><td class="n">0.6318</td></tr><tr><td><span class="sw" style="background:#f4a26b;border:2px solid #f4a26b"></span> <b>NRMS 제목</b></td><td class="n">25.40%</td><td class="n"><b>24.71%</b> ± 0.42</td><td class="n">0.5572</td><td class="n">0.4993</td><td class="n">0.6225</td></tr><tr><td><span class="sw" style="background:#8e5cc4;border:2px solid #8e5cc4"></span> <b>TIGER · C2 고정 SID</b></td><td class="n">20.22%</td><td class="n"><b>21.53%</b> ± 0.29</td><td class="n">0.5275</td><td class="n">0.4738</td><td class="n">0.6031</td></tr><tr><td><span class="sw" style="background:#fff;border:2px solid #8e5cc4"></span> <b>TIGER 공개 원본</b></td><td class="n">18.64%</td><td class="n"><b>20.27%</b> ± 0.27</td><td class="n">0.5053</td><td class="n">0.4602</td><td class="n">0.5924</td></tr>
+</table></div>
+<p class="smt">Validation = 원래 validation 주간의 앞 절반(epoch 고르기), test = 뒤 절반(한 번). NAML · NRMS의 lr · dropout은 이전 후보 파일에서 9개 설정 중 고른 값을 그대로 썼다. 다른 모델은 설정을 새로 고르지 않았다.</p>
+<div class="warn"><b>다시 돌리기 흔들림 확인.</b> LLM 없이 C2 · RQ-VAE seed만 42 → 7로 바꿔 다시 돌려도 test가 28.62%(−0.25%)로 내려갔다. 그래서 LLM 채움도 seed 7로 다시 돌려 같은 seed끼리 비교했더니 28.35%로 <b>−0.28%</b>였다.
+두 번 모두 하락은 거의 전부 <b>채운 기사가 오답 후보로 낀 문제</b>(전체의 17.5%)에서 났다 (seed 42: −3.77%, seed 7: −2.04%). 정답이 채운 기사인 문제(1.9%)는 오히려 더 맞혔다. 모델이 LLM으로 채운 기사를 더 고르는 쪽으로 쏠린 것으로 보인다 (해석). 기사 일부만 다른 방법으로 개체를 뽑아 그 기사들의 성격이 달라진 것이 원인일 수 있다.</div>
+</div></section>
+
+<section class="band pb"><div class="wrap">
+<h2>⑦ 다음 방향</h2>
+<p class="sum">일부 기사만 LLM으로 채우는 지금 방식은 두 번 모두 조금 낮았다 (−0.61%, −0.28%). 얻은 것은 사건에 새로 묶인 기사 208개 정도다. 그래서 다음은 셋 중 하나를 고르는 것이다.</p>
+<div class="opt">
+<div><span class="no">1</span><h3>덴마크어 전용 NER 모델로 전체 기사</h3>
+<p class="smt" style="margin:0">DaCy: 덴마크어 NER 공개 모델 (오픈소스). 덴마크어 NER 데이터 DANSK로 학습, 18종류</p>
+<ul>
+<li>모든 기사 13,160개의 개체를 한 방법으로 다시 뽑음</li>
+<li>공식 F1: Large 82.3 · Medium 80.6. 사람 · 조직 · 지명은 86 ~ 89, 제품 · 행사는 57 ~ 67</li>
+<li>비용 없음. CPU로 약 30 ~ 80분 (계산, Medium · Large)</li>
+<li>18종류를 지금 6종류로 맞추는 규칙이 필요. 이 데이터로 품질을 아직 재지 않음</li>
+</ul></div>
+<div><span class="no">2</span><h3>LLM으로 전체 기사</h3>
+<p class="smt" style="margin:0">이번과 같은 프롬프트 · 예시 고르는 법 · 표기 맞추기 그대로</p>
+<ul>
+<li>모든 기사 13,160개의 개체를 한 방법으로 다시 뽑음</li>
+<li>품질 테스트가 이미 있음: 지어낸 개체 0, 원래 NER이 놓친 개체를 많이 찾음</li>
+<li>비용 약 $4.6 (계산: 이번 $1.06 × 13,160 / 3,050)</li>
+<li>예시의 답이 원래 NER이라, 원래 NER을 모두 걷어내면 예시를 무엇으로 줄지 다시 정해야 함</li>
+</ul></div>
+<div><span class="no">3</span><h3>기존 유지</h3>
+<p class="smt" style="margin:0">원래 NER 개체만 사용 (LLM 채움은 쓰지 않음)</p>
+<ul>
+<li>지금 가장 높은 결과 (test Top-1 28.87%)</li>
+<li>추가 작업 · 비용 없음, 다음 단계로 바로</li>
+<li>개체가 없는 기사 3,050개(23%)는 계속 혼자 사건</li>
+</ul></div>
+</div>
+<div class="tbl"><table style="min-width:760px">
+<tr><th></th><th>1 · 덴마크어 NER</th><th>2 · LLM 전체</th><th>3 · 기존 유지</th></tr>
+<tr><td>기사마다 개체 뽑는 방법</td><td>하나로 통일</td><td>하나로 통일</td><td>하나 (원래 NER)</td></tr>
+<tr><td>개체가 없는 기사</td><td>줄어들 것 (어림)</td><td>크게 줄어듦 (이번 3,050 → 81)</td><td>3,050</td></tr>
+<tr><td>추출 비용 · 시간</td><td>무료 · 약 30 ~ 80분</td><td>약 $4.6 · Batch</td><td>없음</td></tr>
+<tr><td>학습 · 확인</td><td colspan="2">앞쪽 seed 2개 (42, 7)로 각 약 3시간 · 기존과 같은 seed끼리 비교</td><td>없음</td></tr>
+<tr><td>품질 근거</td><td>공개 벤치마크 F1</td><td>이 데이터 300개 품질 테스트</td><td>–</td></tr>
+</table></div>
+<div class="key"><b>제안.</b> 사건 묶기를 더 좋게 만드는 것이 목표라면 1 또는 2로 전체를 한 방법으로 다시 뽑아 한 번 시험해 볼 만하다. 다만 이번 결과로는 개체가 늘어도 사건 연결은 크게 늘지 않았으므로(새 기사 혼자 사건 96.1% → 94.7%), 성능이 크게 오를 거라 기대하기는 어렵다. 다음 단계로 넘어가는 것이 급하면 3이 안전하다.</div>
+</div></section>
+</body></html>
