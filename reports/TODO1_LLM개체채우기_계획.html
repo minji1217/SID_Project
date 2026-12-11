@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TODO1 개체 채우기 계획</title>
-<meta name="claude:search" content="뉴스 추천 연구에서 개체가 없는 기사에 LLM으로 개체를 채운 실험 보고서. 결론과 원인 사슬 그림을 맨 위에 두고, 개체 표기 통일 변환표, 다시 만들 때 생기는 변화, 품질 테스트 설정과 결과, 전체 채우기와 전처리 다시 돌리기, 학습 결과, 다섯 가지 원인 진단, 진행 중인 흔들림 확인 실험과 결과별 다음 방향을 표 · 막대 · 점 그림으로 정리한다.">
+<meta name="claude:search" content="뉴스 추천 연구에서 개체가 없는 기사에 LLM으로 개체를 채운 실험 보고서. 결론과 원인 사슬 그림을 맨 위에 두고, 개체 표기 통일 변환표, 다시 만들 때 생기는 변화, 품질 테스트 설정과 결과, 전체 채우기와 전처리 다시 돌리기, 학습 결과, 다섯 가지 원인 진단, LLM 없이 seed만 바꿔 다시 돌린 흔들림 확인 결과와 지금 돌리는 다음 비교 실험을 표 · 막대 · 점 그림으로 정리한다.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -203,6 +203,9 @@ td.rec{color:var(--accent);font-weight:700}
 .br h3{font-size:16px}
 .br ul{font-size:14.5px}
 .br .then{font-size:14.5px;border-top:1px dashed var(--line);padding-top:8px}
+.br.sel{border:2px solid var(--accent);background:var(--accsoft)}
+.br .pick{font-size:12.5px;font-weight:700;color:var(--accent)}
+.hb .grp{grid-column:1/-1;font-weight:600;margin-top:6px}
 details{border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 details summary{cursor:pointer;font-weight:500;color:var(--accent)}
 details[open] summary{margin-bottom:10px}
@@ -216,12 +219,12 @@ details[open] summary{margin-bottom:10px}
 <header style="display:flex;flex-direction:column;gap:18px">
 <p class="meta">12/10 랩미팅 TODO1 · 12/11 기준 · 실험 1~4와 원인 진단 끝 · 다시 돌리기 흔들림 확인 실험 진행 중</p>
 <h1>LLM으로 개체를 채운 기사는 사건에 묶이기 시작했지만, <span style="white-space:nowrap">test Top-1</span>은 28.87%에서 28.26%로 내려갔다</h1>
-<p class="lead">사건 묶기는 기사 속 개체(사람 · 조직 · 장소 이름)가 겹치는지로만 판단한다. 개체가 없던 기사 3,050개에 LLM(Haiku, 프롬프트 p2)으로 개체를 채우고, <b>LLM 개체도 원래 개체와 똑같이</b> 다뤄 전처리부터 다시 돌렸다. 채운 기사 208개가 처음으로 다른 기사와 같은 사건이 됐지만 test Top-1은 0.61% 낮다. 원인을 따라가 보면 사건이 바뀌면서 SID 전체가 다시 짜였고, 모델은 Train에서 인기 있던 코드로 옮겨 간 채운 새 기사를 실제보다 많이 고른다. 이 SID 변화가 LLM 개체 때문인지, C2 · RQ-VAE를 다시 돌리기만 해도 생기는 흔들림인지를 지금 가르고 있다.</p>
+<p class="lead">사건 묶기는 기사 속 개체(사람 · 조직 · 장소 이름)가 겹치는지로만 판단한다. 개체가 없던 기사 3,050개에 LLM(Haiku, 프롬프트 p2)으로 개체를 채우고, <b>LLM 개체도 원래 개체와 똑같이</b> 다뤄 전처리부터 다시 돌렸다. 채운 기사 208개가 처음으로 다른 기사와 같은 사건이 됐지만 test Top-1은 0.61% 낮다. 원인을 따라가 보면 사건이 바뀌면서 SID 전체가 다시 짜였고, 모델은 Train에서 인기 있던 코드로 옮겨 간 채운 새 기사를 실제보다 많이 고른다. LLM 없이 C2 · RQ-VAE seed만 바꿔 다시 돌려도 SID가 비슷하게 다시 짜이고 test가 0.25% 내려갔다. 나머지 0.36%가 LLM 개체 때문인지 보려고 LLM 채움도 같은 방식으로 한 번 더 돌린다.</p>
 <div class="kpis">
 <div class="kpi"><b>3,050</b><span>LLM으로 채운 기사 (Train 2,266 · 새 기사 784). 비용 $1.06</span></div>
 <div class="kpi us"><b>97.9%</b><span>그중 사건 비교에 쓸 개체를 얻은 기사</span></div>
 <div class="kpi us"><b>0 → 208</b><span>그중 다른 기사와 같은 사건이 된 기사</span></div>
-<div class="kpi"><b style="color:var(--neg)">−0.61%</b><span>test Top-1 28.87% → 28.26% (seed 3개 평균)</span></div>
+<div class="kpi"><b style="color:var(--neg)">−0.61%</b><span>test Top-1 28.87% → 28.26% (seed 3개 평균). LLM 없이 seed만 바꿔도 −0.25%</span></div>
 </div>
 
 <div class="fig" role="img" aria-label="LLM 개체가 사건, C2, SID, Transformer를 거쳐 test 점수까지 바꾼 경로와 단계별 실제 변화">
@@ -229,15 +232,15 @@ details[open] summary{margin-bottom:10px}
 <div class="chain">
 <div class="st"><span class="k">① 개체</span><b>3,050개 기사에 개체 30,043개</b><span class="big">97.9%</span><span>가 사건 비교용 개체를 얻음 (기사당 약 10개)</span></div>
 <div class="st"><span class="k">② 사건</span><b>사건이 더 많이 묶임</b><span class="big">885 → 1,071</span><span>두 기사 이상 묶인 Train 기사. 흔한 개체 48 → 60이라, 손대지 않은 Train 기사 953개의 비교 개체도 바뀜</span></div>
-<div class="st q"><span class="k">③ C2 (KMeans)</span><b>c2 묶음을 다시 만듦</b><span class="big">ARI 0.489</span><span>기존과 같은 정도 (1이면 똑같음). 채우지 않은 기사까지 크게 바뀜</span><span class="tagq">다시 돌리기만 해도 바뀌는지 확인 중</span></div>
-<div class="st q"><span class="k">④ c3 · SID (RQ-VAE)</span><b>(c1,c2,c3)도 다시 짜임</b><span class="big">ARI 0.351</span><span>채운 새 기사가 Train에 없던 코드에 있던 비율 97.6% → 45.8%</span><span class="tagq">다시 돌리기만 해도 바뀌는지 확인 중</span></div>
+<div class="st q"><span class="k">③ C2 (KMeans)</span><b>c2 묶음을 다시 만듦</b><span class="big">ARI 0.489</span><span>기존과 같은 정도 (1이면 똑같음). 채우지 않은 기사까지 크게 바뀜</span><span class="tagq">LLM 없이 seed만 바꿔도 0.548 (13번)</span></div>
+<div class="st q"><span class="k">④ c3 · SID (RQ-VAE)</span><b>(c1,c2,c3)도 다시 짜임</b><span class="big">ARI 0.351</span><span>채운 새 기사가 Train에 없던 코드에 있던 비율 97.6% → 45.8%</span><span class="tagq">LLM 없이 seed만 바꿔도 0.321 (13번)</span></div>
 <div class="st"><span class="k">⑤ Transformer</span><b>채운 새 기사를 과하게 고름</b><span class="big">35% → 62%</span><span>발행 1일 안 채운 새 기사를 1등으로 고른 비율. 실제 정답은 23%</span></div>
-<div class="st end"><span class="k">⑥ Test Top-1</span><b>모든 지표가 조금 낮음</b><span class="big">28.87 → 28.26%</span><span>채운 기사가 없는 문제(80.6%)에서도 −0.43%</span></div>
+<div class="st end"><span class="k">⑥ Test Top-1</span><b>모든 지표가 조금 낮음</b><span class="big">28.87 → 28.26%</span><span>채운 기사가 없는 문제(80.6%)에서도 −0.43%. seed만 바꿔도 같은 −0.43%, 전체 −0.25%</span></div>
 </div>
-<p class="fig-c">각 칸은 다음 칸의 입력이다. ③ · ④의 변화가 LLM 개체 때문인지, 같은 데이터로 C2 · RQ-VAE를 다시 돌려도 생기는 흔들림인지는 13번 실험으로 가른다. c2 번호 128개는 모든 카테고리가 나눠 쓰고, 카테고리마다 쓰는 번호 구간이 정해져 있다.</p>
+<p class="fig-c">각 칸은 다음 칸의 입력이다. ③ · ④의 변화는 LLM 없이 C2 · RQ-VAE seed만 바꿔도 비슷한 크기로 생겼다 (13번). −0.61% 중 −0.25%는 이 흔들림 크기이고, 나머지는 채운 기사가 오답으로 낀 문제에서 생긴다. c2 번호 128개는 모든 카테고리가 나눠 쓰고, 카테고리마다 쓰는 번호 구간이 정해져 있다.</p>
 </div>
 <nav class="toc" aria-label="차례">
-<a href="#s1">1 왜 하나</a><a href="#s2">2~5 개념</a><a href="#s6">6 결정</a><a href="#s7">7 실험 지도</a><a href="#s8">8~9 실험 1 품질 테스트</a><a href="#s10">10 실험 2 · 3 채우기 · 전처리</a><a href="#s11">11 실험 4 학습 · test</a><a href="#s12">12 원인 진단</a><a href="#s13">13 지금 하는 것</a><a href="#s14">14 정할 것</a>
+<a href="#s1">1 왜 하나</a><a href="#s2">2~5 개념</a><a href="#s6">6 결정</a><a href="#s7">7 실험 지도</a><a href="#s8">8~9 실험 1 품질 테스트</a><a href="#s10">10 실험 2 · 3 채우기 · 전처리</a><a href="#s11">11 실험 4 학습 · test</a><a href="#s12">12 원인 진단</a><a href="#s13">13 흔들림 확인 결과 · 다음 실험</a><a href="#s14">14 정할 것</a>
 </nav>
 </header>
 
@@ -1195,20 +1198,110 @@ Body: FC København vandt søndag 3-1 over Brøndby IF. Mads Holm blev matchvind
 </section>
 
 <section id="s13">
-<p class="sec-no">13 · 지금 하는 것</p>
-<h2>LLM 개체 없이 C2 · RQ-VAE seed만 바꿔 다시 돌린다. 기존끼리 얼마나 흔들리는지 보고 −0.61%를 판단한다</h2>
+<p class="sec-no">13 · 흔들림 확인 결과와 다음 실험</p>
+<h2>LLM 없이 seed만 바꿔 다시 돌려도 test가 0.25% 내려갔다. −0.61% 중 나머지 0.36%를 가리려고 LLM 채움도 같은 방식으로 다시 돌린다</h2>
 <div class="plan">
-<div class="pl"><span class="no">설정</span><h3>바꾸는 것은 seed 둘뿐</h3><ul><li>LLM 개체 없음. 기존 전처리 · 사건 그대로</li><li>C2(KMeans) seed 42 → 7, RQ-VAE seed 42 → 7</li><li>C2 α0.5 · γ1 · 128, Transformer lr 5e-5 · dropout 0 · seed 42 · 123 · 2026 그대로</li></ul></div>
+<div class="pl"><span class="no">설정</span><h3>바꾼 것은 seed 둘뿐</h3><ul><li>LLM 개체 없음. 기존 전처리 · 사건 그대로</li><li>C2(KMeans) seed 42 → 7, RQ-VAE seed 42 → 7</li><li>C2 α0.5 · γ1 · 128, Transformer lr 5e-5 · dropout 0 · seed 42 · 123 · 2026 그대로</li></ul></div>
 <div class="pl"><span class="no">과정</span><h3>C2부터 Test까지 다시</h3><ul><li>C2 → 새 기사 배정 → RQ-VAE → SID → 후보 → Transformer 3개 → Test 한 번</li><li>기존 결과와 12번과 같은 방식으로 비교 (같은 문제끼리, 문제 종류별)</li><li>기존 결과 폴더는 덮어쓰지 않음</li></ul></div>
-<div class="pl"><span class="no">시간</span><h3>12/11 08:12 시작 · 11:10쯤 끝 (한국 시간)</h3><ul><li>중간 결과: 기존 C2와 같은 묶음 정도 ARI <b>0.541</b>, 같은 번호를 받은 Train 기사 38.4%</li><li>LLM 채움의 (c1,c2) ARI는 0.489였다. 계산 범위가 달라(Train만 / 전체 13,160개) 직접 비교는 어림이다</li></ul><p class="ok">해석: seed만 바꿔도 C2 묶음이 LLM 채움 때와 비슷하게 크게 바뀐다. SID가 바뀐 것 자체는 LLM만의 효과가 아닐 수 있다. 점수 차이는 결과를 봐야 안다.</p></div>
+<div class="pl"><span class="no">시간</span><h3>12/11 08:12 시작 · 11:08 끝 (한국 시간)</h3><ul><li>Transformer 고르기 seed 하나에 48~56분, Test는 seed 하나에 3~4분</li><li>기존 C2와 같은 묶음 정도 ARI <b>0.541</b>, 같은 번호를 받은 Train 기사 38.4%</li></ul></div>
 </div>
-<h3>결과에 따라 갈 길</h3>
+
+<h3>결과 ① test Top-1: 다시 돌린 기존은 기존과 LLM 채움 사이에 있다</h3>
+<div class="fig" role="img" aria-label="seed별 test Top-1 점 그림, 기존, 다시 돌린 기존, LLM 채움 비교">
+<p class="fig-t">seed별 test Top-1 (공식 test 전체) <span class="real">AWS 실제 값</span></p>
+<div class="dp">
+<span class="lbl">기존 (C2 · RQ seed 42)</span><div class="ax"><span class="ln"></span><span class="d o" style="left:65.63%"></span><span class="d o" style="left:90.0%"></span><span class="d o" style="left:83.13%"></span><span class="d m o" style="left:79.38%"></span></div>
+<span class="dv">seed 42 · 123 · 2026 = 28.65 · 29.04 · 28.93%, 평균 28.87%</span>
+<span class="lbl"><b>다시 돌린 기존 (seed 7, LLM 없음)</b></span><div class="ax"><span class="ln"></span><span class="d r" style="left:40.0%"></span><span class="d r" style="left:75.0%"></span><span class="d r" style="left:76.88%"></span><span class="d m" style="left:63.75%"></span></div>
+<span class="dv">seed 42 · 123 · 2026 = 28.24 · 28.80 · 28.83%, 평균 28.62% (기존 대비 −0.25%)</span>
+<span class="lbl">LLM 채움 (C2 · RQ seed 42)</span><div class="ax"><span class="ln"></span><span class="d" style="left:78.75%"></span><span class="d" style="left:12.5%"></span><span class="d" style="left:33.13%"></span><span class="d m" style="left:41.25%"></span></div>
+<span class="dv">seed 42 · 123 · 2026 = 28.86 · 27.80 · 28.13%, 평균 28.26% (기존 대비 −0.61%)</span>
+<span></span><div class="ticks"><span style="left:0%">27.6%</span><span style="left:25%">28.0%</span><span style="left:50%">28.4%</span><span style="left:75%">28.8%</span><span style="left:100%;transform:translateX(-100%)">29.2%</span></div>
+</div>
+<p class="fig-c">점 = Transformer seed 하나, 세로 막대 = 평균. 11번 그림은 두 쪽에 똑같이 있는 문제 기준이라 숫자가 조금 다르다. 다시 돌린 기존의 seed 42 점(28.24%)이 가장 낮다.</p>
+</div>
+<div class="tw"><table class="cases">
+<tr><th>지표 (seed 3개 평균)</th><th class="n">기존</th><th class="n">다시 돌린 기존</th><th class="n">LLM 채움</th></tr>
+<tr><td data-l="지표 (seed 3개 평균)"><b>test Top-1</b></td><td class="n" data-l="기존">28.87% ± 0.20</td><td class="n" data-l="다시 돌린 기존"><b>28.62% ± 0.33</b></td><td class="n" data-l="LLM 채움">28.26% ± 0.54</td></tr>
+<tr><td data-l="지표 (seed 3개 평균)">기존과 차이</td><td class="n" data-l="기존">–</td><td class="n" data-l="다시 돌린 기존"><b>−0.25%</b></td><td class="n" data-l="LLM 채움"><b>−0.61%</b></td></tr>
+<tr><td data-l="지표 (seed 3개 평균)">Validation 앞 절반 Top-1</td><td class="n" data-l="기존">27.94%</td><td class="n" data-l="다시 돌린 기존">26.83%</td><td class="n" data-l="LLM 채움">26.87%</td></tr>
+<tr><td data-l="지표 (seed 3개 평균)">AUC</td><td class="n" data-l="기존">0.6022</td><td class="n" data-l="다시 돌린 기존">0.5945</td><td class="n" data-l="LLM 채움">0.5906</td></tr>
+<tr><td data-l="지표 (seed 3개 평균)">MRR</td><td class="n" data-l="기존">0.5353</td><td class="n" data-l="다시 돌린 기존">0.5313</td><td class="n" data-l="LLM 채움">0.5282</td></tr>
+<tr><td data-l="지표 (seed 3개 평균)">nDCG@5</td><td class="n" data-l="기존">0.6502</td><td class="n" data-l="다시 돌린 기존">0.6470</td><td class="n" data-l="LLM 채움">0.6446</td></tr>
+</table></div>
+<p class="note">Validation 앞 절반에서는 다시 돌린 기존(26.83%)과 LLM 채움(26.87%)이 거의 같았지만, test에서는 0.36% 벌어졌다. Validation 앞 절반만으로는 test 차이를 미리 알 수 없었다. 다시 돌린 기존의 seed별 Validation 앞 절반: 42 → 26.64% · 123 → 27.13% · 2026 → 26.71%.</p>
+
+<h3>결과 ② 같은 문제끼리 비교해도 −0.25%다</h3>
+<div class="tw"><table class="cases">
+<tr><th>비교 범위</th><th class="n">문제 수</th><th class="n">기존</th><th class="n">다시 돌린 기존</th><th class="n">차이</th></tr>
+<tr><td data-l="비교 범위">공식 test 전체</td><td class="n" data-l="문제 수">122,524</td><td class="n" data-l="기존">28.87%</td><td class="n" data-l="다시 돌린 기존">28.62%</td><td class="n" data-l="차이">−0.25%</td></tr>
+<tr><td data-l="비교 범위"><b>같은 문제 (정답 · 오답 4개 같음)</b></td><td class="n" data-l="문제 수">121,666 (99.3%)</td><td class="n" data-l="기존">28.90%</td><td class="n" data-l="다시 돌린 기존">28.65%</td><td class="n" data-l="차이"><b>−0.25%</b></td></tr>
+</table></div>
+<p class="meta">같은 문제의 bootstrap 95% 구간은 [−0.50%, −0.01%]다. 이 구간은 test 문제 표본의 흔들림만 담는다. seed별 차이(± 0.33 · ± 0.54)가 더 커서, 흔들림 크기는 seed 7 한 번으로 잰 값이다.</p>
+
+<h3>결과 ③ 어디서 떨어졌나: 채운 기사가 없는 문제의 −0.35%는 LLM 채움과 똑같다</h3>
+<div class="fig" role="img" aria-label="문제 종류별로 전체 점수 차이에 준 몫, 다시 돌린 기존과 LLM 채움 비교 막대">
+<p class="fig-t">문제 종류별로 기존 대비 차이를 나누면: 회색 = 다시 돌린 기존, 파랑 = LLM 채움</p>
+<div class="hb">
+<span class="grp">정답이 채운 기사 (문제의 1.9%)</span>
+<span class="lb">다시 돌린 기존</span><span class="tr" style="background:none"><i class="zero" style="left:58.33%"></i><i class="f o" style="left:58.33%;width:10.0%;border-radius:3px"></i></span><span class="v">+0.12%</span>
+<span class="lb">LLM 채움</span><span class="tr" style="background:none"><i class="zero" style="left:58.33%"></i><i class="f" style="left:58.33%;width:33.33%;border-radius:3px"></i></span><span class="v">+0.40%</span>
+<span class="grp">오답에만 채운 기사 (17.4%)</span>
+<span class="lb">다시 돌린 기존</span><span class="tr" style="background:none"><i class="zero" style="left:58.33%"></i><i class="f o" style="left:56.67%;width:1.67%;border-radius:3px"></i></span><span class="v">−0.02%</span>
+<span class="lb">LLM 채움</span><span class="tr" style="background:none"><i class="zero" style="left:58.33%"></i><i class="f" style="left:3.33%;width:55.0%;border-radius:3px"></i></span><span class="v"><b>−0.66%</b></span>
+<span class="grp">채운 기사 없음 (80.6%)</span>
+<span class="lb">다시 돌린 기존</span><span class="tr" style="background:none"><i class="zero" style="left:58.33%"></i><i class="f o" style="left:29.17%;width:29.17%;border-radius:3px"></i></span><span class="v">−0.35%</span>
+<span class="lb">LLM 채움</span><span class="tr" style="background:none"><i class="zero" style="left:58.33%"></i><i class="f" style="left:29.17%;width:29.17%;border-radius:3px"></i></span><span class="v">−0.35%</span>
+<span class="grp">합계</span>
+<span class="lb">다시 돌린 기존</span><span class="tr" style="background:none"><i class="zero" style="left:58.33%"></i><i class="f o" style="left:37.5%;width:20.83%;border-radius:3px"></i></span><span class="v"><b>−0.25%</b></span>
+<span class="lb">LLM 채움</span><span class="tr" style="background:none"><i class="zero" style="left:58.33%"></i><i class="f" style="left:7.5%;width:50.83%;border-radius:3px"></i></span><span class="v"><b>−0.61%</b></span>
+</div>
+<p class="fig-c">몫 = 그 문제 종류의 점수 차이 × 문제 비율. 세로선이 0이다. LLM 채움 값은 12번 진단 ②와 같다. "채운 기사"는 LLM으로 채운 대상 기사 3,050개를 뜻하고, 다시 돌린 기존에서는 이 기사들에 LLM 개체가 없다.</p>
+</div>
+<div class="tw"><table class="cases">
+<tr><th>문제 종류</th><th class="n">다시 돌린 기존: 차이</th><th class="n">몫</th><th class="n">LLM 채움: 차이</th><th class="n">몫</th></tr>
+<tr><td data-l="문제 종류">정답이 채운 기사</td><td class="n" data-l="다시 돌린 기존: 차이">+6.14%</td><td class="n" data-l="몫">약 +0.12%</td><td class="n" data-l="LLM 채움: 차이">+20.89%</td><td class="n" data-l="몫">약 +0.40%</td></tr>
+<tr><td data-l="문제 종류">오답에만 채운 기사</td><td class="n" data-l="다시 돌린 기존: 차이">−0.14%</td><td class="n" data-l="몫">약 −0.02%</td><td class="n" data-l="LLM 채움: 차이"><b>−3.77%</b></td><td class="n" data-l="몫"><b>약 −0.66%</b></td></tr>
+<tr><td data-l="문제 종류">채운 기사 없음</td><td class="n" data-l="다시 돌린 기존: 차이">−0.43%</td><td class="n" data-l="몫">약 −0.35%</td><td class="n" data-l="LLM 채움: 차이">−0.43%</td><td class="n" data-l="몫">약 −0.35%</td></tr>
+</table></div>
+<p class="callout"><b>해석:</b> 채운 기사가 없는 문제(80.6%)의 하락 −0.43%는 LLM 없이 seed만 바꿔도 똑같이 나왔다. 그래서 이 부분은 LLM 개체 때문이라고 할 수 없고, SID를 다시 짜면 생기는 흔들림으로 본다. 차이는 <b>채운 기사가 오답으로 낀 문제</b>에서만 난다 (−0.66% 대 −0.02%). 12번 진단 ④에서 본 것처럼, 채운 새 기사가 Train에서 인기 있던 코드로 옮겨 가 오답인데도 더 자주 뽑히는 현상은 LLM 채움에서만 보인다.</p>
+
+<h3>결과 ④ SID 모양: seed만 바꿔도 LLM 채움만큼 다시 짜인다</h3>
+<div class="tw"><table class="cases">
+<tr><th>기존과 같은 묶음 정도 (ARI, 1이면 똑같음)</th><th class="n">다시 돌린 기존</th><th class="n">LLM 채움</th></tr>
+<tr><td data-l="기존과 같은 묶음 정도">c1</td><td class="n" data-l="다시 돌린 기존">1.000</td><td class="n" data-l="LLM 채움">1.000</td></tr>
+<tr><td data-l="기존과 같은 묶음 정도">(c1,c2)</td><td class="n" data-l="다시 돌린 기존">0.548</td><td class="n" data-l="LLM 채움">0.489</td></tr>
+<tr><td data-l="기존과 같은 묶음 정도">(c1,c2,c3)</td><td class="n" data-l="다시 돌린 기존">0.321</td><td class="n" data-l="LLM 채움">0.351</td></tr>
+</table></div>
+<p class="note">기사 13,160개 전체 기준. SID가 크게 다시 짜인 것 자체는 LLM 개체만의 효과가 아니다. 12번 진단 중 채운 기사가 없는 문제의 하락(−0.43%)은 이 다시 돌리기 흔들림과 같은 크기다.</p>
+
+<h3>그래서 갈 길: 미리 정한 기준으로는 가운데 (0.2 ~ 0.5%)</h3>
 <div class="tree">
-<div class="br"><span class="if">다시 돌린 결과 − 기존 ≈ 0.5% 이상</span><h3>−0.61%는 다시 돌리기 흔들림 안이다</h3><ul><li>LLM 채움이 점수를 낮췄다고 할 근거가 없다</li><li>사건 연결이 늘어난 만큼 p2 채움을 그대로 쓴다</li></ul><p class="then">확인용으로 LLM 채움도 seed 7로 한 번 더 돌려, 같은 seed끼리 비교할 수 있다 (약 3시간)</p></div>
-<div class="br"><span class="if">0.2 ~ 0.5% 사이</span><h3>애매하다</h3><ul><li>흔들림 하나만으로는 가르기 어렵다</li><li>LLM 채움도 seed 7로 돌려, 같은 seed끼리 기존 · LLM 채움을 한 번 더 비교한다</li></ul><p class="then">두 번 모두 같은 방향이면 결과를 더 믿을 수 있다 (약 3시간)</p></div>
-<div class="br"><span class="if">0.2% 미만</span><h3>LLM 채움이 실제로 낮춘 것이다</h3><ul><li>다시 돌리기는 거의 안 흔들리는데 LLM 채움은 0.61% 낮다</li><li>원래 NER 개체와 LLM 개체가 섞인 것이 원인일 수 있다</li></ul><p class="then">모든 기사 개체를 LLM으로 다시 뽑아 한 방식으로 통일하는 방안을 시험한다 (비용 약 $2~5 <span class="ex">어림</span>, 학습 약 3시간)</p></div>
+<div class="br"><span class="if">다시 돌린 결과 − 기존 ≈ 0.5% 이상</span><h3>−0.61%는 다시 돌리기 흔들림 안이다</h3><ul><li>p2 채움을 그대로 쓴다</li></ul></div>
+<div class="br sel"><span class="pick">이번 결과: −0.25%</span><span class="if">0.2 ~ 0.5% 사이</span><h3>애매하다</h3><ul><li>흔들림이 하락의 일부(−0.25%)는 설명하지만 전부는 아니다</li><li>LLM 채움도 seed 7로 돌려, 같은 seed끼리 기존 · LLM 채움을 한 번 더 비교한다</li></ul></div>
+<div class="br"><span class="if">0.2% 미만</span><h3>LLM 채움이 실제로 낮춘 것이다</h3><ul><li>모든 기사 개체를 LLM으로 다시 뽑아 한 방식으로 통일하는 방안을 시험</li></ul></div>
 </div>
-<p class="note">기준 0.2% · 0.5%는 판단을 위해 정한 값이다. 다시 돌리기 한 번은 흔들림 표본 하나라서, 이 결과는 확정이 아니라 다음 방향을 정하는 근거다. 하락이 채운 기사와 관계없는 문제에도 퍼져 있어서(12번 ②), "섞인 것이 원인"이라는 근거도 아직은 없다.</p>
+
+<h3>다음 실험: LLM 채움도 C2 · RQ-VAE seed 7로 다시 돌린다</h3>
+<div class="plan">
+<div class="pl"><span class="no">설정</span><h3>LLM 채움 데이터 + seed 7</h3><ul><li>LLM 채움 전처리 · 사건 그대로 (11번과 같은 입력)</li><li>C2(KMeans) seed 7, RQ-VAE seed 7 (다시 돌린 기존과 같음)</li><li>나머지 설정 그대로</li></ul></div>
+<div class="pl"><span class="no">과정</span><h3>C2부터 Test까지 다시</h3><ul><li>위와 같은 순서</li><li>다시 돌린 기존(seed 7)과 같은 문제끼리, 문제 종류별로 비교</li><li>기존 · LLM 채움 · 다시 돌린 기존 결과는 읽기만 함</li></ul></div>
+<div class="pl"><span class="no">시간</span><h3>약 3시간 <span class="ex">어림</span></h3><ul><li>다시 돌린 기존과 같은 양의 학습</li></ul><p class="ok">입력이 다르면 seed가 같아도 같은 묶음이 나오지 않는다. 그래서 이 실험은 흔들림을 없애는 것이 아니라 "기존 대 LLM 채움" 비교를 앞쪽 seed를 바꿔 한 번 더 하는 것이다.</p></div>
+</div>
+<div class="fig" role="img" aria-label="앞쪽 seed 42와 7에서 기존과 LLM 채움을 각각 비교하는 2x2 구성">
+<p class="fig-t">비교 두 번: 같은 앞쪽 seed끼리 기존과 LLM 채움을 맞댄다</p>
+<div class="tw"><table class="cases">
+<tr><th>앞쪽 seed (C2 · RQ-VAE)</th><th class="n">기존 데이터</th><th class="n">LLM 채움 데이터</th><th class="n">LLM 채움 − 기존</th></tr>
+<tr><td data-l="앞쪽 seed">42</td><td class="n" data-l="기존 데이터">28.87%</td><td class="n" data-l="LLM 채움 데이터">28.26%</td><td class="n" data-l="LLM 채움 − 기존"><b>−0.61%</b></td></tr>
+<tr><td data-l="앞쪽 seed">7</td><td class="n" data-l="기존 데이터">28.62%</td><td class="n" data-l="LLM 채움 데이터">돌릴 차례</td><td class="n" data-l="LLM 채움 − 기존">?</td></tr>
+</table></div>
+</div>
+<div class="tree">
+<div class="br"><span class="if">seed 7에서도 −0.4% 이하</span><h3>LLM 채움이 실제로 낮춘다</h3><ul><li>두 번 모두 같은 방향</li><li>일부 기사만 LLM 개체라 그 기사들만 성격이 달라진 것일 수 있다</li></ul><p class="then">모든 기사 개체를 LLM으로 다시 뽑아 한 방식으로 통일하는 방안을 시험한다 (비용 약 $2~5 <span class="ex">어림</span>, 학습 약 3시간)</p></div>
+<div class="br"><span class="if">−0.4 ~ −0.2%</span><h3>방향은 같지만 작다</h3><ul><li>흔들림 폭을 더 알아야 한다</li></ul><p class="then">앞쪽 seed를 1~2개 더 돌려 흔들림 폭부터 잰다 (seed 하나에 약 3시간)</p></div>
+<div class="br"><span class="if">−0.2%보다 위</span><h3>−0.61%는 seed 42에서의 우연</h3><ul><li>LLM 채움이 점수를 낮췄다고 할 근거가 없다</li></ul><p class="then">사건 연결이 늘어난 만큼 p2 채움을 그대로 쓴다</p></div>
+</div>
+<p class="note">기준 −0.2% · −0.4%는 판단을 위해 정한 값이다. 각 비교는 앞쪽 seed 하나씩이라, 결과는 확정이 아니라 다음 방향을 정하는 근거다.</p>
 <h3>함께 확인할 것</h3>
 <div class="plan">
 <div class="pl"><span class="no">확인</span><h3>아포스트로피가 남은 LLM 이름 261개</h3><ul><li>어떤 이름인지 예를 본다 (<code>O'Brien</code> 같은 진짜 이름인지, 소유격 <code>Jens'</code> 같은 것인지)</li><li>소유격이 많으면 표기 맞추기 규칙에 넣을지 정한다</li></ul></div>
@@ -1216,7 +1309,7 @@ Body: FC København vandt søndag 3-1 over Brøndby IF. Mads Holm blev matchvind
 </section>
 <section id="s14">
 <p class="sec-no">14 · 정할 것</p>
-<h2>설정 일곱 가지는 정해졌다. 남은 것은 13번 결과를 본 뒤의 방향 하나다</h2>
+<h2>설정 일곱 가지는 정해졌다. 남은 것은 LLM 채움 seed 7 결과를 본 뒤의 방향 하나다</h2>
 <div class="tw"><table>
 <tr><th>항목</th><th>정한 것 · 추천</th><th>다른 선택</th></tr>
 <tr><td>변환표 · IDF · 흔한 개체</td><td class="rec">다시 만들기 (방법 ①, 결정됨)</td><td>지금 것 고정 (방법 ②, 참고 실험)</td></tr>
@@ -1226,7 +1319,7 @@ Body: FC København vandt søndag 3-1 over Brøndby IF. Mads Holm blev matchvind
 <tr><td>모델</td><td class="rec">Haiku · p2 (결정됨). 300개 실제 $0.11, 전체 3,050개 실제 $1.06</td><td>Opus · 시험하지 않음 (9번 ④)</td></tr>
 <tr><td>LLM 개체 표기</td><td class="rec">원문에 넣을 때 코드로 NER 모양에 맞춤 (하이픈 띄우기, 끝의 's 떼기)</td><td>프롬프트에 명시 (p3)</td></tr>
 <tr><td>실행 위치</td><td class="rec">AWS · API 키는 <code>export</code>로만 넣음</td><td>–</td></tr>
-<tr><td><b>다음 방향</b></td><td class="rec">13번 결과를 보고 정한다: 흔들림 안이면 p2 채움 유지, 애매하면 LLM 채움 seed 7 한 번 더, 흔들림이 작으면 모든 기사를 LLM 개체로 통일</td><td>–</td></tr>
+<tr><td><b>다음 방향</b></td><td class="rec">흔들림 확인 결과 −0.25%로 애매해서 LLM 채움을 seed 7로 한 번 더 돌린다. seed 7에서도 −0.4% 이하면 모든 기사를 LLM 개체로 통일하는 방안 시험, −0.2%보다 위면 p2 채움 유지, 그 사이면 앞쪽 seed를 더 돌린다 (13번)</td><td>–</td></tr>
 </table></div>
 <p class="meta">비용은 Batch API 가격으로 계산한 어림값이다. 실제 청구 금액은 콘솔에서 확인한다.</p>
 </section>

@@ -69,6 +69,8 @@ CUDA_VISIBLE_DEVICES=0 nohup bash experiments/llm_entity_fill_v1/run_regenerate.
 - `diagnose_filled_sid_codes.py` (읽기만, 학습 없음): 모델이 채운 새 기사를 왜 과하게 고르는지. 단계별(c1 · c2 · c3) 점수 차이, 코드의 Train 정답 비율 · 크기 · 채운 기사 비율, 가장 과하게 고른 코드 10개와 기사 제목.
 - `diagnose_without_top_codes.py` (읽기만, 학습 없음): 견고성 확인. 채운 새 기사를 가장 과하게 고른 코드 N 개 (0 · 1 · 2 · 3 · 5 · 10) 의 채운 새 기사가 낀 test 문제를 빼고 기존 · LLM 채움 Top-1 을 다시 비교 (같은 문제 · 공식 전체, bootstrap 95%, seed별).
 - `run_rerun_noise.sh` (GPU, 약 3시간): 다시 돌리기 흔들림 재기. LLM 개체 없이 기존 전처리 그대로, C2(KMeans) seed 와 RQ-VAE seed 만 바꿔 (기본 7) C2 → RQ-VAE → SID → 후보 → Transformer seed 3개 → Test. 기존 · LLM 채움과 Top-1 요약, 기존과 같은 문제 짝 비교. 결과 `data/output/llm_entity_fill_v1/rerun_noise/c2s7_rqs7/`, 후보 `fixedcluster_v1/experiments/rerun_a0p5_g1_c2s7_rqs7/`.
+  - `DATA=llm` (약 3시간): 같은 일을 LLM 채움 전처리(`regen/pre`, 기사 파일 `regen/raw/articles.parquet`)로. 같은 앞쪽 seed 로 다시 돌린 기존(`DATA=old` 결과)과 짝 비교 → "기존 vs LLM 채움" 을 앞쪽 seed 를 바꿔 한 번 더 비교. 결과 `rerun_noise/llm_c2s7_rqs7/`, 후보 `regen/pre/experiments/rerun_a0p5_g1_llm_c2s7_rqs7/`, 로그 `~/minji/rerun_noise_logs/llm_c2s7_rqs7/`.
+  - `PLAN_ONLY=1`: 경로 · 준비물만 확인하고 끝 (아무것도 만들지 않음).
 - 결과: `data/output/llm_entity_fill_v1/regen/` (raw · pre · c2 · regen_compare.json · regen_summary.json),
   RQ-VAE 는 `data/output/rqvae/llmfill_a0p5_g1_lu0.05_m0.5_s42/`. 로그 `~/minji/llmfill_regen_logs/`.
 
