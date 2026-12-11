@@ -177,35 +177,10 @@ NAML · NRMS는 SID를 쓰지 않지만, 후보 파일의 행이 SID에 따라 �
 <tr><td>후보 파일</td><td>C2 고정 (test 122,524행)</td><td>같은 파일</td><td>새 SID로 새로 만듦 (122,741행)</td></tr>
 </table></div>
 
-<h2 style="margin-top:26px">③ 설정</h2>
-<p class="sum">구조는 공개 코드, 숫자 설정은 우리 V1과 항목별로 같게 맞췄다. 설정을 고르는 단계는 없다.</p>
-<div class="two">
-<div class="tbl"><table style="min-width:0">
-<tr><th>RQ-VAE (SID 만들기)</th><th>값</th></tr>
-<tr><td>입력 · 구조</td><td>e5 768 · 인코더 768 → 512 → 128 · 디코더 반대</td></tr>
-<tr><td>코드북</td><td>25 · 128 · 512 (자리마다 크기만 바꿈)</td></tr>
-<tr><td>손실</td><td>복원 1.0 · codebook 0.25 · commitment 0.1</td></tr>
-<tr><td>학습</td><td>AdamW lr 2e-4 · weight decay 0 · batch 256 · fp16</td></tr>
-<tr><td>멈춤</td><td>10 epoch마다 평가, 최소 200 · patience 20 · min_delta 0.001</td></tr>
-<tr><td>고른 checkpoint</td><td>복원 오차가 가장 작은 epoch 150</td></tr>
-<tr><td>코드북 시작</td><td>공개 KMeans, Train 기사 10,419개</td></tr>
-<tr><td>seed</td><td>42</td></tr>
-</table></div>
-<div class="tbl"><table style="min-width:0">
-<tr><th>TIGER 추천 모델</th><th>값</th></tr>
-<tr><td>구조</td><td>T5 인코더-디코더 · d 256 · 8 head · d_kv 32 · 2층 · dropout 0</td></tr>
-<tr><td>입력</td><td>히스토리 50개 기사의 SID</td></tr>
-<tr><td>학습</td><td>AdamW lr 5e-5 · weight decay 0 · batch 128 · lr 스케줄 없음 · clip 1.0</td></tr>
-<tr><td>학습 데이터</td><td>Train 후보 파일의 정답 기사 (오답은 안 씀)</td></tr>
-<tr><td>epoch</td><td>최대 30, Validation Top-1이 가장 좋은 epoch</td></tr>
-<tr><td>seed</td><td>42 · 123 · 2026, test는 seed마다 한 번</td></tr>
-</table></div>
-</div>
-<p class="smt">공개 코드와 다르게 한 곳은 숫자 설정뿐이다: 코드북 크기를 자리별로(공개 코드는 하나), 손실 가중치, 학습을 epoch 단위 · early stopping으로. 우리 V1의 고유성 손실과 KMeans n_init 10은 공개 구조에 해당 부분이 없어 쓰지 않았다.</p>
 </div></section>
 
-<section class="band pb"><div class="wrap">
-<h2>④ 결과</h2>
+<section class="band"><div class="wrap">
+<h2>③ 결과</h2>
 <p class="sum">seed 셋 모두 20% 근처다. seed 123은 무작위보다 낮고, C2 고정 SID를 넣은 TIGER보다 평균 1.26% 낮다.</p>
 <figure><div class="figin"><svg viewBox="0 0 1100 194" style="min-width:760px" role="img" aria-label="TIGER 두 가지의 seed별 test Top-1">
 <line x1="300.0" y1="20" x2="300.0" y2="154" stroke="#eceef2"/>
