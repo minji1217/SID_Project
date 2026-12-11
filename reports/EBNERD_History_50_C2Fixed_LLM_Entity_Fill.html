@@ -6,7 +6,7 @@
 :root{--k:#1f3f99;--ink:#14181f;--muted:#5b6577;--line:#e3e6eb;--bg:#f6f7f9}
 *{box-sizing:border-box}
 body{word-break:keep-all;overflow-wrap:anywhere}
-p,li,td,th,figcaption,.l{text-wrap:balance}
+p,li,td,th,figcaption,.l{text-wrap:pretty}
 body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.7 "Noto Sans KR",system-ui,sans-serif}
 .wrap{max-width:1160px;margin:0 auto;padding:0 16px}
 header{background:#fff;border-bottom:1px solid var(--line);padding:34px 0 26px}
@@ -123,7 +123,7 @@ tr.grp td{background:#f8f9fb;font-weight:700;color:var(--muted)}
 <tr><td class="en">3. Do not translate, expand, shorten, correct or normalise names.</td><td>3. 번역 · 늘이기 · 줄이기 · 고치기 · 정리하기 금지.</td></tr>
 <tr><td class="en">4. Do not use outside knowledge to infer or add entities that are not written in the text.</td><td>4. 바깥 지식으로 글에 없는 개체를 추측해 넣지 않는다.</td></tr>
 <tr><td class="en">5. Only proper names. No common nouns, pronouns, job titles without a name, dates, numbers or amounts.</td><td>5. 고유명사만. 일반 명사, 대명사, 이름 없는 직함, 날짜, 숫자, 금액은 뺀다.</td></tr>
-<tr><td class="en">6. If the same entity appears in several forms and the context makes clear they are the same entity, give the fullest form that appears in the text, once.</td><td>6. 같은 개체가 여러 형태로 나오고 같은 대상이 분명하면, 글에 나온 가장 긴 형태로 한 번만.</td></tr>
+<tr><td class="en">6. If the same entity appears in several forms and the context makes clear they are the same entity, give the fullest form that appears in the text, once.</td><td>6. 같은 대상이 분명한 여러 형태는 글에 나온 가장 긴 형태로 한 번만.</td></tr>
 <tr><td class="en">7. If you are not sure whether something is a named entity, or which type it has, leave it out.</td><td>7. 개체인지, 어떤 종류인지 확실하지 않으면 뺀다.</td></tr>
 <tr><td class="en">8. If the article has no named entities, return an empty list.</td><td>8. 개체가 없으면 빈 목록.</td></tr>
 <tr><td class="en">The examples below are other articles from the same newspaper, mostly from the same section, with the entities found by the existing NER system. Follow their choice of entities, types and spelling. Do not copy entities from the examples into your answer unless they also appear in the target article.</td><td>아래 예시는 같은 신문, 대부분 같은 분야의 다른 기사와 기존 NER의 답이다. 무엇을 개체로 잡고 어떤 종류 · 표기로 적는지 따르되, 예시의 개체가 대상 기사에 없으면 베끼지 않는다.</td></tr>
