@@ -5,6 +5,8 @@
 <style>
 :root{--k:#1f3f99;--ink:#14181f;--muted:#5b6577;--line:#e3e6eb;--bg:#f6f7f9}
 *{box-sizing:border-box}
+body{word-break:keep-all;overflow-wrap:anywhere}
+p,li,td,th,figcaption,.l{text-wrap:balance}
 body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.7 "Noto Sans KR",system-ui,sans-serif}
 .wrap{max-width:1160px;margin:0 auto;padding:0 16px}
 header{background:#fff;border-bottom:1px solid var(--line);padding:34px 0 26px}
@@ -58,9 +60,7 @@ tr.grp td{background:#f8f9fb;font-weight:700;color:var(--muted)}
 <header><div class="wrap">
 <h1>LLM으로 기사 개체 채우기 결과</h1>
 <p class="sub">EB-NeRD · 히스토리 50 · C2 고정 (튜닝 전 설정) · test 기준 · seed 3개(42, 123, 2026) 평균 · LLM = Haiku · 작성 2026-12-11</p>
-<p class="lead"><b>개체가 없던 기사 3,050개에 LLM으로 개체를 채웠더니 97.9%가 사건 비교용 개체를 얻었지만, 다른 기사와 실제로 묶인 것은 208개였고 test Top-1은 28.87%에서 28.26%로 조금 낮아졌다.</b>
-사건 묶기는 기사 속 개체(사람 · 조직 · 장소 이름)가 겹치는지로만 판단한다. 그래서 개체가 없는 기사는 늘 혼자 사건이었다.
-LLM 개체도 원래 개체와 똑같이 다뤄 전처리부터 다시 돌렸고, 학습은 C2 고정 튜닝 전과 같은 설정이다.</p>
+<p class="lead"><b>개체가 없던 기사 3,050개에 LLM으로 개체를 채웠더니 97.9%가 사건 비교용 개체를 얻었지만, 다른 기사와 실제로 묶인 것은 208개였고 test Top-1은 28.87%에서 28.26%로 조금 낮아졌다.</b></p>
 <div class="tiles">
 <div class="tile"><div class="v">97.9%</div><div class="l">채운 기사 3,050개 중 사건 비교용 개체를 얻은 비율<br>비용 $1.06</div></div>
 <div class="tile"><div class="v">0 → 208</div><div class="l">그중 다른 기사와 같은 사건이 된 기사</div></div>
@@ -181,7 +181,7 @@ LLM 개체도 원래 개체와 똑같이 다뤄 전처리부터 다시 돌렸고
 
 <section class="band"><div class="wrap">
 <h2>④ 품질 테스트 결과 (Haiku, 기사 300개)</h2>
-<p class="sum">LLM은 원래 NER보다 개체를 약 16% 더 찾았고, 원래 개체의 70%를 찾았다. 정밀도는 58%지만, "틀림"으로 센 것을 직접 읽어 보니 대부분 원래 NER이 놓친 진짜 개체였고 LLM이 지어낸 개체는 없었다.</p>
+<p class="sum">LLM은 원래 NER보다 개체를 약 16% 더 찾았고, 원래 개체의 70%를 찾았다. 정밀도는 58%지만, "틀림"으로 센 것은 대부분 원래 NER이 놓친 진짜 개체였고 LLM이 지어낸 개체는 없었다.</p>
 <div class="tbl"><table style="min-width:700px">
 <tr><th>지표</th><th class="n">값</th><th>읽는 법</th></tr>
 <tr><td>정밀도 (사건 비교용 개체)</td><td class="n"><b>57.9%</b></td><td>LLM이 낸 개체 중 원래 NER에도 있는 비율</td></tr>
@@ -193,7 +193,7 @@ LLM 개체도 원래 개체와 똑같이 다뤄 전처리부터 다시 돌렸고
 <tr><td>비용</td><td class="n">$0.11</td><td>300개, Batch 가격</td></tr>
 </table></div>
 
-<h3>정밀도 58%의 속: 무작위 기사 12개에서 "LLM에만 있는 개체" 51개를 하나씩 읽고 분류</h3>
+<h3>정밀도 58%의 속: 무작위 기사 12개에서 "LLM에만 있는 개체" 51개 분류</h3>
 <figure><div class="figin"><svg viewBox="0 0 1100 120" style="min-width:760px" role="img" aria-label="LLM만 있는 개체 51개 분류">
 <rect x="0.0" y="10" width="709.8" height="46" fill="#2e7d4f"/>
 <text x="10.0" y="39" font-size="15" font-weight="700" fill="#fff">33 (65%)</text>
@@ -208,16 +208,16 @@ LLM 개체도 원래 개체와 똑같이 다뤄 전처리부터 다시 돌렸고
 <rect x="660" y="78" width="14" height="14" rx="3" fill="#b9bfca"/><text x="680" y="90" font-size="13" fill="#14181f">애매함 1</text>
 <rect x="880" y="78" width="14" height="14" rx="3" fill="#b3261e"/><text x="900" y="90" font-size="13" fill="#14181f">LLM이 지어낸 개체 0</text>
 </svg></div>
-<figcaption>채점에서 "틀림"이 된 개체를 모두 직접 읽고 판단했다. <b>LLM 쪽 문제</b>는 애매함 1개(2%)뿐이고 지어낸 개체는 0개다.
+<figcaption><b>LLM 쪽 문제</b>는 애매함 1개(2%)뿐이고 지어낸 개체는 0개다.
 <b>원래 NER 쪽 문제</b>(놓친 진짜 개체)가 33개(65%), <b>적는 습관 차이</b>(종류 · 표기)가 17개(33%)다.
 반대 방향으로, 원래 NER에도 이름을 잘못 자른 조각이 섞여 있다 (예: roll · i · let · hus · nazi). 이런 조각은 LLM이 안 내면 재현율에서 "놓침"으로 세어진다 (개수는 세지 않았다).</figcaption></figure>
 
 <h3>실제 기사로 보기 (위 12개 중 6개, 제목과 개체는 실제 값)</h3>
 <div class="tbl"><table style="min-width:900px">
-<tr><th style="width:20%">기사</th><th style="width:22%">원래 NER에만</th><th style="width:28%">LLM에만</th><th>판단</th></tr>
+<tr><th style="width:20%">기사</th><th style="width:22%">원래 NER에만</th><th style="width:28%">LLM에만</th><th>설명</th></tr>
 <tr><td><b>Mike slås i Ukraine: Putins danske mareridt</b><br><span class="smt">우크라이나에서 싸우는 덴마크인</span></td><td class="mono">MISC::russerne</td><td class="mono">LOC::ukraine · LOC::rusland · LOC::donbas · LOC::irpin · LOC::kiyv · LOC::afghanistan · LOC::helmand · MISC::amerikanere</td><td>원래 NER이 지명을 하나도 못 잡았다. LLM은 모두 잡았지만 채점에서는 8개 모두 &quot;틀림&quot;으로 셌다.</td></tr><tr><td><b>Raser efter VAR-dom: - Det er pisse-frustrerende</b><br><span class="smt">VAR 판정에 분노</span></td><td class="mono">LOC::brøndby · LOC::randers · ORG::superligaen</td><td class="mono">ORG::brøndby · ORG::randers · EVENT::superligaen</td><td>이름은 같고 종류만 다르다. 축구 구단은 조직이라 LLM 쪽이 맞지만, 키가 종류::이름이라 서로 겹치지 않는다.</td></tr><tr><td><b>Tina Turner er død</b><br><span class="smt">티나 터너 사망</span></td><td class="mono">PER::roll · PROD::i · PROD::let · PROD::together · PROD::river deep mountain high</td><td class="mono">PER::tina turner · PROD::proud mary · PROD::what&#x27;s love got to do with it · PROD::let&#x27;s stay together · MISC::amerikanske · MISC::schweizisk · PROD::river deep - mountain high</td><td>원래 NER은 아포스트로피에서 이름을 자른다 (rock &#x27;n&#x27; roll → roll, Let&#x27;s Stay Together → let · together). 정작 티나 터너는 놓쳤다.</td></tr><tr><td><b>Knaldet: Kæmpe bøde for ulovligt byggeri</b><br><span class="smt">불법 건축에 큰 벌금</span></td><td class="mono">PER::emilie martinsen - kønigsfeldt · PROD::strandridergården 등 4개</td><td class="mono">PER::emilie martinsen-kønigsfeldt · LOC::marselisborg slot · LOC::strandvejen · PER::kjeld thomsen 등 8개</td><td>같은 사람인데 원래 NER은 하이픈을 띄워 적고 LLM은 글 그대로 적었다 (원문에 넣을 때 코드로 맞춤). LLM은 strandridergården을 놓쳤다.</td></tr><tr><td><b>MF kritiserer &#x27;mobbekultur&#x27;</b><br><span class="smt">의원, '괴롭힘 문화' 비판</span></td><td class="mono">ORG::alt · PER::anders storgaards · ORG::twitter · ORG::ft · ORG::ku 등 7개</td><td class="mono">ORG::alt. · PER::anders storgaard · LOC::christiansborg 등 5개</td><td>정당 이름 alt / alt.는 끝의 점만, 사람 이름은 소유격 -s만 다르다. LLM은 twitter와 약어 ft · ku를 놓쳤다.</td></tr><tr><td><b>Jimmy Carter modtager hospicebehandling</b><br><span class="smt">지미 카터 호스피스 치료</span></td><td class="mono">ORG::det hvide hus · ORG::usa · PROD::nobels fredspris</td><td class="mono">PER::jimmy carter · PER::rosalynn carter · LOC::det hvide hus · EVENT::nobels fredspris · MISC::nobels fredspris</td><td>LLM이 노벨 평화상 하나에 종류를 두 개 붙였다 (&quot;종류는 하나&quot; 규칙 위반, LLM 실수). 원래 NER은 USA를 조직으로 적었다.</td></tr>
 </table></div>
-<p class="smt">판단은 직접 읽은 것이다. 표기 차이(하이픈 · 소유격)는 원문에 넣을 때 코드로 맞췄다. 원래 NER은 하이픈을 항상 띄우고(1,691개 중 붙인 것 0개), 아포스트로피가 들어간 이름이 0개다 (원문 전체 이름 146,813개를 셈).</p>
+<p class="smt">표기 차이(하이픈 · 소유격)는 원문에 넣을 때 코드로 맞췄다. 원래 NER은 하이픈을 항상 띄우고(1,691개 중 붙인 것 0개), 아포스트로피가 들어간 이름이 0개다 (원문 전체 이름 146,813개를 셈).</p>
 </div></section>
 
 <section class="band"><div class="wrap">
@@ -255,19 +255,16 @@ LLM 개체도 원래 개체와 똑같이 다뤄 전처리부터 다시 돌렸고
 <div class="tbl"><table style="min-width:820px">
 <tr><th>항목</th><th class="n">기존</th><th class="n">LLM 채움</th><th>읽는 법</th></tr>
 <tr class="grp"><td colspan="4">개체</td></tr>
-<tr><td>Train 개체 종류 수</td><td class="n">30,943</td><td class="n">40,594</td><td>LLM이 새 이름 9,703개를 더함</td></tr>
+<tr><td>Train 개체 종류 수</td><td class="n">30,943</td><td class="n">40,594</td><td>LLM이 새 이름 9,703개를 더함 (여기서 이름 = 종류까지 붙인 키. 예: PER::mia와 LOC::mia는 따로 센다. 소문자 · 표기 변환표를 거친 뒤 Train 기사에 나온 키만 센다). 참고. 30,943 + 9,703 = 40,646과 52개 차이는 새 변환표로 다른 표기에 합쳐져 사라진 기존 키다</td></tr>
 <tr><td>표기 변환표 (같은 개체 다른 표기)</td><td class="n">697줄</td><td class="n">814줄</td><td>새로 117줄 (예: hong - kong → hong kong)</td></tr>
 <tr><td>흔한 개체 (사건 비교에서 뺌)</td><td class="n">48</td><td class="n">60</td><td>새로 흔해짐: LOC::england · LOC::frederiksberg · LOC::italien · LOC::kina · LOC::new york · LOC::odense · LOC::parken · LOC::randers · ORG::bandidos · ORG::berlingske · ORG::hells angels · PROD::side 9</td></tr>
 <tr><td>비교할 개체가 없는 기사</td><td class="n">3,050</td><td class="n">81</td><td>위 표</td></tr>
 <tr class="grp"><td colspan="4">사건 (같은 카테고리 · IDF 가중 Jaccard ≥ 0.3 · 72시간)</td></tr>
 <tr><td>Train 사건 수</td><td class="n">9,831</td><td class="n">9,728</td><td>Train 기사 10,419개</td></tr>
-<tr><td>두 기사 이상 묶인 Train 기사</td><td class="n">885</td><td class="n">1,071</td><td>+186. 그중 대상 기사 176</td></tr>
-<tr><td>LLM이 손대지 않은 Train 기사 중 비교용 개체가 바뀐 기사</td><td class="n">–</td><td class="n">953</td><td>대부분 새로 흔해진 12개가 비교에서 빠져서. 실제로 사건 짝이 바뀐 기사는 138개</td></tr>
-<tr><td>새 기사 중 앞선 사건에 붙은 기사</td><td class="n">106</td><td class="n">144</td><td>Train 사건 25 → 53 · 앞선 새 기사의 사건 81 → 91</td></tr>
+<tr><td>두 기사 이상 묶인 Train 기사</td><td class="n">885</td><td class="n">1,071</td><td>+186. 그중 대상 기사 176 (대상 기사 = LLM으로 개체를 채운 기사. 여기서는 Train 2,266개)</td></tr>
 <tr><td>새 기사가 혼자 새 사건이 되는 비율</td><td class="n">96.1%</td><td class="n">94.7%</td><td>아래 그림</td></tr>
 <tr class="grp"><td colspan="4">C2 · SID</td></tr>
-<tr><td>C2 묶음이 기존과 같은 정도 (ARI, 1이면 같음)</td><td class="n">(기준)</td><td class="n">0.489</td><td>채우지 않은 기사까지 묶음이 다시 짜임</td></tr>
-<tr><td>SID (c1, c2, c3)를 다른 기사와 나눠 쓰는 기사</td><td class="n">67.24%</td><td class="n">65.86%</td><td>기사 13,160개 기준</td></tr>
+<tr><td>(c1, c2, c3) 충돌 비율</td><td class="n">67.24%</td><td class="n">65.86%</td><td>같은 (c1, c2, c3)를 다른 기사도 가진 기사의 비율 (c4로 구분). 기사 13,160개 기준</td></tr>
 </table></div>
 
 <h3>새 기사 2,741개가 사건에 못 붙은 이유: 개체 없음은 거의 사라졌지만 그만큼 "유사도 0.3 미만"으로 옮겨 갔다</h3>
@@ -371,30 +368,27 @@ C2 고정 · NAML · NRMS · TIGER · C2 고정 SID는 같은 후보 파일(test
 <tr><th>모델</th><th class="n">Validation</th><th class="n">test Top-1</th><th class="n">AUC</th><th class="n">MRR</th><th class="n">nDCG@5</th></tr>
 <tr><td><span class="sw" style="background:#00b894;border:2px solid #00b894"></span> <b>NAML</b></td><td class="n">27.94%</td><td class="n"><b>29.37%</b> ± 0.40</td><td class="n">0.6058</td><td class="n">0.5391</td><td class="n">0.6530</td></tr><tr><td><span class="sw" style="background:#1f3f99;border:2px solid #1f3f99"></span> <b>C2 고정 (튜닝 전)</b></td><td class="n">27.94%</td><td class="n"><b>28.87%</b> ± 0.20</td><td class="n">0.6022</td><td class="n">0.5353</td><td class="n">0.6502</td></tr><tr class="hl"><td><span class="sw" style="background:#7fa7e8;border:2px solid #7fa7e8"></span> <b>C2 고정 + LLM 채움</b></td><td class="n">26.87%</td><td class="n"><b>28.26%</b> ± 0.54</td><td class="n">0.5906</td><td class="n">0.5282</td><td class="n">0.6446</td></tr><tr><td><span class="sw" style="background:#f47230;border:2px solid #f47230"></span> <b>NRMS 제목+부제목</b></td><td class="n">25.74%</td><td class="n"><b>26.24%</b> ± 0.27</td><td class="n">0.5709</td><td class="n">0.5114</td><td class="n">0.6318</td></tr><tr><td><span class="sw" style="background:#f4a26b;border:2px solid #f4a26b"></span> <b>NRMS 제목</b></td><td class="n">25.40%</td><td class="n"><b>24.71%</b> ± 0.42</td><td class="n">0.5572</td><td class="n">0.4993</td><td class="n">0.6225</td></tr><tr><td><span class="sw" style="background:#8e5cc4;border:2px solid #8e5cc4"></span> <b>TIGER · C2 고정 SID</b></td><td class="n">20.22%</td><td class="n"><b>21.53%</b> ± 0.29</td><td class="n">0.5275</td><td class="n">0.4738</td><td class="n">0.6031</td></tr><tr><td><span class="sw" style="background:#fff;border:2px solid #8e5cc4"></span> <b>TIGER 공개 원본</b></td><td class="n">18.64%</td><td class="n"><b>20.27%</b> ± 0.27</td><td class="n">0.5053</td><td class="n">0.4602</td><td class="n">0.5924</td></tr>
 </table></div>
-<p class="smt">Validation = 원래 validation 주간의 앞 절반(epoch 고르기), test = 뒤 절반(한 번). NAML · NRMS의 lr · dropout은 이전 후보 파일에서 9개 설정 중 고른 값을 그대로 썼다. 다른 모델은 설정을 새로 고르지 않았다.</p>
-<div class="warn"><b>다시 돌리기 흔들림 확인.</b> LLM 없이 C2 · RQ-VAE seed만 42 → 7로 바꿔 다시 돌려도 test가 28.62%(−0.25%)로 내려갔다. 그래서 LLM 채움도 seed 7로 다시 돌려 같은 seed끼리 비교했더니 28.35%로 <b>−0.28%</b>였다.
-두 번 모두 하락은 거의 전부 <b>채운 기사가 오답 후보로 낀 문제</b>(전체의 17.5%)에서 났다 (seed 42: −3.77%, seed 7: −2.04%). 정답이 채운 기사인 문제(1.9%)는 오히려 더 맞혔다. 모델이 LLM으로 채운 기사를 더 고르는 쪽으로 쏠린 것으로 보인다 (해석). 기사 일부만 다른 방법으로 개체를 뽑아 그 기사들의 성격이 달라진 것이 원인일 수 있다.</div>
+<p class="smt">Validation = 원래 validation 주간의 앞 절반(epoch 고르기), test = 뒤 절반(한 번). NAML · NRMS의 lr · dropout은 이전 후보 파일에서 9개 설정 중 고른 값이고, 다른 모델은 새로 고르지 않았다.<br>LLM 없이 C2 · RQ-VAE seed만 42 → 7로 바꿔 다시 돌려도 test가 −0.25% 움직였다. LLM 채움도 seed 7로 맞춰 비교하면 −0.28%였다.</p>
 </div></section>
 
-<section class="band pb"><div class="wrap">
+<section class="band"><div class="wrap">
 <h2>⑦ 다음 방향</h2>
-<p class="sum">일부 기사만 LLM으로 채우는 지금 방식은 두 번 모두 조금 낮았다 (−0.61%, −0.28%). 얻은 것은 사건에 새로 묶인 기사 208개 정도다. 그래서 다음은 셋 중 하나를 고르는 것이다.</p>
+<p class="sum">일부 기사만 LLM으로 채운 이번 방식은 조금 낮았다 (−0.61%). 얻은 것은 새로 사건에 묶인 기사 208개 정도다. 다음은 셋 중 하나를 고른다.</p>
 <div class="opt">
 <div><span class="no">1</span><h3>덴마크어 전용 NER 모델로 전체 기사</h3>
 <p class="smt" style="margin:0">DaCy: 덴마크어 NER 공개 모델 (오픈소스). 덴마크어 NER 데이터 DANSK로 학습, 18종류</p>
 <ul>
 <li>모든 기사 13,160개의 개체를 한 방법으로 다시 뽑음</li>
-<li>공식 F1: Large 82.3 · Medium 80.6. 사람 · 조직 · 지명은 86 ~ 89, 제품 · 행사는 57 ~ 67</li>
-<li>비용 없음. CPU로 약 30 ~ 80분 (계산, Medium · Large)</li>
-<li>18종류를 지금 6종류로 맞추는 규칙이 필요. 이 데이터로 품질을 아직 재지 않음</li>
+<li>18종류(PERSON · ORGANIZATION · GPE · LOCATION · PRODUCT · EVENT · NORP · DATE · MONEY 등)를 지금 6종류로 맞추는 규칙이 필요</li>
 </ul></div>
-<div><span class="no">2</span><h3>LLM으로 전체 기사</h3>
-<p class="smt" style="margin:0">이번과 같은 프롬프트 · 예시 고르는 법 · 표기 맞추기 그대로</p>
+<div><span class="no">2</span><h3>LLM으로 전체 기사 (NorNE 지침)</h3>
+<p class="smt" style="margin:0">개체 종류 정의는 NorNE 공식 지침 2장 원문을 그대로 넣음</p>
 <ul>
-<li>모든 기사 13,160개의 개체를 한 방법으로 다시 뽑음</li>
-<li>품질 테스트가 이미 있음: 지어낸 개체 0, 원래 NER이 놓친 개체를 많이 찾음</li>
-<li>비용 약 $4.6 (계산: 이번 $1.06 × 13,160 / 3,050)</li>
-<li>예시의 답이 원래 NER이라, 원래 NER을 모두 걷어내면 예시를 무엇으로 줄지 다시 정해야 함</li>
+<li>모든 기사 약 13,160개의 개체를 LLM으로 다시 뽑음. 원래 NER 개체는 쓰지 않음</li>
+<li>순서: 기사 300개 품질 시험 → 전체 추출 → 학습 (seed 42, 123, 2026)</li>
+<li>NorNE 지침의 종류별 정의대로 답을 받아 6종류로 맞춤 (GPE_LOC → LOC, GPE_ORG → ORG, EVT → EVENT)</li>
+<li>DRV(이름에서 파생된 말. 예: Oslo-mannen "오슬로 남자")는 쓰지 않음</li>
+<li>예시는 NorNE 지침 안의 예시를 씀</li>
 </ul></div>
 <div><span class="no">3</span><h3>기존 유지</h3>
 <p class="smt" style="margin:0">원래 NER 개체만 사용 (LLM 채움은 쓰지 않음)</p>
@@ -404,14 +398,6 @@ C2 고정 · NAML · NRMS · TIGER · C2 고정 SID는 같은 후보 파일(test
 <li>개체가 없는 기사 3,050개(23%)는 계속 혼자 사건</li>
 </ul></div>
 </div>
-<div class="tbl"><table style="min-width:760px">
-<tr><th></th><th>1 · 덴마크어 NER</th><th>2 · LLM 전체</th><th>3 · 기존 유지</th></tr>
-<tr><td>기사마다 개체 뽑는 방법</td><td>하나로 통일</td><td>하나로 통일</td><td>하나 (원래 NER)</td></tr>
-<tr><td>개체가 없는 기사</td><td>줄어들 것 (어림)</td><td>크게 줄어듦 (이번 3,050 → 81)</td><td>3,050</td></tr>
-<tr><td>추출 비용 · 시간</td><td>무료 · 약 30 ~ 80분</td><td>약 $4.6 · Batch</td><td>없음</td></tr>
-<tr><td>학습 · 확인</td><td colspan="2">앞쪽 seed 2개 (42, 7)로 각 약 3시간 · 기존과 같은 seed끼리 비교</td><td>없음</td></tr>
-<tr><td>품질 근거</td><td>공개 벤치마크 F1</td><td>이 데이터 300개 품질 테스트</td><td>–</td></tr>
-</table></div>
-<div class="key"><b>제안.</b> 사건 묶기를 더 좋게 만드는 것이 목표라면 1 또는 2로 전체를 한 방법으로 다시 뽑아 한 번 시험해 볼 만하다. 다만 이번 결과로는 개체가 늘어도 사건 연결은 크게 늘지 않았으므로(새 기사 혼자 사건 96.1% → 94.7%), 성능이 크게 오를 거라 기대하기는 어렵다. 다음 단계로 넘어가는 것이 급하면 3이 안전하다.</div>
+<p class="smt">개체 추출에 끝내 실패한 기사는 개체 없이 둔다.</p>
 </div></section>
 </body></html>
