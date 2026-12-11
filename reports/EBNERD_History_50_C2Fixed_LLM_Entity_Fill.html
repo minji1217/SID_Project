@@ -67,6 +67,17 @@ LLM 개체도 원래 개체와 똑같이 다뤄 전처리부터 다시 돌렸고
 <div class="tile"><div class="v">3,050 → 81</div><div class="l">비교할 개체가 없는 기사 (전체 13,160개 중)</div></div>
 <div class="tile"><div class="v">28.26%</div><div class="l">test Top-1 (± 0.54)<br>C2 고정 튜닝 전 28.87%보다 −0.61%</div></div>
 </div>
+<h3>위 숫자를 Train · 새 기사로 나누면</h3>
+<div class="tbl"><table style="min-width:760px">
+<tr><th style="width:30%">항목</th><th class="n">Train</th><th class="n">새 기사</th><th class="n">합계</th><th>설명</th></tr>
+<tr><td>원본에서 개체가 아예 없는 기사</td><td class="n">2,184</td><td class="n">753</td><td class="n">2,937</td><td>원본 기사 파일의 개체 목록이 비어 있음</td></tr>
+<tr><td>개체는 있지만 모두 흔한 개체인 기사</td><td class="n">82</td><td class="n">31</td><td class="n">113</td><td>흔한 개체 48개를 빼면 사건 유사도에 쓸 개체가 0개</td></tr>
+<tr class="hl"><td><b>채울 대상 (비교할 개체가 없는 기사)</b></td><td class="n"><b>2,266</b></td><td class="n"><b>784</b></td><td class="n"><b>3,050</b></td><td>위 두 줄의 합. Train 10,419개의 21.7% · 새 기사 2,741개의 28.6%</td></tr>
+<tr><td>채운 뒤 비교용 개체를 얻은 기사</td><td class="n">2,212</td><td class="n">775</td><td class="n">2,987</td><td>97.6% · 98.9%, 합쳐서 97.9%</td></tr>
+<tr><td>그중 다른 기사와 같은 사건이 된 기사</td><td class="n">176</td><td class="n">32</td><td class="n">208</td><td>Train: 다른 Train 기사와 묶임 · 새 기사: 앞선 사건에 붙음</td></tr>
+<tr><td>채운 뒤 비교할 개체가 없는 기사</td><td class="n">69</td><td class="n">12</td><td class="n">81</td><td>대상 중 남은 54 · 9 + 대상이 아니었는데 흔한 개체가 60개로 늘어 새로 없어진 15 · 3</td></tr>
+</table></div>
+<p class="smt">새 기사 = Validation에만 나오는 기사. 흔한 개체 = Train 기사 1% 이상에 나오는 개체로, Train 기사로만 센다. 맨 아래 세 줄의 합계가 위 타일의 97.9% · 208 · 81이다.</p>
 </div></header>
 
 <section class="band"><div class="wrap">
@@ -89,10 +100,10 @@ LLM 개체도 원래 개체와 똑같이 다뤄 전처리부터 다시 돌렸고
 <figcaption>파란 칸이 LLM을 쓰는 단계다. 나머지는 기존 전처리 · 학습 코드를 그대로 쓴다.</figcaption></figure>
 <div class="tbl"><table style="min-width:760px">
 <tr><th style="width:22%">단계</th><th>내용</th></tr>
-<tr><td>1. 대상 고르기</td><td>흔한 개체(Train 기사 1% 이상에 나오는 48개)를 빼면 비교할 개체가 0개인 기사. Train 2,266개(21.7%) · 새 기사 784개(28.6%), 모두 3,050개</td></tr>
+<tr><td>1. 대상 고르기</td><td>흔한 개체(Train 기사 1% 이상에 나오는 48개)를 빼면 비교할 개체가 0개인 기사. Train 2,266개(개체 아예 없음 2,184 + 흔한 개체만 82) · 새 기사 784개(753 + 31), 모두 3,050개</td></tr>
 <tr><td>2. 품질 테스트</td><td>개체가 있는 Train 기사 300개(카테고리 비율대로, seed 42)에서 개체를 가리고 LLM에게 뽑게 한 뒤 원래 NER 개체와 비교</td></tr>
 <tr><td>3. 전체 채우기</td><td>같은 프롬프트로 3,050개를 Batch로 한 번에. 응답 실패 0. 입력 17.1M · 출력 0.76M 토큰, $1.06</td></tr>
-<tr><td>4. 원문에 넣기</td><td>원문 복사본의 대상 기사 개체 목록에 추가. 원래 NER의 표기 습관에 맞춰 하이픈은 띄우고(916개) 끝의 's는 뗌(29개). 원래 개체와 겹치는 164개는 한 번만</td></tr>
+<tr><td>4. 원문에 넣기</td><td>원문 복사본의 대상 기사 개체 목록에 추가. 원래 NER의 표기 습관에 맞춰 하이픈은 띄우고(916개) 끝의 's는 뗌(29개). 같은 기사에 이미 있는 개체와 겹치면 한 번만 넣음 (설명용 예시: 원래 LOC::odense가 있는데 LLM이 LOC::Odense를 내면, 소문자로 바꾸면 같으므로 다시 넣지 않음)</td></tr>
 <tr><td>5. 전처리 다시</td><td>표기 변환표 · IDF · 흔한 개체 · 사건 · C2를 처음부터 새로 만듦</td></tr>
 <tr><td>6. 학습 · test</td><td>C2 α 0.5 · γ 1 · 128개 → RQ-VAE(seed 42) → SID → 후보 → Transformer lr 5e-5 · dropout 0 · seed 3개. 고르는 단계 없이 test 한 번</td></tr>
 </table></div>
@@ -236,7 +247,7 @@ LLM 개체도 원래 개체와 똑같이 다뤄 전처리부터 다시 돌렸고
 <div class="tbl"><table style="min-width:760px">
 <tr><th>남은 81개</th><th class="n">Train</th><th class="n">새 기사</th><th>이유</th></tr>
 <tr><td>대상 기사인데 여전히 없음</td><td class="n">54</td><td class="n">9</td><td>LLM이 새 개체를 안 줌 44개 (0개를 냈거나 원래 개체와 같음) · 낸 개체가 모두 흔한 개체</td></tr>
-<tr><td>대상이 아니었는데 새로 없어짐</td><td class="n">15</td><td class="n">3</td><td>LLM 개체가 더해지며 <b>흔한 개체가 48 → 60개</b>로 늘어, 개체가 그 이름 하나뿐이던 기사가 비교할 개체를 잃음 (예: odense · kina · parken)</td></tr>
+<tr><td>대상이 아니었는데 새로 없어짐</td><td class="n">15</td><td class="n">3</td><td>LLM 개체가 더해지며 <b>흔한 개체가 48 → 60개</b>로 늘어, 개체가 그 이름 하나뿐이던 기사가 비교할 개체를 잃음 (예: LOC::odense · LOC::kina · LOC::parken)</td></tr>
 <tr class="hl"><td><b>합계</b></td><td class="n"><b>69</b></td><td class="n"><b>12</b></td><td>전체 13,160개 중 81개 (계산). 채우기 전에는 3,050개 (Train 2,266 · 새 기사 784)</td></tr>
 </table></div>
 
@@ -246,7 +257,7 @@ LLM 개체도 원래 개체와 똑같이 다뤄 전처리부터 다시 돌렸고
 <tr class="grp"><td colspan="4">개체</td></tr>
 <tr><td>Train 개체 종류 수</td><td class="n">30,943</td><td class="n">40,594</td><td>LLM이 새 이름 9,703개를 더함</td></tr>
 <tr><td>표기 변환표 (같은 개체 다른 표기)</td><td class="n">697줄</td><td class="n">814줄</td><td>새로 117줄 (예: hong - kong → hong kong)</td></tr>
-<tr><td>흔한 개체 (사건 비교에서 뺌)</td><td class="n">48</td><td class="n">60</td><td>새로 흔해짐: england · frederiksberg · italien · kina · new york · odense · parken · randers · bandidos · berlingske · hells angels · side 9</td></tr>
+<tr><td>흔한 개체 (사건 비교에서 뺌)</td><td class="n">48</td><td class="n">60</td><td>새로 흔해짐: LOC::england · LOC::frederiksberg · LOC::italien · LOC::kina · LOC::new york · LOC::odense · LOC::parken · LOC::randers · ORG::bandidos · ORG::berlingske · ORG::hells angels · PROD::side 9</td></tr>
 <tr><td>비교할 개체가 없는 기사</td><td class="n">3,050</td><td class="n">81</td><td>위 표</td></tr>
 <tr class="grp"><td colspan="4">사건 (같은 카테고리 · IDF 가중 Jaccard ≥ 0.3 · 72시간)</td></tr>
 <tr><td>Train 사건 수</td><td class="n">9,831</td><td class="n">9,728</td><td>Train 기사 10,419개</td></tr>
