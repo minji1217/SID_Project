@@ -21,11 +21,14 @@ cd ~/minji/SID_tune
 VERSION=orig STOP_AFTER=c2 bash experiments/c2_kfixed_v1/run_kfixed.sh
 VERSION=llm  STOP_AFTER=c2 bash experiments/c2_kfixed_v1/run_kfixed.sh
 
-# 2) 전체 (GPU 두 개에 한 버전씩, 각 버전 안에서 K 3 → 5 차례로)
-VERSION=orig CUDA_VISIBLE_DEVICES=0 nohup bash experiments/c2_kfixed_v1/run_kfixed.sh > ~/minji/kfixed_orig.log 2>&1 &
-VERSION=llm  CUDA_VISIBLE_DEVICES=1 nohup bash experiments/c2_kfixed_v1/run_kfixed.sh > ~/minji/kfixed_llm.log 2>&1 &
+# 2) 전체 (GPU 가 하나라 버전을 차례로. 버전 안에서는 K 3 → 5 차례로, 버전 하나에 어림 약 6시간)
+VERSION=orig nohup bash experiments/c2_kfixed_v1/run_kfixed.sh > ~/minji/kfixed_orig.log 2>&1 &
+# orig 가 끝나면 (마지막 줄 KFIXED_ALL_DONE orig)
+VERSION=llm  nohup bash experiments/c2_kfixed_v1/run_kfixed.sh > ~/minji/kfixed_llm.log 2>&1 &
 tail -f ~/minji/kfixed_orig.log
 ```
+
+- 디스크: 버전 하나에 결과 약 2.4GB, 학습 중에는 중간 체크포인트가 잠깐 약 1.4GB 더 쌓인다 (어림). 시작 전에 `df -h ~` 로 여유를 본다.
 
 - 끝나면 로그 마지막 줄이 `KFIXED_ALL_DONE orig` (또는 `llm`) 다.
 - 요약 표는 로그 끝과 `data/output/c2_kfixed_v1/<버전>_summary_<UTC>.json` 에 있다.

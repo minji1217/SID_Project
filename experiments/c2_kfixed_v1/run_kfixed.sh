@@ -7,8 +7,9 @@
 #   VERSION=llm   LLM 으로 개체를 채운 버전 (비교 대상 data/output/llm_entity_fill_v1/regen/c2)
 #
 #   cd ~/minji/SID_tune
-#   VERSION=orig CUDA_VISIBLE_DEVICES=0 nohup bash experiments/c2_kfixed_v1/run_kfixed.sh > ~/minji/kfixed_orig.log 2>&1 &
-#   VERSION=llm  CUDA_VISIBLE_DEVICES=1 nohup bash experiments/c2_kfixed_v1/run_kfixed.sh > ~/minji/kfixed_llm.log 2>&1 &
+#   VERSION=orig nohup bash experiments/c2_kfixed_v1/run_kfixed.sh > ~/minji/kfixed_orig.log 2>&1 &
+#   (orig 가 끝난 뒤) VERSION=llm nohup bash experiments/c2_kfixed_v1/run_kfixed.sh > ~/minji/kfixed_llm.log 2>&1 &
+#   GPU 가 하나라 두 버전은 차례로 돈다. 버전 하나에 결과 약 2.4GB (+ 학습 중 잠깐 약 1.4GB), 디스크 여유를 먼저 본다.
 #
 # 기존 코드(c2_fixed_center_v1 등)는 고치지 않고 불러 쓰기만 한다. C2 만드는 코드는 이 폴더의 사본 build_c2_kfixed.py.
 # 기존 결과(fixedcluster_v1 · c2_fixed_v1 · llm_entity_fill_v1/regen)는 읽기만 한다. 새 결과는
