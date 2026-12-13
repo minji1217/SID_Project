@@ -43,3 +43,29 @@ tail -f ~/minji/kfixed_orig.log
   - orig 의 전처리 폴더: `data/output/fixedcluster_v1`
   - llm 의 전처리 폴더: `data/output/llm_entity_fill_v1/regen/pre`
 - 단계별 로그: `~/minji/kfixed_logs/<버전>/`
+
+## 결과 (2026-12-12 ~ 13 실행, AWS)
+
+test Top-1, Transformer seed 42 · 123 · 2026 평균 ± 표준편차. C2 · RQ-VAE 는 seed 42 한 번.
+
+| 설정 | C2 수 | 원래 NER 개체 | LLM 개체 채움 |
+|---|---|---|---|
+| K 비례 (기존, 비교 대상) | 128 | 28.87% ± 0.20 | 28.26% ± 0.54 |
+| K = 3 고정 | 70 | 28.09% ± 0.55 (−0.78%) | 28.67% ± 0.19 (+0.41%) |
+| K = 5 고정 | 109 | 29.49% ± 0.13 (+0.62%) | 27.65% ± 0.12 (−0.61%) |
+
+- 두 버전에서 방향이 반대라 K 고정이 일관되게 좋거나 나쁘다고 보기 어렵다.
+- 덜 받은 카테고리 (두 버전 같음): K = 3 bibliotek 2 · video 2 / K = 5 bibliotek 2 · dagsorden 3 · om_ekstra_bladet 4 · services 3 · video 2.
+- SID (c1, c2, c3) 종류 · 충돌률 (기사 13,160개):
+  - 원래 NER: 비례 6,770 · 0.67 / K3 4,556 · 0.83 / K5 6,067 · 0.73
+  - LLM 채움: 비례 6,960 · 0.66 / K3 4,697 · 0.82 / K5 5,846 · 0.75
+  - C2 를 줄이면 SID 가 거칠어지지만 test Top-1 은 이와 함께 움직이지 않았다.
+- 요약 파일: `data/output/c2_kfixed_v1/orig_summary_20261212_203034.json`, `llm_summary_20261213_023156.json`.
+- 보고서: `reports/EBNERD_History_50_C2Fixed_KFixed.html` (.pdf).
+- 걸린 시간: 버전 하나에 약 6 ~ 6.5시간 (orig 14:01 ~ 20:30 UTC, llm 20:30 ~ 02:31 UTC). 이 실험 결과가 쓴 디스크: 버전 하나에 약 2.2GB (C2 · SID · Transformer 0.77 + RQ-VAE 0.24 + 후보 1.24).
+
+### 실행 전에 한 디스크 정리 (AWS, 2026-12-12)
+
+- 끝난 실험 23개 폴더의 중간 epoch 체크포인트(`checkpoint_epoch_*.pt`) 삭제, 약 2.2GB. best · final 은 남김.
+- `~/minji/fasttext` (덴마크어 fastText 벡터 `cc.da.300.vec.gz`, NRMS · NAML 용) 삭제, 1.2GB.
+  - 지문 기록: `~/minji/fasttext_sha256.txt` (sha256 `f49ce666…`). 다시 필요하면 fastText 공식 배포 파일을 받아 지문을 맞춰 본다.
