@@ -92,7 +92,10 @@ def pair_spearman(sim_a: np.ndarray, sim_b: np.ndarray) -> float:
 def load_reference(rq_path: Path, variant: str) -> dict:
     if not rq_path.exists():
         sys.exit(f"없음: {rq_path}")
-    ck = torch.load(rq_path, map_location="cpu", weights_only=False)
+    try:
+        ck = torch.load(rq_path, map_location="cpu", weights_only=False)
+    except ModuleNotFoundError as e:
+        sys.exit(f"RQ-VAE checkpoint 를 읽으려면 RQ-VAE 코드가 필요함 ({e}). --rqvae-code 로 UNI 코드의 RQVAE 폴더를 주세요")
     cfg = dict(ck.get("model_config", {}))
     if cfg.get("model") != "c2_fixed_center_v1":
         sys.exit(f"C2 고정 RQ-VAE checkpoint 가 아님: model={cfg.get('model')}")
@@ -213,12 +216,16 @@ def main():
     ap.add_argument("--exp", type=Path, required=True, help="후보 실험 폴더 (SID · Train 후보 파일)")
     ap.add_argument("--tf", type=Path, required=True, help="Transformer 결과 폴더 (<variant>_seed<s>/checkpoint_best.pt)")
     ap.add_argument("--variant", default="a0p5_g1")
+    ap.add_argument("--rqvae-code", type=Path, default=Path.home() / "minji/rqvae_uni_code_127ae7e/RQVAE",
+                    help="RQ-VAE checkpoint 를 만든 UNI 코드의 RQVAE 폴더 (checkpoint 안 설정 객체를 읽는 데만 씀)")
     ap.add_argument("--k", type=int, default=10, help="이웃 수")
     ap.add_argument("--out", type=Path, default=None, help="결과 json (이미 있으면 쓰지 않고 멈춤)")
     a = ap.parse_args()
     if a.out and a.out.exists():
         sys.exit(f"이미 있음 (덮어쓰지 않음): {a.out}")
 
+    if a.rqvae_code.is_dir():
+        sys.path.insert(0, str(a.rqvae_code.resolve()))
     ref = load_reference(a.rq, a.variant)
     tfs = {s: load_tf(a.tf / f"{a.variant}_seed{s}" / "checkpoint_best.pt") for s in SEEDS}
     counts = train_pos_counts(a.exp)

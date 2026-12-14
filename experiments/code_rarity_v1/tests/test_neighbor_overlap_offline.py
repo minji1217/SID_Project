@@ -136,9 +136,29 @@ def test_wrong_variant():
         check(p.returncode != 0 and "C2 변형" in (p.stdout + p.stderr), "변형 이름이 다르면 멈춤")
 
 
+def test_rqvae_code_path():
+    print("[4] checkpoint 안에 RQ-VAE 코드의 객체가 있을 때 (--rqvae-code)")
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        exp, tf = build(root)
+        code = root / "code"
+        (code / "modules").mkdir(parents=True)
+        (code / "modules/__init__.py").write_text("")
+        (code / "modules/quantize.py").write_text("import enum\nclass QuantizeForwardMode(enum.Enum):\n    STE = 1\n")
+        save = ("import sys, torch; sys.path.insert(0, sys.argv[1]); from modules.quantize import QuantizeForwardMode as M; "
+                "ck = torch.load(sys.argv[2], weights_only=False); ck['model_config']['codebook_mode'] = M.STE; torch.save(ck, sys.argv[2])")
+        subprocess.run([sys.executable, "-c", save, str(code), str(root / "rq.pt")], check=True)
+        base = [sys.executable, str(SCRIPT), "--rq", str(root / "rq.pt"), "--exp", str(exp), "--tf", str(tf), "--variant", "v"]
+        p = subprocess.run(base + ["--rqvae-code", str(root / "none")], capture_output=True, text=True)
+        check(p.returncode != 0 and "--rqvae-code" in (p.stdout + p.stderr), "코드 폴더가 없으면 알아듣게 멈춤")
+        p = subprocess.run(base + ["--rqvae-code", str(code)], capture_output=True, text=True)
+        check(p.returncode == 0 and "NEIGHBOR_OVERLAP_DONE" in p.stdout, "코드 폴더를 주면 끝까지 돎")
+
+
 if __name__ == "__main__":
     test_small_by_hand()
     test_pipeline(sim_vq=False)
     test_pipeline(sim_vq=True)
     test_wrong_variant()
+    test_rqvae_code_path()
     print("ALL_NEIGHBOR_OVERLAP_TESTS_PASSED")
