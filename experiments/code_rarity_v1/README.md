@@ -21,3 +21,23 @@ python experiments/code_rarity_v1/diagnose_code_rarity.py \
 ```
 
 시험: `python experiments/code_rarity_v1/tests/test_code_rarity_offline.py` (가짜 데이터, 손계산과 대조)
+
+## 진단 2: 이웃 겹침 (`diagnose_neighbor_overlap.py`)
+
+학습된 Transformer 의 c2 · c3 표(입력 임베딩 · 출력 점수표)가 코드북(C2 중심 · C3 코드북)과 같은 '내용상 이웃'을 이미 갖고 있는지 본다.
+코드북 벡터를 인코더 입력에 넣을지, 디코더 출력에 넣을지 고르기 위한 진단. 저장된 checkpoint 를 읽기만 하고 CPU 로 돈다.
+
+```
+cd ~/minji/SID_tune
+python experiments/code_rarity_v1/diagnose_neighbor_overlap.py \
+    --rq   data/output/rqvae/c2fixed_a0p5_g1_lu0.05_m0.5_s42/checkpoint_best_rec.pt \
+    --exp  data/output/fixedcluster_v1/experiments/c2fixed_a0p5_g1_s42 \
+    --tf   data/output/c2_fixed_v1/transformer \
+    --variant a0p5_g1 \
+    --out  data/output/code_rarity_v1/neighbor_overlap_c2fixed_orig.json
+```
+
+- 이웃 겹침: 번호마다 코사인 상위 k(기본 10)개 이웃이 코드북과 학습된 표에서 몇 % 겹치나 (무작위 기준 k/(번호 수 − 1)). seed 끼리 겹침도 같이.
+- 코사인 순위상관, 번호의 Train 정답 횟수 구간별 겹침, 출력 bias 와 Train 정답 횟수의 순위상관.
+
+시험: `python experiments/code_rarity_v1/tests/test_neighbor_overlap_offline.py`
