@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # select 9번 (seed 3개 × λ 3개) 을 차례로 돌리고, 끝나면 Validation 평균으로 λ 를 고른다. test 는 하지 않는다.
+# ε 추가 실험: EPS=0.05 LAMS=<고른 λ> 처럼 λ 하나만 주면 select 3번만 하고 고르기는 건너뛴다 (ε 고르기는 choose-eps).
 #
 #   cd ~/minji/SID_tune
 #   nohup bash ~/minji/soft_target_v1/run_soft_all.sh > ~/minji/soft_target_all.log 2>&1 &
@@ -25,6 +26,11 @@ for SEED in $SEEDS; do
             bash "$HERE/run_soft_target.sh"
     done
 done
-echo "== $(TZ=Asia/Seoul date +'%m-%d %H:%M KST') 9개 끝. λ 고르기"
+read -r -a LAM_ARR <<< "$LAMS"
+if [[ ${#LAM_ARR[@]} -eq 1 ]]; then
+    echo "== $(TZ=Asia/Seoul date +'%m-%d %H:%M KST') 끝 (λ 하나라 λ 고르기 건너뜀). ε 고르기: choose_lambda.py choose-eps"
+    exit 0
+fi
+echo "== $(TZ=Asia/Seoul date +'%m-%d %H:%M KST') 모두 끝. λ 고르기"
 # shellcheck disable=SC2086
 "${PYTHON:-python}" "$HERE/choose_lambda.py" choose --root "$ROOT" --tag "$TAG" --lams $LAMS --seeds $SEEDS

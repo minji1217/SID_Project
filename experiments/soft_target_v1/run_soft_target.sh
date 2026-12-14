@@ -5,7 +5,8 @@
 #   cd ~/minji/SID_tune
 #   PHASE=precompute                bash ~/minji/soft_target_v1/run_soft_target.sh   # q 표 (CPU 몇 분)
 #   PHASE=select LAMBDA=0.3 SEED=42 bash ~/minji/soft_target_v1/run_soft_target.sh   # 학습 + Validation (약 1시간)
-#   PHASE=test   LAMBDA=0.3 SEED=42 bash ~/minji/soft_target_v1/run_soft_target.sh   # 고른 λ 만 test (한 번만)
+#   PHASE=test   EPS=0.1 LAMBDA=0.3 SEED=42 bash …/run_soft_target.sh   # 최종 (λ, ε) 만 test (한 번만)
+#   test 는 final_choice_soft_<변형>.txt (choose_lambda.py choose-eps 가 씀) 에 적힌 "eps<ε>_lam<λ>" 만 허용
 #
 # 환경변수 (모두 기본값 있음)
 #   C2_VARIANT a0p5_g1 · RQ_SEED 42 · EPS 0.1 · SEED 42 (42 / 123 / 2026)
@@ -116,9 +117,9 @@ EOF
     fi
     echo "== 완료 (test 는 하지 않음): $OUT"
 elif [[ "$PHASE" == "test" ]]; then
-    CHOICE="$ROOT/final_choice_${TAG}.txt"
-    [[ -f "$CHOICE" ]] || die "$CHOICE 가 없습니다 (choose_lambda.py choose 먼저)"
-    [[ "$(head -1 "$CHOICE" | tr -d '[:space:]')" == "lam${LAMBDA}" ]] || die "고른 λ 는 $(head -1 "$CHOICE") 입니다. λ $LAMBDA 는 test 하지 않습니다"
+    CHOICE="$ROOT/final_choice_soft_${C2_VARIANT}.txt"
+    [[ -f "$CHOICE" ]] || die "$CHOICE 가 없습니다 (λ 와 ε 을 모두 고른 뒤: choose_lambda.py choose-eps)"
+    [[ "$(head -1 "$CHOICE" | tr -d '[:space:]')" == "eps${EPS}_lam${LAMBDA}" ]] || die "최종 선택은 $(head -1 "$CHOICE") 입니다. ε $EPS · λ $LAMBDA 는 test 하지 않습니다"
     [[ -f "$OUT/checkpoint_best.pt" && -f "$OUT/val_summary.json" ]] || die "$OUT 에 select 결과가 없습니다"
     [[ -e "$OUT/test_metrics.json" || -e "$OUT/test_candidate_scores.parquet" ]] && die "이미 test 했습니다: $OUT"
     GPU_OK

@@ -109,26 +109,64 @@ def main():
         r = py(work, "choose", "--root", root, "--tag", "v_eps0.1", ok=False)
         t.check(r.returncode != 0, "두 번 고르지 않음")
 
-        print("4. test (고른 λ 만)")
         lam = chosen.removeprefix("lam")
-        other = next(l for l in ("0.1", "0.3", "0.5") if l != lam)
-        r = sh(work, {**env, "PHASE": "test", "LAMBDA": other}, ok=False)
-        t.check(r.returncode != 0 and "test 하지 않습니다" in r.stderr, f"고르지 않은 λ {other} 는 test 못 함")
-        for s in SEEDS:
-            sh(work, {**env, "PHASE": "test", "LAMBDA": lam, "SEED": str(s)})
-        tm = json.loads((root / f"v_eps0.1_lam{lam}_seed42/test_metrics.json").read_text())
-        t.check(all(k in tm for k in ("top1_accuracy", "auc", "mrr", "ndcg@5")), "여민 metrics.py 지표")
-        r = sh(work, {**env, "PHASE": "test", "LAMBDA": lam, "SEED": "42"}, ok=False)
-        t.check(r.returncode != 0 and "이미 test" in r.stderr, "test 는 한 번만")
+        r = sh(work, {**env, "PHASE": "test", "LAMBDA": lam}, ok=False)
+        t.check(r.returncode != 0 and "final_choice_soft" in r.stderr, "λ 만 고른 상태에서는 test 못 함 (ε 을 아직 안 고름)")
+        r = py(work, "choose-eps", "--root", root, "--variant", "v", ok=False)
+        t.check(r.returncode != 0 and "없음" in r.stderr, "ε 0.05 · 0.2 학습 전에는 ε 을 고르지 못함")
 
-        print("5. 기준과 비교")
-        r = py(work, "summary", "--root", root, "--tag", "v_eps0.1", "--baseline", base, "--variant", "v")
-        print("   " + r.stdout.strip().replace("\n", "\n   "))
-        sm = json.loads((root / "test_summary_v_eps0.1.json").read_text())
-        t.check(abs(sm["baseline"]["top1_accuracy"]["mean"] - 0.22) < 1e-12 and sm["lam"] == lam, "기준 평균 · 고른 λ")
-
-        print("6. run_soft_all.sh (한 번에 돌리기)")
+        print(f"4. ε 추가 학습 (고른 λ {lam} 로 ε 0.05 · 0.2, seed 3개씩)")
         e = {**os.environ, **env}
+        for eps in ("0.05", "0.2"):
+            sh(work, {**env, "PHASE": "precompute", "EPS": eps})
+            r = subprocess.run(["bash", str(HERE.parent / "run_soft_all.sh")], cwd=work, capture_output=True, text=True,
+                               env={**e, "EPS": eps, "LAMS": lam})
+            if r.returncode != 0:
+                print(r.stdout[-2000:], r.stderr[-2000:])
+            ok = (r.returncode == 0 and "λ 고르기 건너뜀" in r.stdout and not (root / f"final_choice_v_eps{eps}.txt").exists()
+                  and all((root / f"v_eps{eps}_lam{lam}_seed{s}/val_summary.json").exists() for s in SEEDS))
+            q = json.loads((root / f"q_v_eps{eps}/meta.json").read_text())
+            t.check(ok and q["eps"] == float(eps), f"ε {eps}: q 표 따로 · select 3번 · λ 고르기 건너뜀")
+
+        import torch
+        w = [torch.load(root / f"v_eps{x}_lam{lam}_seed42/checkpoint_final.pt", weights_only=False)["model_state_dict"]["c3_head.weight"]
+             for x in ("0.05", "0.2")]
+        t.check(not torch.equal(w[0], w[1]), "ε 이 다르면 학습 결과(파라미터)도 다름 (가짜 데이터는 작아서 Top-1 은 같을 수 있음)")
+
+        print("5. ε 고르기 (Validation 만)")
+        r = py(work, "choose-eps", "--root", root, "--variant", "v")
+        print("   " + r.stdout.strip().replace("\n", "\n   "))
+        et = json.loads((root / "choice_table_soft_v.json").read_text())
+        best_eps = max(et["eps"], key=lambda x: (round(et["eps"][x]["mean"], 12), x == "0.1"))
+        final = (root / "final_choice_soft_v.txt").read_text().strip()
+        t.check(final == f"eps{best_eps}_lam{lam}" and et["lam"] == lam, f"평균 최고 ε 과 고른 λ 를 기록 ({final})")
+        r = py(work, "choose-eps", "--root", root, "--variant", "v", ok=False)
+        t.check(r.returncode != 0, "두 번 고르지 않음")
+
+        print("6. test (최종 λ · ε 만)")
+        other_l = next(l for l in ("0.1", "0.3", "0.5") if l != lam)
+        other_e = next(x for x in ("0.05", "0.1", "0.2") if x != best_eps)
+        r = sh(work, {**env, "PHASE": "test", "EPS": best_eps, "LAMBDA": other_l}, ok=False)
+        t.check(r.returncode != 0 and "test 하지 않습니다" in r.stderr, f"다른 λ {other_l} 는 test 못 함")
+        r = sh(work, {**env, "PHASE": "test", "EPS": other_e, "LAMBDA": lam}, ok=False)
+        t.check(r.returncode != 0 and "test 하지 않습니다" in r.stderr, f"다른 ε {other_e} 는 test 못 함")
+        for s in SEEDS:
+            sh(work, {**env, "PHASE": "test", "EPS": best_eps, "LAMBDA": lam, "SEED": str(s)})
+        tm = json.loads((root / f"v_eps{best_eps}_lam{lam}_seed42/test_metrics.json").read_text())
+        t.check(all(k in tm for k in ("top1_accuracy", "auc", "mrr", "ndcg@5")), "여민 metrics.py 지표")
+        r = sh(work, {**env, "PHASE": "test", "EPS": best_eps, "LAMBDA": lam, "SEED": "42"}, ok=False)
+        t.check(r.returncode != 0 and "이미 test" in r.stderr, "test 는 한 번만")
+        tested = sorted(p.parent.name for p in root.glob("*/test_metrics.json"))
+        t.check(set(tested) == {f"v_eps{best_eps}_lam{lam}_seed{s}" for s in SEEDS}, "test 한 폴더는 최종 3개뿐")
+
+        print("7. 기준과 비교")
+        r = py(work, "summary", "--root", root, "--variant", "v", "--baseline", base)
+        print("   " + r.stdout.strip().replace("\n", "\n   "))
+        sm = json.loads((root / "test_summary_soft_v.json").read_text())
+        t.check(abs(sm["baseline"]["top1_accuracy"]["mean"] - 0.22) < 1e-12 and sm["lam"] == lam and sm["eps"] == best_eps,
+                "기준 평균 · 최종 λ · ε")
+
+        print("8. run_soft_all.sh (한 번에 돌리기)")
         r = subprocess.run(["bash", str(HERE.parent / "run_soft_all.sh")], cwd=work, env=e, capture_output=True, text=True)
         t.check(r.returncode != 0 and r.stdout.count("건너뜀") == 9 and "이미 골랐습니다" in r.stderr,
                 "끝난 9개는 건너뛰고, 이미 고른 λ 는 다시 고르지 않음")
@@ -141,7 +179,23 @@ def main():
         t.check(r.returncode == 0 and (root2 / "final_choice_v_eps0.1.txt").exists()
                 and (root2 / "v_eps0.1_lam0.5_seed42/val_summary.json").exists(), "새 폴더에서 select 2개 → λ 고르기까지")
 
-        print("7. 여민 코드 점검")
+        print("9. ε 고르기 규칙 (가짜 결과 파일)")
+        r3 = Path(tmp) / "rule"
+        r3.mkdir()
+        (r3 / "final_choice_w_eps0.1.txt").write_text("lam0.3\n")
+        for eps, vals in (("0.05", [0.30, 0.28, 0.29]), ("0.1", [0.29, 0.29, 0.29]), ("0.2", [0.28, 0.30, 0.29])):
+            for s, v in zip(SEEDS, vals):
+                d = r3 / f"w_eps{eps}_lam0.3_seed{s}"
+                d.mkdir()
+                (d / "val_summary.json").write_text(json.dumps({"validation_top1": v}))
+        py(work, "choose-eps", "--root", r3, "--variant", "w")
+        t.check((r3 / "final_choice_soft_w.txt").read_text().strip() == "eps0.1_lam0.3", "평균이 같으면 ε 0.1")
+        (r3 / "final_choice_soft_w.txt").unlink()
+        (r3 / "w_eps0.2_lam0.3_seed42/val_summary.json").write_text(json.dumps({"validation_top1": 0.31}))
+        py(work, "choose-eps", "--root", r3, "--variant", "w")
+        t.check((r3 / "final_choice_soft_w.txt").read_text().strip() == "eps0.2_lam0.3", "평균이 더 높은 ε 0.2 를 고름")
+
+        print("10. 여민 코드 점검")
         r = sh(work, {**env, "PHASE": "precompute", "YM_DIR": str(Path(tmp) / "nope")}, ok=False)
         t.check(r.returncode != 0 and "여민 코드가 없습니다" in r.stderr, "여민 코드 폴더가 없으면 멈춤")
     print("모두 통과")
