@@ -41,3 +41,25 @@ python experiments/code_rarity_v1/diagnose_neighbor_overlap.py \
 - 코사인 순위상관, 번호의 Train 정답 횟수 구간별 겹침, 출력 bias 와 Train 정답 횟수의 순위상관.
 
 시험: `python experiments/code_rarity_v1/tests/test_neighbor_overlap_offline.py`
+
+## 진단 3: 점수 분해 (`diagnose_score_parts.py`)
+
+후보 점수 = c1 점수 + c2 점수 + c3 점수 중 c3 점수가 Top-1 에 도움이 되는지 본다. 기존 test 결과 파일(seed 3개)의
+`c1_log_prob` · `c2_log_prob` · `c3_log_prob` 만 다시 더해 보므로 학습 · GPU 가 없다.
+
+```
+cd ~/minji/SID_tune
+python experiments/code_rarity_v1/diagnose_score_parts.py \
+    --exp  data/output/fixedcluster_v1/experiments/c2fixed_a0p5_g1_s42 \
+    --tf   data/output/c2_fixed_v1/transformer \
+    --variant a0p5_g1 \
+    --out  data/output/code_rarity_v1/score_parts_c2fixed_orig.json
+```
+
+- 점수 조합별 Top-1 (c3 무게 1.5 · 1 · 0.75 · 0.5 · 0.25 · 0, 하나씩 · 하나씩 뺀 것). 동점이면 1/k 로 셈.
+- c3 점수가 1등을 바꾼 행: 맞게 바꾼 행 · 틀리게 바꾼 행 (정답 c3 의 Train 정답 횟수 구간별로도).
+- seed 별 Top-1 과 seed 간 차이.
+- test 로 무게를 고르면 test 를 보고 맞춘 셈이므로 방향을 보는 진단으로만 쓴다. 모델은 c3 를 포함해 학습됐으므로
+  'c3 를 뺀 점수' ≠ 'c3 없이 학습한 모델'.
+
+시험: `python experiments/code_rarity_v1/tests/test_score_parts_offline.py`
