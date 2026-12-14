@@ -104,7 +104,8 @@ def load_q(soft_dir: Path) -> tuple[np.ndarray, np.ndarray, dict]:
 
 def train(*, lam: float, soft_dir: Path, train_path: str, validation_path: str, save_dir: str,
           batch_size: int, num_epochs: int, learning_rate: float, weight_decay: float,
-          gradient_clip_norm, num_workers: int, seed: int, early_stopping_patience) -> None:
+          gradient_clip_norm, num_workers: int, seed: int, early_stopping_patience,
+          keep_epoch_ckpt: bool = False) -> None:
     from torch.optim import AdamW
     from torch.utils.data import DataLoader
 
@@ -189,8 +190,10 @@ def train(*, lam: float, soft_dir: Path, train_path: str, validation_path: str, 
                            ("top1_accuracy", "preference_loss", "aux_c1", "aux_c2", "aux_c3")}})
         (save_dir / "epoch_history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
 
-        base.save_checkpoint(path=save_dir / f"checkpoint_epoch_{epoch}.pt", model=model, optimizer=optimizer,
-                             epoch=epoch, validation_loss=validation_loss, validation_top1_accuracy=validation_top1)
+        # epoch 마다 저장은 기본으로 끔 (디스크 절약). 다시 읽는 곳이 없고, 저장 여부는 학습 계산 · 난수에 영향 없음
+        if keep_epoch_ckpt:
+            base.save_checkpoint(path=save_dir / f"checkpoint_epoch_{epoch}.pt", model=model, optimizer=optimizer,
+                                 epoch=epoch, validation_loss=validation_loss, validation_top1_accuracy=validation_top1)
         if validation_top1 > best_validation_top1:          # 여민과 같은 기준: Validation Top-1
             best_validation_top1 = validation_top1
             best_validation_loss = validation_loss
@@ -238,6 +241,7 @@ def main(argv=None) -> None:
     ap.add_argument("--sid-path", type=str, required=True)
     ap.add_argument("--soft-dir", type=Path, required=True)
     ap.add_argument("--lam", type=float, required=True)
+    ap.add_argument("--keep-epoch-ckpt", action="store_true", help="epoch 마다 checkpoint_epoch_<n>.pt 도 저장 (기본: 저장 안 함)")
     a = ap.parse_args(argv)
     sys.path.insert(0, str(a.ym.resolve()))
     import train_transformer as ym_train   # 여민 모듈 (gin 등록 포함)
@@ -245,7 +249,7 @@ def main(argv=None) -> None:
     print("Gin config:", a.config)
     gin.parse_config_file(str(a.config))
     base.inject_sid_vocab_sizes(base.resolve_sid_path(a.sid_path))
-    train(lam=a.lam, soft_dir=a.soft_dir.resolve(), **train_kwargs_from_gin())
+    train(lam=a.lam, soft_dir=a.soft_dir.resolve(), keep_epoch_ckpt=a.keep_epoch_ckpt, **train_kwargs_from_gin())
 
 
 if __name__ == "__main__":

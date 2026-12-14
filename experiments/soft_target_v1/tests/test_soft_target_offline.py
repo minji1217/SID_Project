@@ -271,6 +271,21 @@ def test_pipeline(root: Path):
         check(same and a["epoch"] == b["epoch"] and a["validation_top1_accuracy"] == b["validation_top1_accuracy"],
               f"{name}: 파라미터 · epoch {a['epoch']} · Validation Top-1 {a['validation_top1_accuracy']:.4f} 모두 같음")
     check("Soft aux | λ=0.0" in r.stdout, "로그에 보조 로스 값 출력")
+    check(not list((root / "out_l0").glob("checkpoint_epoch_*.pt")) and len(list((root / "out_base").glob("checkpoint_epoch_*.pt"))) == 3,
+          "기본: epoch 마다 checkpoint 를 저장하지 않음 (best · final 만)")
+    g_keep = root / "soft_keep.gin"
+    make_gin(g_keep, exp, root / "out_l0k")
+    run([sys.executable, HERE / "train_soft.py", "--ym", YM, "--config", g_keep, "--sid-path", sid,
+         "--soft-dir", qdir, "--lam", 0, "--keep-epoch-ckpt"], cwd=YM)
+    same = True
+    for ep in (1, 2, 3):
+        a = torch.load(root / f"out_base/checkpoint_epoch_{ep}.pt", weights_only=False)["model_state_dict"]
+        b = torch.load(root / f"out_l0k/checkpoint_epoch_{ep}.pt", weights_only=False)["model_state_dict"]
+        same &= all(torch.equal(a[k], b[k]) for k in a)
+    b = torch.load(root / "out_l0k/checkpoint_best.pt", weights_only=False)["model_state_dict"]
+    a = torch.load(root / "out_l0/checkpoint_best.pt", weights_only=False)["model_state_dict"]
+    check(same and all(torch.equal(a[k], b[k]) for k in a),
+          "--keep-epoch-ckpt 면 epoch 파일도 여민과 같고, 저장 여부와 상관없이 best 가 같음")
 
     print("5. λ = 0.5 학습 → 여민 predict_sid.py 로 예측")
     g5 = root / "soft5.gin"

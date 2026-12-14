@@ -14,7 +14,7 @@
 #   BASE_TF  data/output/c2_fixed_v1/transformer     (기준 실험. 같은 seed 의 transformer.gin 을 그대로 복사해 씀)
 #   ROOT     data/output/soft_target_v1
 #   YM_DIR   ~/minji/yeomin_code_22028ba (22028ba, 수정 없음 확인) · RQVAE_CODE ~/minji/rqvae_uni_code_127ae7e/RQVAE
-#   PYTHON   python · NUM_EPOCHS (스모크용, 폴더 끝에 _ep<값>) · KEEP_EPOCH_CKPT=1 이면 중간 checkpoint 남김
+#   PYTHON   python · NUM_EPOCHS (스모크용, 폴더 끝에 _ep<값>) · KEEP_EPOCH_CKPT=1 이면 epoch 마다 checkpoint 도 저장 (기본: best · final 만)
 set -euo pipefail
 die() { echo "멈춤: $*" >&2; exit 1; }
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -94,10 +94,11 @@ EOF
         date -u +"started_utc %Y-%m-%dT%H:%M:%SZ"
     } > "$OUT/provenance.txt"
     STATUS=0
+    KEEP=(); [[ "${KEEP_EPOCH_CKPT:-0}" == "1" ]] && KEEP=(--keep-epoch-ckpt)
     cd "$YM/Transformer"
     echo "-- 학습 (로그 $OUT/train.log)"
     "$PYTHON" "$HERE/train_soft.py" --ym . --config "$OUT/transformer.gin" --sid-path "$SID" \
-        --soft-dir "$QDIR" --lam "$LAMBDA" > "$OUT/train.log" 2>&1 || STATUS=$?
+        --soft-dir "$QDIR" --lam "$LAMBDA" "${KEEP[@]}" > "$OUT/train.log" 2>&1 || STATUS=$?
     date -u +"finished_utc %Y-%m-%dT%H:%M:%SZ (exit $STATUS)" >> "$OUT/provenance.txt"
     [[ $STATUS -eq 0 ]] || { tail -30 "$OUT/train.log"; die "학습 실패"; }
     "$PYTHON" - "$OUT" "$LAMBDA" "$EPS" "$SEED" <<'EOF'
