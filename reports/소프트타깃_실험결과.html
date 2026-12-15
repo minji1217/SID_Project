@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>소프트 타깃 실험 결과</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--k:#1f3f99;--ink:#14181f;--muted:#5b6577;--line:#e3e6eb;--bg:#f6f7f9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.7 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3{text-wrap:balance}
+p,.lead,.sum,.key,.warn,figcaption,.smt,td{text-wrap:pretty}
+.nw{white-space:nowrap}
+.wrap{max-width:1160px;margin:0 auto;padding:0 16px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:34px 0 26px}
+h1{margin:0 0 6px;font-size:28px}
+h2{margin:0 0 6px;font-size:21px}
+h3{font-size:16.5px;margin:20px 0 8px}
+.sub{color:var(--muted);margin:0}
+.lead{margin:14px 0 0;max-width:64em;color:#2b3240}
+.band{padding:30px 0;border-bottom:1px solid var(--line)}
+.band:nth-child(even){background:#fff}
+.sum{color:#2b3240;margin:0 0 14px;max-width:64em}
+.tiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:12px;margin-top:20px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.tile .v{font-size:26px;font-weight:700}
+.tile .l{color:var(--muted);font-size:13.5px;line-height:1.5}
+figure{margin:0 0 14px;background:#fafbfc;border:1px solid var(--line);border-radius:12px;padding:14px}
+.figin{background:#fff;border-radius:8px;padding:12px;overflow-x:auto}
+svg{display:block;width:100%;height:auto}svg text{font-family:inherit}
+figcaption{color:var(--muted);font-size:14px;margin-top:10px}
+figcaption b{color:var(--ink)}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block;vertical-align:-1px;margin-right:4px}
+.tbl{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid #eef0f3;text-align:left;vertical-align:top}
+th{background:#f3f5f8;color:var(--muted);font-weight:700}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hl td{background:#f3f7fe}
+tr.grp td{background:#f8f9fb;font-weight:700;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.two>div{min-width:0}
+.key{background:#eef3fd;border-left:5px solid var(--k);border-radius:8px;padding:12px 16px;margin:14px 0 0;max-width:64em}
+.warn{background:#fff7e8;border-left:5px solid #d99500;border-radius:8px;padding:12px 16px;margin:14px 0 0;max-width:64em}
+.smt{color:var(--muted);font-size:13px}
+ul.c{margin:6px 0 0;padding-left:18px}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile .v{font-size:22px;line-height:1.35}.tile .v .nw{white-space:normal}h1{font-size:23px}.two{grid-template-columns:1fr}}
+@media print{
+  @page{size:A4;margin:11mm 10mm}
+  body{background:#fff}
+  .band{padding:18px 0}
+  figure,.tbl,.key,.warn,.tile{break-inside:avoid}
+  h2,h3{break-after:avoid}
+  .pb{break-before:page}
+}
+
+.lg{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:13.5px;margin:0 0 8px}
+.lg span{display:inline-flex;align-items:center;gap:6px}
+.eq{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f4f6fa;border:1px solid #e3e7ee;border-radius:6px;padding:6px 10px;display:inline-block;margin:2px 0 6px}
+</style></head>
+<body>
+<header><div class="wrap">
+<h1>소프트 타깃 보조 로스 실험 결과</h1>
+<p class="sub">EB-NeRD · 히스토리 50 · C2 고정 기본 실험 (클릭수요비례 α 0.5 · γ 1, 원래 NER 개체, C2 128개, test Top-1 28.87%) 위에 보조 로스만 추가 · Validation 앞 절반 · Transformer seed 3개(42, 123, 2026) · test는 아직 하지 않음 · 작성 2026-12-15</p>
+<p class="lead"><b>보조 로스를 더하면 Validation Top-1이 기준보다 낮아졌고, λ가 클수록 더 낮았다.</b>
+λ 0.1이 가장 높았지만 seed 3개 평균 24.33%로 기준 27.94%보다 −3.61%다(계산). seed 간 표준편차(약 0.4 ~ 0.45%)보다 훨씬 큰 차이다.
+λ 0.1에서도 보조 로스(λ × CE 합)가 랭킹 로스의 약 62 ~ 71% 크기였다.</p>
+</div></header>
+
+<section class="band"><div class="wrap">
+<h2>1. 무엇을 했나</h2>
+<p class="sum">기준 실험과 같은 데이터 · SID · Transformer 설정(gin)을 그대로 쓰고, 로스에 보조 항만 더했다. RQ-VAE는 새로 학습하지 않았다.<br>
+<span class="eq">L = L_rank + λ (CE₁ + CE₂ + CE₃)</span><br>
+<b>L_rank</b>는 기존 로스(후보 5개 중 정답 고르기). <b>CEₗ</b>은 정답 후보 1개의 Cₗ 번호를 그 단계의 전체 번호 중에서 맞히는 교차 엔트로피다(오답 후보에는 걸지 않음). 정답지 q는 학습 전에 한 번 계산했다.
+C1은 one-hot. C2는 정답 1 − ε, 나머지 ε를 <b>같은 C1 안의 C2끼리만</b> 중심 벡터 거리 d에 따라 exp(−d/τ) 비율로 나누고, C2가 1개뿐인 C1 14개는 one-hot. C3는 정답 1 − ε, 나머지 ε를 코드북 512개 전체에 같은 방식으로 나눴다. τ는 쌍 거리의 중앙값, ε = 0.1.
+λ 0.1 · 0.3 · 0.5를 seed 3개씩 학습(9번)하고, Validation 앞 절반 Top-1의 seed 평균으로 비교했다. best epoch은 기준과 같이 Validation Top-1이 가장 높은 epoch이다.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>2. 결과: Validation Top-1</h2>
+<div class="two">
+<div>
+<div class="tbl"><table style="min-width:0">
+<tr><th>설정</th><th class="n">seed 42</th><th class="n">seed 123</th><th class="n">seed 2026</th><th class="n">평균</th><th class="n">표준편차</th><th class="n">기준과 차이</th></tr>
+<tr class="hl"><td>기준</td><td class="n">27.93%</td><td class="n">27.50%</td><td class="n">28.39%</td><td class="n"><b>27.94%</b></td><td class="n">0.45</td><td class="n">–</td></tr><tr><td>λ 0.1</td><td class="n">23.83%</td><td class="n">24.45%</td><td class="n">24.71%</td><td class="n"><b>24.33%</b></td><td class="n">0.45</td><td class="n">−3.61%</td></tr><tr><td>λ 0.3</td><td class="n">22.30%</td><td class="n">22.44%</td><td class="n">23.08%</td><td class="n"><b>22.61%</b></td><td class="n">0.42</td><td class="n">−5.33%</td></tr><tr><td>λ 0.5</td><td class="n">21.45%</td><td class="n">21.64%</td><td class="n">22.24%</td><td class="n"><b>21.78%</b></td><td class="n">0.41</td><td class="n">−6.16%</td></tr>
+</table></div>
+<p class="smt">기준 = 보조 로스 없는 같은 설정의 Validation 앞 절반 Top-1. 차이 = 평균 − 기준 평균(계산). λ 0.1이 가장 높아 선택됐지만, 세 λ 모두 세 seed 모두에서 기준보다 낮다.</p>
+</div>
+<figure><div class="figin"><svg viewBox="0 0 560 250" role="img" aria-label="λ 별 Validation Top-1">
+<line x1="52" y1="200.0" x2="546" y2="200.0" stroke="#eceef2"/>
+<text x="44" y="204.0" font-size="12.5" text-anchor="end" fill="#5b6577">20%</text>
+<line x1="52" y1="164.0" x2="546" y2="164.0" stroke="#eceef2"/>
+<text x="44" y="168.0" font-size="12.5" text-anchor="end" fill="#5b6577">22%</text>
+<line x1="52" y1="128.0" x2="546" y2="128.0" stroke="#eceef2"/>
+<text x="44" y="132.0" font-size="12.5" text-anchor="end" fill="#5b6577">24%</text>
+<line x1="52" y1="92.0" x2="546" y2="92.0" stroke="#eceef2"/>
+<text x="44" y="96.0" font-size="12.5" text-anchor="end" fill="#5b6577">26%</text>
+<line x1="52" y1="56.0" x2="546" y2="56.0" stroke="#eceef2"/>
+<text x="44" y="60.0" font-size="12.5" text-anchor="end" fill="#5b6577">28%</text>
+<line x1="52" y1="20.0" x2="546" y2="20.0" stroke="#eceef2"/>
+<text x="44" y="24.0" font-size="12.5" text-anchor="end" fill="#5b6577">30%</text>
+<rect x="82.9" y="57.1" width="61.8" height="142.9" rx="3" fill="#aab2c0"/>
+<circle cx="98.3" cy="57.2" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="113.8" cy="65.1" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="129.2" cy="49.0" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<text x="113.8" y="40.0" font-size="13" font-weight="700" text-anchor="middle" fill="#14181f">27.94%</text>
+<text x="113.8" y="220" font-size="12.5" text-anchor="middle" fill="#14181f">기준</text>
+<rect x="206.4" y="122.0" width="61.8" height="78.0" rx="3" fill="#1f3f99"/>
+<circle cx="221.8" cy="131.0" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="237.2" cy="120.0" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="252.7" cy="115.2" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<text x="237.2" y="106.2" font-size="13" font-weight="700" text-anchor="middle" fill="#14181f">24.33%</text>
+<text x="237.2" y="220" font-size="12.5" text-anchor="middle" fill="#14181f">λ 0.1</text>
+<rect x="329.9" y="153.1" width="61.8" height="46.9" rx="3" fill="#1f3f99"/>
+<circle cx="345.3" cy="158.7" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="360.8" cy="156.1" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="376.2" cy="144.5" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<text x="360.8" y="135.5" font-size="13" font-weight="700" text-anchor="middle" fill="#14181f">22.61%</text>
+<text x="360.8" y="220" font-size="12.5" text-anchor="middle" fill="#14181f">λ 0.3</text>
+<rect x="453.4" y="168.0" width="61.8" height="32.0" rx="3" fill="#1f3f99"/>
+<circle cx="468.8" cy="173.9" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="484.2" cy="170.4" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="499.7" cy="159.7" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<text x="484.2" y="150.7" font-size="13" font-weight="700" text-anchor="middle" fill="#14181f">21.78%</text>
+<text x="484.2" y="220" font-size="12.5" text-anchor="middle" fill="#14181f">λ 0.5</text>
+<text x="299.0" y="242" font-size="12.5" text-anchor="middle" fill="#5b6577">막대 = seed 3개 평균, 점 = seed 42 · 123 · 2026 (세로축은 20%부터)</text>
+</svg></div>
+<figcaption>λ가 커질수록 평균이 계속 낮아진다. 같은 λ 안의 seed 차이는 약 1% 이내다.</figcaption></figure>
+</div>
+</div></section>
+
+<section class="band pb"><div class="wrap">
+<h2>3. 학습 기록 (λ 0.1 · seed 42)</h2>
+<div class="tbl"><table>
+<tr><th>epoch</th><th class="n">Validation Top-1</th><th class="n">랭킹 로스</th><th class="n">CE₁</th><th class="n">CE₂</th><th class="n">CE₃</th><th class="n">λ × CE 합</th><th class="n">랭킹 로스 대비</th></tr>
+<tr><td>1</td><td class="n">23.83%</td><td class="n">1.412</td><td class="n">1.752</td><td class="n">3.253</td><td class="n">5.031</td><td class="n">1.004</td><td class="n">71%</td></tr><tr><td>2</td><td class="n">23.50%</td><td class="n">1.347</td><td class="n">1.688</td><td class="n">2.730</td><td class="n">4.050</td><td class="n">0.847</td><td class="n">63%</td></tr><tr><td>3</td><td class="n">23.19%</td><td class="n">1.315</td><td class="n">1.679</td><td class="n">2.657</td><td class="n">3.680</td><td class="n">0.802</td><td class="n">61%</td></tr><tr><td>4</td><td class="n">22.71%</td><td class="n">1.283</td><td class="n">1.671</td><td class="n">2.615</td><td class="n">3.484</td><td class="n">0.777</td><td class="n">61%</td></tr><tr><td>5</td><td class="n">21.84%</td><td class="n">1.248</td><td class="n">1.665</td><td class="n">2.586</td><td class="n">3.353</td><td class="n">0.760</td><td class="n">61%</td></tr><tr><td>6</td><td class="n">22.22%</td><td class="n">1.202</td><td class="n">1.657</td><td class="n">2.562</td><td class="n">3.257</td><td class="n">0.748</td><td class="n">62%</td></tr>
+</table></div>
+<p class="smt">로스는 epoch별 Train 평균. λ × CE 합과 랭킹 로스 대비 비율은 계산값.</p>
+<ul class="smt">
+<li>Validation Top-1은 epoch 1이 가장 높고 이후 내려가, 5 epoch 동안 오르지 않아 epoch 6에서 멈췄다. 기준도 best epoch이 2 · 1 · 2, 마지막 epoch이 7 · 6 · 7이어서 일찍 멈추는 것은 보조 로스 때문이 아니다.</li>
+<li>다만 epoch 1부터 기준(seed 42, 27.93%)보다 약 4% 낮다.</li>
+<li>보조 로스 중 CE₃가 가장 많이 줄었다(5.03 → 3.26). 모델이 정답 기사의 C3를 512개 중에서 맞히는 쪽을 가장 많이 배웠다.</li>
+<li>λ 0.1에서도 보조 로스가 랭킹 로스의 60 ~ 70% 크기다. λ 0.3 · 0.5에서는 랭킹 로스보다 커진다(어림).</li>
+</ul>
+<div class="key" style="margin-top:12px"><b>해석 (확인 전).</b> 앞선 진단에서 기존 모델은 Train에서 자주 정답이었던 C3 번호를 가진 후보 쪽으로 쏠렸고, 그 쏠림은 C3 점수에서 나왔다. 보조 CE는 정답 기사의 C3를 전체 512개 중에서 맞히도록 학습시키므로, Train에서 자주 정답인 C3일수록 확률이 더 올라간다. 후보 점수는 이 확률을 그대로 쓰므로 쏠림이 더 커졌을 가능성이 있다. ε = 0.1을 나머지 511개에 나누면 번호 하나당 몫은 작아서, 드문 C3를 살리는 효과는 약하다. 이 모델로 진단의 "가장 흔한 후보를 1등으로 고른 비율"(기존 34.8%)을 다시 재면 확인할 수 있다.</div>
+<div class="warn"><b>남은 것.</b> ε 비교(0.05 · 0.2)와 test는 하지 않았다. 생각할 수 있는 다음 단계는 λ를 더 작게(0.01 · 0.03), 보조 로스 크기 맞추기(예: 각 CE를 log(번호 수)로 나누기), 또는 이 방향을 멈추는 것이다.</div>
+</div></section>
+</body></html>

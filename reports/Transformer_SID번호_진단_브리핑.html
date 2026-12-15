@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transformer c3 점수 진단</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--k:#1f3f99;--ink:#14181f;--muted:#5b6577;--line:#e3e6eb;--bg:#f6f7f9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.7 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3{text-wrap:balance}
+p,.lead,.sum,.key,.warn,figcaption,.smt,td{text-wrap:pretty}
+.nw{white-space:nowrap}
+.wrap{max-width:1160px;margin:0 auto;padding:0 16px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:34px 0 26px}
+h1{margin:0 0 6px;font-size:28px}
+h2{margin:0 0 6px;font-size:21px}
+h3{font-size:16.5px;margin:20px 0 8px}
+.sub{color:var(--muted);margin:0}
+.lead{margin:14px 0 0;max-width:64em;color:#2b3240}
+.band{padding:30px 0;border-bottom:1px solid var(--line)}
+.band:nth-child(even){background:#fff}
+.sum{color:#2b3240;margin:0 0 14px;max-width:64em}
+.tiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:12px;margin-top:20px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.tile .v{font-size:26px;font-weight:700}
+.tile .l{color:var(--muted);font-size:13.5px;line-height:1.5}
+figure{margin:0 0 14px;background:#fafbfc;border:1px solid var(--line);border-radius:12px;padding:14px}
+.figin{background:#fff;border-radius:8px;padding:12px;overflow-x:auto}
+svg{display:block;width:100%;height:auto}svg text{font-family:inherit}
+figcaption{color:var(--muted);font-size:14px;margin-top:10px}
+figcaption b{color:var(--ink)}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block;vertical-align:-1px;margin-right:4px}
+.tbl{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid #eef0f3;text-align:left;vertical-align:top}
+th{background:#f3f5f8;color:var(--muted);font-weight:700}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hl td{background:#f3f7fe}
+tr.grp td{background:#f8f9fb;font-weight:700;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.two>div{min-width:0}
+.key{background:#eef3fd;border-left:5px solid var(--k);border-radius:8px;padding:12px 16px;margin:14px 0 0;max-width:64em}
+.warn{background:#fff7e8;border-left:5px solid #d99500;border-radius:8px;padding:12px 16px;margin:14px 0 0;max-width:64em}
+.smt{color:var(--muted);font-size:13px}
+ul.c{margin:6px 0 0;padding-left:18px}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile .v{font-size:22px;line-height:1.35}.tile .v .nw{white-space:normal}h1{font-size:23px}.two{grid-template-columns:1fr}}
+@media print{
+  @page{size:A4;margin:11mm 10mm}
+  body{background:#fff}
+  .band{padding:18px 0}
+  figure,.tbl,.key,.warn,.tile{break-inside:avoid}
+  h2,h3{break-after:avoid}
+  .pb{break-before:page}
+}
+
+.lg{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:13.5px;margin:0 0 8px}
+.lg span{display:inline-flex;align-items:center;gap:6px}
+.q{font-weight:700;margin:0 0 6px}
+</style></head>
+<body>
+<header><div class="wrap">
+<h1>Transformer의 SID 번호 진단 결과</h1>
+<p class="sub">EB-NeRD · 히스토리 50 · C2 고정 기본 실험 (원래 NER 개체, C2 128개, test Top-1 28.87%) · test 122,524행 · Transformer seed 3개(42, 123, 2026) 평균 · 새로 학습하지 않고 저장된 예측 결과와 모델만 분석 · 작성 2026-12-14</p>
+<p class="lead"><b>모델은 Train에서 자주 정답이었던 c3 번호를 가진 후보를 실제보다 많이 고르고, Train에서 거의 정답이 아니었던 c3 번호의 기사가 정답이면 많이 틀린다. 이 쏠림은 후보 점수 중 c3 점수에서 나온다.</b>
+c3 점수를 빼고 c1 + c2 점수만으로 고르면, 정답 c3가 Train에서 100회 미만 정답이었던 행의 Top-1이 9 ~ 14%에서 27 ~ 29%로 오르고, 모든 칸이 27 ~ 32%로 고르게 된다.
+c3 점수에 0.25를 곱해 더하면 전체 test Top-1이 28.87%에서 30.48%로 오른다. 다만 0.25라는 값은 test 결과를 보고 정했으므로 성능 주장이 아니라 진단이다.</p>
+</div></header>
+
+<section class="band"><div class="wrap">
+<h2>0. 배경: 모델이 후보를 고르는 방법</h2>
+<p class="sum">기사마다 SID (c1, c2, c3, c4)가 있다. c1은 카테고리, c2는 카테고리 안의 사건 묶음(128개), c3는 기사 벡터가 C2 중심에서 어느 쪽으로 벗어났는지를 RQ-VAE로 묶은 번호(512개)다.
+test의 한 행은 사용자 한 명과 후보 기사 5개(정답 1개 + 오답 4개)다. Transformer는 사용자가 읽은 기사들을 보고 후보 5개마다 c1 점수, c2 점수, c3 점수(각 번호가 나올 로그 확률)를 매기고, <b>세 점수를 더한 값</b>이 가장 높은 후보를 1등으로 고른다. 1등이 정답 기사면 그 행을 맞힌 것이고, 맞힌 행의 비율이 Top-1이다.
+번호마다 쓰는 벡터 표는 무작위 값에서 시작해 클릭 맞히기로만 학습한다. RQ-VAE 코드북 벡터는 쓰지 않는다. 아래 Top-1은 모두 seed 3개 모델의 평균이다.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>1. 진단 1: 드문 c3 번호가 정답이면 많이 틀린다</h2>
+<p class="sum"><b>① 번호별 횟수 세기.</b> Train 232,647행에서 행마다 정답 기사 1개를 꺼내 그 기사의 c3 번호를 센다. 예를 들어 c3 = 37이 정답 기사의 번호로 5,000번 나왔으면 "c3 = 37은 Train에서 5,000회 정답"이다. c3 512개 중 41개는 0회다.<br>
+<b>② test 행을 칸에 넣기.</b> test 행마다 정답 기사의 c3 번호를 보고, ①에서 센 그 번호의 횟수에 따라 0회 · 1–9회 · 10–99회 · 100–999회 · 1000회 이상 다섯 칸 중 하나에 넣는다.<br>
+<b>③ 칸마다 세기.</b> 칸에 들어간 test 행 수와, 그 행들 중 모델이 정답 기사를 1등으로 고른 비율(Top-1)을 센다. 맞혔는지는 번호가 아니라 기사로 판단한다. Top-1은 행마다 seed 3개 중 맞힌 비율(0, ⅓, ⅔, 1)을 구해 칸 안에서 평균한 값이다. 예를 들어 0회 칸은 5,735행의 행 점수를 모두 더해 5,735로 나눈 값이 11.5%다.</p>
+<div class="two">
+<figure><div class="figin"><svg viewBox="0 0 560 300" role="img" aria-label="정답 c3의 Train 정답 횟수별 Top-1">
+<line x1="52" y1="236.0" x2="546" y2="236.0" stroke="#eceef2"/>
+<text x="44" y="240.0" font-size="12.5" text-anchor="end" fill="#5b6577">0%</text>
+<line x1="52" y1="188.9" x2="546" y2="188.9" stroke="#eceef2"/>
+<text x="44" y="192.9" font-size="12.5" text-anchor="end" fill="#5b6577">10%</text>
+<line x1="52" y1="141.8" x2="546" y2="141.8" stroke="#eceef2"/>
+<text x="44" y="145.8" font-size="12.5" text-anchor="end" fill="#5b6577">20%</text>
+<line x1="52" y1="94.7" x2="546" y2="94.7" stroke="#eceef2"/>
+<text x="44" y="98.7" font-size="12.5" text-anchor="end" fill="#5b6577">30%</text>
+<line x1="52" y1="47.6" x2="546" y2="47.6" stroke="#eceef2"/>
+<text x="44" y="51.6" font-size="12.5" text-anchor="end" fill="#5b6577">40%</text>
+<rect x="73.7" y="181.8" width="55.3" height="54.2" rx="3" fill="#c0582b"/>
+<text x="101.4" y="175.8" font-size="13" font-weight="700" text-anchor="middle" fill="#14181f">11.5%</text>
+<text x="101.4" y="254" font-size="12.5" text-anchor="middle" fill="#14181f">0회</text>
+<text x="101.4" y="270" font-size="12" text-anchor="middle" fill="#5b6577">4.7% 행</text>
+<rect x="172.5" y="194.1" width="55.3" height="41.9" rx="3" fill="#c0582b"/>
+<text x="200.2" y="188.1" font-size="13" font-weight="700" text-anchor="middle" fill="#14181f">8.9%</text>
+<text x="200.2" y="254" font-size="12.5" text-anchor="middle" fill="#14181f">1–9회</text>
+<text x="200.2" y="270" font-size="12" text-anchor="middle" fill="#5b6577">8.6% 행</text>
+<rect x="271.3" y="168.6" width="55.3" height="67.4" rx="3" fill="#c0582b"/>
+<text x="299.0" y="162.6" font-size="13" font-weight="700" text-anchor="middle" fill="#14181f">14.3%</text>
+<text x="299.0" y="254" font-size="12.5" text-anchor="middle" fill="#14181f">10–99회</text>
+<text x="299.0" y="270" font-size="12" text-anchor="middle" fill="#5b6577">12.1% 행</text>
+<rect x="370.1" y="85.7" width="55.3" height="150.3" rx="3" fill="#1f3f99"/>
+<text x="397.8" y="79.7" font-size="13" font-weight="700" text-anchor="middle" fill="#14181f">31.9%</text>
+<text x="397.8" y="254" font-size="12.5" text-anchor="middle" fill="#14181f">100–999회</text>
+<text x="397.8" y="270" font-size="12" text-anchor="middle" fill="#5b6577">53.8% 행</text>
+<rect x="468.9" y="39.5" width="55.3" height="196.5" rx="3" fill="#1f3f99"/>
+<text x="496.6" y="33.5" font-size="13" font-weight="700" text-anchor="middle" fill="#14181f">41.7%</text>
+<text x="496.6" y="254" font-size="12.5" text-anchor="middle" fill="#14181f">1000회 이상</text>
+<text x="496.6" y="270" font-size="12" text-anchor="middle" fill="#5b6577">20.8% 행</text>
+<line x1="52" y1="141.8" x2="546" y2="141.8" stroke="#d99500" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="58" y="135.8" font-size="12" fill="#8a5d00">무작위 20%</text>
+<text x="299.0" y="292" font-size="12.5" text-anchor="middle" fill="#5b6577">정답 c3 번호가 Train에서 정답이었던 횟수</text>
+</svg></div>
+<figcaption>막대 = 칸별 Top-1, 막대 아래 % = test 전체 행 중 그 칸의 비율. test 행 4개 중 1개꼴(31,135행 ÷ 122,524행 = 25.4%, 계산)은 정답 c3가 Train에서 100회 미만 정답이었던 번호다. 이런 행의 Top-1은 약 12%로, 5개 중 무작위로 고르는 20%보다 낮다(계산). 1000회 이상인 행은 41.7%다.</figcaption></figure>
+<div>
+<div class="tbl"><table style="min-width:0">
+<tr><th>정답 c3가 Train에서 정답이었던 횟수 (칸)</th><th class="n">이 칸의 test 행 수</th><th class="n">test 전체 중 비율</th><th class="n">Top-1</th></tr>
+<tr><td>0회</td><td class="n">5,735</td><td class="n">4.7%</td><td class="n">11.5%</td></tr><tr><td>1–9회</td><td class="n">10,551</td><td class="n">8.6%</td><td class="n">8.9%</td></tr><tr><td>10–99회</td><td class="n">14,849</td><td class="n">12.1%</td><td class="n">14.3%</td></tr><tr><td>100–999회</td><td class="n">65,961</td><td class="n">53.8%</td><td class="n">31.9%</td></tr><tr><td>1000회 이상</td><td class="n">25,428</td><td class="n">20.8%</td><td class="n">41.7%</td></tr>
+<tr class="hl"><td>전체</td><td class="n">122,524</td><td class="n">100%</td><td class="n">28.87%</td></tr>
+</table></div>
+<p class="q">흔한 번호의 후보를 과하게 고르나</p>
+<p class="smt" style="margin:0 0 8px">test 행마다 후보 5개 각각의 c3 번호가 Train에서 몇 번 정답이었는지 보고, 그 횟수가 가장 큰 후보 하나를 "가장 흔한 후보"로 정한다. 그 후보가 실제 정답인 비율과 모델이 그 후보를 1등으로 고른 비율을 비교한다. c2도 c2 번호로 같은 방법을 썼다.</p>
+<div class="tbl"><table style="min-width:0">
+<tr><th>가장 흔한 후보에 대해</th><th class="n">c3</th><th class="n">c2</th></tr>
+<tr><td>그 후보가 실제 정답인 비율</td><td class="n">22.5%</td><td class="n">21.7%</td></tr>
+<tr><td>모델이 그 후보를 1등으로 고른 비율</td><td class="n"><b>34.8%</b></td><td class="n">16.6%</td></tr>
+</table></div>
+<p class="smt">횟수가 가장 큰 후보가 하나뿐인 행만 셌다(c3 121,019행, c2 104,730행). 모델이 쏠리지 않는다면 두 비율이 비슷해야 한다. c3에서는 모델이 실제 정답 비율보다 약 1.5배(34.8 ÷ 22.5, 계산) 더 고르고, c2에서는 오히려 덜 고른다.</p>
+</div>
+</div>
+<div class="key" style="margin-top:14px"><b>정리.</b> 정답 기사의 c3가 Train에서 정답이었던 횟수가 100회 미만인 행(test 행의 25.4%)에서는 Top-1(seed 3개 평균)이 8.9 ~ 14.3%로, 무작위로 고르는 20%보다도 낮았다. 그 횟수가 적을수록 Top-1이 대체로 낮았다. 또 후보 중 Train에서 정답이었던 횟수가 가장 큰 후보를, 모델은 실제 정답 비율(22.5%)보다 많이(34.8%) 1등으로 골랐다. c2에서는 이런 쏠림이 없었다(실제 21.7%, 모델 16.6%).</div>
+</div></section>
+
+<section class="band pb"><div class="wrap">
+<h2>2. 진단 2: 쏠림은 c3 점수에서 나온다</h2>
+<p class="sum">진단 1과 같은 모델이 저장해 둔 후보별 c1 · c2 · c3 점수를 꺼내, 더하는 방법만 바꿔 다시 1등을 고르고 Top-1을 셌다(새로 학습하지 않음). 예를 들어 "c3 × 0.5"는 후보 점수를 c1 + c2 + 0.5 × c3로, "c3 뺌"은 c1 + c2로 계산한다. "원래와 차이"는 그 조합의 Top-1 − 원래 Top-1이다. 원래 Top-1의 seed 간 표준편차는 0.20%다.</p>
+<div class="two">
+<div class="tbl"><table style="min-width:0">
+<tr><th>점수 조합</th><th class="n">test Top-1</th><th class="n">원래와 차이</th></tr>
+<tr class="hl"><td>원래 (c1 + c2 + c3)</td><td class="n">28.87%</td><td class="n">–</td></tr><tr><td>c3 × 1.5</td><td class="n">27.70%</td><td class="n">−1.17%</td></tr><tr><td>c3 × 0.75</td><td class="n">29.55%</td><td class="n">+0.68%</td></tr><tr><td>c3 × 0.5</td><td class="n">30.18%</td><td class="n">+1.31%</td></tr><tr><td>c3 × 0.25</td><td class="n">30.48%</td><td class="n">+1.60%</td></tr><tr><td>c1 + c2 (c3 뺌)</td><td class="n">29.37%</td><td class="n">+0.50%</td></tr><tr><td>c1 + c3 (c2 뺌)</td><td class="n">27.06%</td><td class="n">−1.81%</td></tr><tr><td>c2 + c3 (c1 뺌)</td><td class="n">24.95%</td><td class="n">−3.93%</td></tr><tr><td>c1 만</td><td class="n">26.86%</td><td class="n">−2.01%</td></tr><tr><td>c2 만</td><td class="n">25.03%</td><td class="n">−3.85%</td></tr><tr><td>c3 만</td><td class="n">22.30%</td><td class="n">−6.57%</td></tr>
+</table></div>
+<div>
+<p class="lg"><span><span class="sw" style="background:#aab2c0"></span>원래</span><span><span class="sw" style="background:#6f8fd8"></span>c3 × 0.5</span><span><span class="sw" style="background:#1f3f99"></span>c3 뺌 (c1 + c2)</span></p>
+<figure><div class="figin"><svg viewBox="0 0 560 300" role="img" aria-label="칸별 Top-1: 원래, c3 0.5배, c3 뺌">
+<line x1="52" y1="246.0" x2="546" y2="246.0" stroke="#eceef2"/>
+<text x="44" y="250.0" font-size="12.5" text-anchor="end" fill="#5b6577">0%</text>
+<line x1="52" y1="196.7" x2="546" y2="196.7" stroke="#eceef2"/>
+<text x="44" y="200.7" font-size="12.5" text-anchor="end" fill="#5b6577">10%</text>
+<line x1="52" y1="147.3" x2="546" y2="147.3" stroke="#eceef2"/>
+<text x="44" y="151.3" font-size="12.5" text-anchor="end" fill="#5b6577">20%</text>
+<line x1="52" y1="98.0" x2="546" y2="98.0" stroke="#eceef2"/>
+<text x="44" y="102.0" font-size="12.5" text-anchor="end" fill="#5b6577">30%</text>
+<line x1="52" y1="48.7" x2="546" y2="48.7" stroke="#eceef2"/>
+<text x="44" y="52.7" font-size="12.5" text-anchor="end" fill="#5b6577">40%</text>
+<rect x="65.8" y="189.3" width="23.7" height="56.7" rx="2" fill="#aab2c0"/>
+<rect x="91.5" y="172.0" width="23.7" height="74.0" rx="2" fill="#6f8fd8"/>
+<rect x="117.3" y="112.8" width="23.7" height="133.2" rx="2" fill="#1f3f99"/>
+<text x="129.1" y="106.8" font-size="12" font-weight="700" text-anchor="middle" fill="#1f3f99">27.0</text>
+<text x="77.7" y="183.3" font-size="12" text-anchor="middle" fill="#5b6577">11.5</text>
+<text x="101.4" y="264" font-size="12.5" text-anchor="middle" fill="#14181f">0회</text>
+<rect x="164.6" y="202.1" width="23.7" height="43.9" rx="2" fill="#aab2c0"/>
+<rect x="190.3" y="177.9" width="23.7" height="68.1" rx="2" fill="#6f8fd8"/>
+<rect x="216.1" y="104.4" width="23.7" height="141.6" rx="2" fill="#1f3f99"/>
+<text x="227.9" y="98.4" font-size="12" font-weight="700" text-anchor="middle" fill="#1f3f99">28.7</text>
+<text x="176.5" y="196.1" font-size="12" text-anchor="middle" fill="#5b6577">8.9</text>
+<text x="200.2" y="264" font-size="12.5" text-anchor="middle" fill="#14181f">1–9회</text>
+<rect x="263.4" y="175.5" width="23.7" height="70.5" rx="2" fill="#aab2c0"/>
+<rect x="289.1" y="156.7" width="23.7" height="89.3" rx="2" fill="#6f8fd8"/>
+<rect x="314.9" y="110.8" width="23.7" height="135.2" rx="2" fill="#1f3f99"/>
+<text x="326.7" y="104.8" font-size="12" font-weight="700" text-anchor="middle" fill="#1f3f99">27.4</text>
+<text x="275.3" y="169.5" font-size="12" text-anchor="middle" fill="#5b6577">14.3</text>
+<text x="299.0" y="264" font-size="12.5" text-anchor="middle" fill="#14181f">10–99회</text>
+<rect x="362.2" y="88.6" width="23.7" height="157.4" rx="2" fill="#aab2c0"/>
+<rect x="387.9" y="84.7" width="23.7" height="161.3" rx="2" fill="#6f8fd8"/>
+<rect x="413.7" y="101.9" width="23.7" height="144.1" rx="2" fill="#1f3f99"/>
+<text x="425.5" y="95.9" font-size="12" font-weight="700" text-anchor="middle" fill="#1f3f99">29.2</text>
+<text x="374.1" y="82.6" font-size="12" text-anchor="middle" fill="#5b6577">31.9</text>
+<text x="397.8" y="264" font-size="12.5" text-anchor="middle" fill="#14181f">100–999회</text>
+<rect x="461.0" y="40.3" width="23.7" height="205.7" rx="2" fill="#aab2c0"/>
+<rect x="486.7" y="44.7" width="23.7" height="201.3" rx="2" fill="#6f8fd8"/>
+<rect x="512.5" y="89.1" width="23.7" height="156.9" rx="2" fill="#1f3f99"/>
+<text x="524.3" y="83.1" font-size="12" font-weight="700" text-anchor="middle" fill="#1f3f99">31.8</text>
+<text x="472.9" y="34.3" font-size="12" text-anchor="middle" fill="#5b6577">41.7</text>
+<text x="496.6" y="264" font-size="12.5" text-anchor="middle" fill="#14181f">1000회 이상</text>
+<text x="299.0" y="292" font-size="12.5" text-anchor="middle" fill="#5b6577">정답 c3 번호가 Train에서 정답이었던 횟수</text>
+</svg></div>
+<figcaption>칸은 진단 1과 같다. c3 점수를 빼면 정답 c3가 드문 칸(100회 미만)은 크게 오르고 흔한 칸은 내려가, 칸 사이 차이가 거의 사라진다.</figcaption></figure>
+</div>
+</div>
+<div class="tbl"><table>
+<tr><th>정답 c3가 Train에서 정답이었던 횟수 (칸)</th><th class="n">이 칸의 test 행 수</th><th class="n">원래</th><th class="n">c3 × 0.5</th><th class="n">c3 뺌</th><th class="n">c3 만</th><th class="n">c3가 맞게 바꾼 행</th><th class="n">c3가 틀리게 바꾼 행</th></tr>
+<tr><td>0회</td><td class="n">5,735</td><td class="n">11.5%</td><td class="n">15.0%</td><td class="n"><b>27.0%</b></td><td class="n">7.6%</td><td class="n">172</td><td class="n">1,063</td></tr><tr><td>1–9회</td><td class="n">10,551</td><td class="n">8.9%</td><td class="n">13.8%</td><td class="n"><b>28.7%</b></td><td class="n">3.3%</td><td class="n">212</td><td class="n">2,305</td></tr><tr><td>10–99회</td><td class="n">14,849</td><td class="n">14.3%</td><td class="n">18.1%</td><td class="n"><b>27.4%</b></td><td class="n">8.8%</td><td class="n">829</td><td class="n">2,778</td></tr><tr><td>100–999회</td><td class="n">65,961</td><td class="n">31.9%</td><td class="n">32.7%</td><td class="n"><b>29.2%</b></td><td class="n">24.9%</td><td class="n">8,470</td><td class="n">6,665</td></tr><tr><td>1000회 이상</td><td class="n">25,428</td><td class="n">41.7%</td><td class="n">40.8%</td><td class="n"><b>31.8%</b></td><td class="n">34.6%</td><td class="n">4,285</td><td class="n">1,764</td></tr>
+</table></div>
+<p class="smt">원래 · c3 × 0.5 · c3 뺌 · c3 만 = 칸별 Top-1. "c3가 맞게 바꾼 행" = c1 + c2만으로는 1등이 오답이었는데 c3 점수를 더하자 1등이 정답이 된 행 수. "c3가 틀리게 바꾼 행" = c1 + c2만으로는 정답이었는데 c3를 더하자 오답이 된 행 수(둘 다 seed 평균 어림).
+c3를 더해 1등이 바뀐 행은 전체 57,584행이고, 그중 맞게 바뀐 행은 약 13,968, 틀리게 바뀐 행은 약 14,575, 나머지는 오답에서 다른 오답으로 바뀐 행이다. 드문 칸(100회 미만)에서는 틀리게 바꾼 행이 맞게 바꾼 행보다 약 5배 많고(6,146 ÷ 1,213, 계산), 100회 이상 칸에서만 맞게 바꾼 행이 더 많다.</p>
+<div class="warn"><b>주의.</b> 0.25 · 0.5 같은 c3 비중은 test 결과를 보고 고른 값이라 성능 주장이 아니라 진단이다. 또 모델은 c1 + c2 + c3를 그대로 더하는 방식으로 학습했다. 그래서 학습이 끝난 뒤 c3 비중만 줄인 이 결과는, 처음부터 c3 비중을 줄여 학습한 결과와 다를 수 있다.</div>
+</div></section>
+</body></html>
