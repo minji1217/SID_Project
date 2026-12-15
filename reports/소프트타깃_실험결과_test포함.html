@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>소프트 타깃 실험 결과</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--k:#1f3f99;--ink:#14181f;--muted:#5b6577;--line:#e3e6eb;--bg:#f6f7f9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.7 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3{text-wrap:balance}
+p,.lead,.sum,.key,.warn,figcaption,.smt,td{text-wrap:pretty}
+.nw{white-space:nowrap}
+.wrap{max-width:1160px;margin:0 auto;padding:0 16px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:34px 0 26px}
+h1{margin:0 0 6px;font-size:28px}
+h2{margin:0 0 6px;font-size:21px}
+h3{font-size:16.5px;margin:20px 0 8px}
+.sub{color:var(--muted);margin:0}
+.lead{margin:14px 0 0;max-width:64em;color:#2b3240}
+.band{padding:30px 0;border-bottom:1px solid var(--line)}
+.band:nth-child(even){background:#fff}
+.sum{color:#2b3240;margin:0 0 14px;max-width:64em}
+.tiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:12px;margin-top:20px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.tile .v{font-size:26px;font-weight:700}
+.tile .l{color:var(--muted);font-size:13.5px;line-height:1.5}
+figure{margin:0 0 14px;background:#fafbfc;border:1px solid var(--line);border-radius:12px;padding:14px}
+.figin{background:#fff;border-radius:8px;padding:12px;overflow-x:auto}
+svg{display:block;width:100%;height:auto}svg text{font-family:inherit}
+figcaption{color:var(--muted);font-size:14px;margin-top:10px}
+figcaption b{color:var(--ink)}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block;vertical-align:-1px;margin-right:4px}
+.tbl{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid #eef0f3;text-align:left;vertical-align:top}
+th{background:#f3f5f8;color:var(--muted);font-weight:700}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hl td{background:#f3f7fe}
+tr.grp td{background:#f8f9fb;font-weight:700;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.two>div{min-width:0}
+.key{background:#eef3fd;border-left:5px solid var(--k);border-radius:8px;padding:12px 16px;margin:14px 0 0;max-width:64em}
+.warn{background:#fff7e8;border-left:5px solid #d99500;border-radius:8px;padding:12px 16px;margin:14px 0 0;max-width:64em}
+.smt{color:var(--muted);font-size:13px}
+ul.c{margin:6px 0 0;padding-left:18px}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile .v{font-size:22px;line-height:1.35}.tile .v .nw{white-space:normal}h1{font-size:23px}.two{grid-template-columns:1fr}}
+@media print{
+  @page{size:A4;margin:11mm 10mm}
+  body{background:#fff}
+  .band{padding:18px 0}
+  figure,.tbl,.key,.warn,.tile{break-inside:avoid}
+  h2,h3{break-after:avoid}
+  .pb{break-before:page}
+}
+
+.lg{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:13.5px;margin:0 0 8px}
+.lg span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+td:first-child{white-space:nowrap}
+.stack figure{max-width:680px;margin-top:14px}
+@media(max-width:1000px){.two{grid-template-columns:1fr}}
+.eq{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f4f6fa;border:1px solid #e3e7ee;border-radius:6px;padding:6px 10px;display:inline-block;margin:2px 0 6px}
+</style></head>
+<body>
+<header><div class="wrap">
+<h1>소프트 타깃 보조 로스 실험 결과 (test 포함)</h1>
+<p class="sub">EB-NeRD · 히스토리 50 · C2 고정 기본 실험 (클릭수요비례 α 0.5 · γ 1, 원래 NER 개체, C2 128개, test Top-1 28.87%) 위에 보조 로스만 추가 · ε 0.1 · λ 6개 × Transformer seed 3개(42, 123, 2026) · λ는 Validation 앞 절반으로 고르고 test는 고른 λ 하나만 한 번 · 작성 2026-12-15</p>
+<p class="lead"><b>λ를 0.001까지 줄였을 때만 기준과 비슷해졌고, test에서도 기준과 차이가 흔들림 범위 안이었다.</b>
+Validation으로 고른 λ 0.001의 test Top-1은 seed 3개 평균 28.99%로 기준 28.87%보다 +0.12%다(계산). 기준의 seed 간 표준편차(0.20)와 비슷한 크기라 개선으로 보기는 어렵다.
+λ 0.01 이상에서는 모두 기준보다 낮았고, λ가 클수록 더 낮았다(λ 0.5: −6.16%).</p>
+</div></header>
+
+<section class="band"><div class="wrap">
+<h2>1. 무엇을 했나</h2>
+<p class="sum">기준 실험과 같은 데이터 · SID · Transformer 설정(gin)을 그대로 쓰고, 로스에 보조 항만 더했다. RQ-VAE는 새로 학습하지 않았다.<br>
+<span class="eq">L = L_rank + λ (CE₁ + CE₂ + CE₃)</span><br>
+<b>L_rank</b>는 기존 로스(후보 5개 중 정답 고르기). <b>CEₗ</b>은 정답 후보 1개의 Cₗ 번호를 그 단계의 전체 번호 중에서 맞히는 교차 엔트로피다(오답 후보에는 걸지 않음). 정답지 q는 학습 전에 한 번 계산했다.
+C1은 one-hot. C2는 정답 1 − ε, 나머지 ε를 <b>같은 C1 안의 C2끼리만</b> 중심 벡터 거리 d에 따라 exp(−d/τ) 비율로 나누고, C2가 1개뿐인 C1 14개는 one-hot. C3는 정답 1 − ε, 나머지 ε를 코드북 512개 전체에 같은 방식으로 나눴다. τ는 쌍 거리의 중앙값, ε = 0.1(고정).<br>
+<b>순서</b>: λ 0.5 · 0.3 · 0.1을 먼저 돌린 뒤 모두 기준보다 낮아 λ 0.05 · 0.01 · 0.001을 더했다. λ 6개 × seed 3개 = 18번 학습하고, Validation 앞 절반 Top-1의 seed 평균이 가장 높은 λ 하나를 골라 그 λ만 test했다(seed 3개, 한 번). best epoch은 기준과 같이 Validation Top-1이 가장 높은 epoch이다.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>2. λ 고르기: Validation Top-1</h2>
+<div class="stack">
+<div>
+<div class="tbl"><table style="min-width:0">
+<tr><th>설정</th><th class="n">seed 42</th><th class="n">seed 123</th><th class="n">seed 2026</th><th class="n">평균</th><th class="n">표준편차</th><th class="n">기준과 차이</th></tr>
+<tr class="hl"><td>기준</td><td class="n">27.93%</td><td class="n">27.50%</td><td class="n">28.39%</td><td class="n"><b>27.94%</b></td><td class="n">0.45</td><td class="n">–</td></tr><tr><td>λ 0.5</td><td class="n">21.45%</td><td class="n">21.64%</td><td class="n">22.24%</td><td class="n"><b>21.78%</b></td><td class="n">0.41</td><td class="n">−6.16%</td></tr><tr><td>λ 0.3</td><td class="n">22.30%</td><td class="n">22.44%</td><td class="n">23.08%</td><td class="n"><b>22.61%</b></td><td class="n">0.42</td><td class="n">−5.33%</td></tr><tr><td>λ 0.1</td><td class="n">23.83%</td><td class="n">24.45%</td><td class="n">24.71%</td><td class="n"><b>24.33%</b></td><td class="n">0.45</td><td class="n">−3.61%</td></tr><tr><td>λ 0.05</td><td class="n">25.17%</td><td class="n">25.51%</td><td class="n">25.95%</td><td class="n"><b>25.54%</b></td><td class="n">0.39</td><td class="n">−2.40%</td></tr><tr><td>λ 0.01</td><td class="n">26.99%</td><td class="n">27.04%</td><td class="n">27.58%</td><td class="n"><b>27.20%</b></td><td class="n">0.33</td><td class="n">−0.73%</td></tr><tr class="hl"><td><b>λ 0.001 (선택)</b></td><td class="n">27.78%</td><td class="n">27.47%</td><td class="n">28.38%</td><td class="n"><b>27.87%</b></td><td class="n">0.46</td><td class="n">−0.06%</td></tr>
+</table></div>
+<p class="smt">기준 = 보조 로스 없는 같은 설정의 Validation 앞 절반 Top-1. 차이 = 평균 − 기준 평균(계산). 평균이 가장 높은 λ 0.001을 골랐다. best epoch: λ 0.05: 1 / 1 / 1 · λ 0.01: 1 / 1 / 1 · λ 0.001: 2 / 1 / 2 (λ 0.1 이상은 9개 모두 1).</p>
+</div>
+<figure><div class="figin"><svg viewBox="0 0 560 250" role="img" aria-label="λ 별 Validation Top-1">
+<line x1="52" y1="200.0" x2="546" y2="200.0" stroke="#eceef2"/>
+<text x="44" y="204.0" font-size="12.5" text-anchor="end" fill="#5b6577">20%</text>
+<line x1="52" y1="164.0" x2="546" y2="164.0" stroke="#eceef2"/>
+<text x="44" y="168.0" font-size="12.5" text-anchor="end" fill="#5b6577">22%</text>
+<line x1="52" y1="128.0" x2="546" y2="128.0" stroke="#eceef2"/>
+<text x="44" y="132.0" font-size="12.5" text-anchor="end" fill="#5b6577">24%</text>
+<line x1="52" y1="92.0" x2="546" y2="92.0" stroke="#eceef2"/>
+<text x="44" y="96.0" font-size="12.5" text-anchor="end" fill="#5b6577">26%</text>
+<line x1="52" y1="56.0" x2="546" y2="56.0" stroke="#eceef2"/>
+<text x="44" y="60.0" font-size="12.5" text-anchor="end" fill="#5b6577">28%</text>
+<line x1="52" y1="20.0" x2="546" y2="20.0" stroke="#eceef2"/>
+<text x="44" y="24.0" font-size="12.5" text-anchor="end" fill="#5b6577">30%</text>
+<rect x="69.6" y="57.1" width="35.3" height="142.9" rx="3" fill="#aab2c0"/>
+<circle cx="78.5" cy="57.2" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="87.3" cy="65.1" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="96.1" cy="49.0" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<text x="87.3" y="40.0" font-size="13" font-weight="700" text-anchor="middle" fill="#14181f">27.94%</text>
+<text x="87.3" y="220" font-size="12.5" text-anchor="middle" fill="#14181f">기준</text>
+<rect x="140.2" y="168.0" width="35.3" height="32.0" rx="3" fill="#1f3f99"/>
+<circle cx="149.0" cy="173.9" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="157.9" cy="170.4" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="166.7" cy="159.7" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<text x="157.9" y="150.7" font-size="13" font-weight="700" text-anchor="middle" fill="#14181f">21.78%</text>
+<text x="157.9" y="220" font-size="12.5" text-anchor="middle" fill="#14181f">λ 0.5</text>
+<rect x="210.8" y="153.1" width="35.3" height="46.9" rx="3" fill="#1f3f99"/>
+<circle cx="219.6" cy="158.7" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="228.4" cy="156.1" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="237.2" cy="144.5" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<text x="228.4" y="135.5" font-size="13" font-weight="700" text-anchor="middle" fill="#14181f">22.61%</text>
+<text x="228.4" y="220" font-size="12.5" text-anchor="middle" fill="#14181f">λ 0.3</text>
+<rect x="281.4" y="122.0" width="35.3" height="78.0" rx="3" fill="#1f3f99"/>
+<circle cx="290.2" cy="131.0" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="299.0" cy="120.0" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="307.8" cy="115.2" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<text x="299.0" y="106.2" font-size="13" font-weight="700" text-anchor="middle" fill="#14181f">24.33%</text>
+<text x="299.0" y="220" font-size="12.5" text-anchor="middle" fill="#14181f">λ 0.1</text>
+<rect x="351.9" y="100.3" width="35.3" height="99.7" rx="3" fill="#1f3f99"/>
+<circle cx="360.8" cy="107.0" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="369.6" cy="100.9" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="378.4" cy="92.9" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<text x="369.6" y="83.9" font-size="13" font-weight="700" text-anchor="middle" fill="#14181f">25.54%</text>
+<text x="369.6" y="220" font-size="12.5" text-anchor="middle" fill="#14181f">λ 0.05</text>
+<rect x="422.5" y="70.3" width="35.3" height="129.7" rx="3" fill="#1f3f99"/>
+<circle cx="431.3" cy="74.2" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="440.1" cy="73.2" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="449.0" cy="63.5" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<text x="440.1" y="54.5" font-size="13" font-weight="700" text-anchor="middle" fill="#14181f">27.20%</text>
+<text x="440.1" y="220" font-size="12.5" text-anchor="middle" fill="#14181f">λ 0.01</text>
+<rect x="493.1" y="58.3" width="35.3" height="141.7" rx="3" fill="#1f3f99"/>
+<circle cx="501.9" cy="60.0" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="510.7" cy="65.6" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="519.5" cy="49.2" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<text x="510.7" y="40.2" font-size="13" font-weight="700" text-anchor="middle" fill="#14181f">27.87%</text>
+<text x="510.7" y="220" font-size="12.5" text-anchor="middle" fill="#14181f">λ 0.001</text>
+<text x="299.0" y="242" font-size="12.5" text-anchor="middle" fill="#5b6577">막대 = seed 3개 평균, 점 = seed 42 · 123 · 2026 (세로축은 20%부터)</text>
+</svg></div>
+<figcaption>λ가 작아질수록 기준에 가까워진다. λ 0.001에서 기준과 −0.06%로 거의 같다.</figcaption></figure>
+</div>
+
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>3. test 결과: λ 0.001 (seed 3개, 한 번)</h2>
+<div class="two">
+<div>
+<div class="tbl"><table style="min-width:0">
+<tr><th>test Top-1</th><th class="n">기준</th><th class="n">λ 0.001</th><th class="n">차이</th></tr>
+<tr><td>seed 42</td><td class="n">28.65%</td><td class="n">28.67%</td><td class="n">+0.02%</td></tr><tr><td>seed 123</td><td class="n">29.04%</td><td class="n">29.09%</td><td class="n">+0.05%</td></tr><tr><td>seed 2026</td><td class="n">28.93%</td><td class="n">29.22%</td><td class="n">+0.29%</td></tr><tr class="hl"><td><b>평균 ± 표준편차</b></td><td class="n"><b>28.87% ± 0.20</b></td><td class="n"><b>28.99% ± 0.28</b></td><td class="n"><b>+0.12%</b></td></tr>
+</table></div>
+<p class="smt">같은 test 122,524줄. 차이 = λ 0.001 − 기준(계산, seed별은 소수 둘째 자리 값으로).</p>
+<div class="tbl"><table style="min-width:0">
+<tr><th>지표 (seed 3개 평균)</th><th class="n">기준</th><th class="n">λ 0.001</th><th class="n">차이</th></tr>
+<tr><td>Validation Top-1</td><td class="n">27.94%</td><td class="n">27.87%</td><td class="n">−0.06%</td></tr><tr class="hl"><td><b>test Top-1</b></td><td class="n"><b>28.87%</b></td><td class="n"><b>28.99%</b></td><td class="n"><b>+0.12%</b></td></tr><tr><td>test AUC</td><td class="n">0.6022</td><td class="n">0.6035</td><td class="n">+0.0014</td></tr><tr><td>test MRR</td><td class="n">0.5353</td><td class="n">0.5363</td><td class="n">+0.0010</td></tr><tr><td>test nDCG@5</td><td class="n">0.6502</td><td class="n">0.6510</td><td class="n">+0.0008</td></tr>
+</table></div>
+</div>
+<figure><div class="figin"><svg viewBox="0 0 560 250" role="img" aria-label="test Top-1 기준 vs λ 0.001">
+<line x1="52" y1="200.0" x2="440" y2="200.0" stroke="#eceef2"/>
+<text x="44" y="204.0" font-size="12.5" text-anchor="end" fill="#5b6577">28.0%</text>
+<line x1="52" y1="155.0" x2="440" y2="155.0" stroke="#eceef2"/>
+<text x="44" y="159.0" font-size="12.5" text-anchor="end" fill="#5b6577">28.5%</text>
+<line x1="52" y1="110.0" x2="440" y2="110.0" stroke="#eceef2"/>
+<text x="44" y="114.0" font-size="12.5" text-anchor="end" fill="#5b6577">29.0%</text>
+<line x1="52" y1="65.0" x2="440" y2="65.0" stroke="#eceef2"/>
+<text x="44" y="69.0" font-size="12.5" text-anchor="end" fill="#5b6577">29.5%</text>
+<line x1="52" y1="20.0" x2="440" y2="20.0" stroke="#eceef2"/>
+<text x="44" y="24.0" font-size="12.5" text-anchor="end" fill="#5b6577">30.0%</text>
+<line x1="52" y1="76.7" x2="440" y2="76.7" stroke="#7a8496" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="446" y="80.7" font-size="12.5" fill="#14181f">NAML 29.37%</text>
+<rect x="100.5" y="121.4" width="97.0" height="78.6" rx="3" fill="#aab2c0"/>
+<circle cx="124.8" cy="141.5" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="149.0" cy="106.4" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="173.2" cy="116.3" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<text x="149.0" y="188.0" font-size="13.5" font-weight="700" text-anchor="middle" fill="#14181f">28.87%</text>
+<text x="149.0" y="220" font-size="12.5" text-anchor="middle" fill="#14181f">기준</text>
+<rect x="294.5" y="110.7" width="97.0" height="89.3" rx="3" fill="#1f3f99"/>
+<circle cx="318.8" cy="139.3" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="343.0" cy="102.1" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<circle cx="367.2" cy="90.6" r="4" fill="#fff" stroke="#14181f" stroke-width="1.5"/>
+<text x="343.0" y="188.0" font-size="13.5" font-weight="700" text-anchor="middle" fill="#fff">28.99%</text>
+<text x="343.0" y="220" font-size="12.5" text-anchor="middle" fill="#14181f">λ 0.001</text>
+<text x="246.0" y="242" font-size="12.5" text-anchor="middle" fill="#5b6577">막대 = seed 3개 평균, 점 = seed 42 · 123 · 2026 (세로축은 28%부터)</text>
+</svg></div>
+<figcaption>세 seed 모두 기준보다 조금 높지만(+0.02 ~ +0.29%), 차이는 seed 간 흔들림 정도다. 점선은 같은 test 줄에서 NAML(SID 없이 기사 글자를 읽는 모델)의 Top-1.</figcaption></figure>
+</div>
+<div class="key"><b>정리.</b> 보조 로스를 거의 꺼야(λ 0.001) 기준과 같은 수준이 나왔고, 그때도 test Top-1 +0.12%, AUC · MRR · nDCG@5 차이는 0.001 안팎이다.</div>
+</div></section>
+
+
+
+
+</body></html>
