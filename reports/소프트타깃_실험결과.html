@@ -128,17 +128,75 @@ C1은 one-hot. C2는 정답 1 − ε, 나머지 ε를 <b>같은 C1 안의 C2끼�
 </div></section>
 
 <section class="band pb"><div class="wrap">
-<h2>3. 학습 기록 (λ 0.1 · seed 42)</h2>
-<div class="tbl"><table>
-<tr><th>epoch</th><th class="n">Validation Top-1</th><th class="n">랭킹 로스</th><th class="n">CE₁</th><th class="n">CE₂</th><th class="n">CE₃</th><th class="n">λ × CE 합</th><th class="n">랭킹 로스 대비</th></tr>
-<tr><td>1</td><td class="n">23.83%</td><td class="n">1.412</td><td class="n">1.752</td><td class="n">3.253</td><td class="n">5.031</td><td class="n">1.004</td><td class="n">71%</td></tr><tr><td>2</td><td class="n">23.50%</td><td class="n">1.347</td><td class="n">1.688</td><td class="n">2.730</td><td class="n">4.050</td><td class="n">0.847</td><td class="n">63%</td></tr><tr><td>3</td><td class="n">23.19%</td><td class="n">1.315</td><td class="n">1.679</td><td class="n">2.657</td><td class="n">3.680</td><td class="n">0.802</td><td class="n">61%</td></tr><tr><td>4</td><td class="n">22.71%</td><td class="n">1.283</td><td class="n">1.671</td><td class="n">2.615</td><td class="n">3.484</td><td class="n">0.777</td><td class="n">61%</td></tr><tr><td>5</td><td class="n">21.84%</td><td class="n">1.248</td><td class="n">1.665</td><td class="n">2.586</td><td class="n">3.353</td><td class="n">0.760</td><td class="n">61%</td></tr><tr><td>6</td><td class="n">22.22%</td><td class="n">1.202</td><td class="n">1.657</td><td class="n">2.562</td><td class="n">3.257</td><td class="n">0.748</td><td class="n">62%</td></tr>
+<h2>3. 학습 기록 (9개 실험)</h2>
+<div class="two">
+<div>
+<div class="tbl"><table style="min-width:0">
+<tr><th>epoch</th><th class="n">λ 0.1</th><th class="n">λ 0.3</th><th class="n">λ 0.5</th></tr>
+<tr><td>1</td><td class="n">24.33%</td><td class="n">22.61%</td><td class="n">21.78%</td></tr><tr><td>2</td><td class="n">23.58%</td><td class="n">21.66%</td><td class="n">20.91%</td></tr><tr><td>3</td><td class="n">23.03%</td><td class="n">20.92%</td><td class="n">20.33%</td></tr><tr><td>4</td><td class="n">22.58%</td><td class="n">20.50%</td><td class="n">20.12%</td></tr><tr><td>5</td><td class="n">22.23%</td><td class="n">20.30%</td><td class="n">19.85%</td></tr><tr><td>6</td><td class="n">22.26%</td><td class="n">20.29%</td><td class="n">19.88%</td></tr>
 </table></div>
-<p class="smt">로스는 epoch별 Train 평균. λ × CE 합과 랭킹 로스 대비 비율은 계산값.</p>
+<p class="smt">epoch별 Validation Top-1, seed 3개 평균(계산). 9개 실험 모두 epoch 1이 가장 높았고, 5 epoch 동안 오르지 않아 epoch 6에서 멈췄다.</p>
+</div>
+<figure><div class="figin"><svg viewBox="0 0 560 300" role="img" aria-label="epoch별 Validation Top-1">
+<line x1="52" y1="254.0" x2="480" y2="254.0" stroke="#eceef2"/>
+<text x="44" y="258.0" font-size="12.5" text-anchor="end" fill="#5b6577">18%</text>
+<line x1="52" y1="214.3" x2="480" y2="214.3" stroke="#eceef2"/>
+<text x="44" y="218.3" font-size="12.5" text-anchor="end" fill="#5b6577">20%</text>
+<line x1="52" y1="174.7" x2="480" y2="174.7" stroke="#eceef2"/>
+<text x="44" y="178.7" font-size="12.5" text-anchor="end" fill="#5b6577">22%</text>
+<line x1="52" y1="135.0" x2="480" y2="135.0" stroke="#eceef2"/>
+<text x="44" y="139.0" font-size="12.5" text-anchor="end" fill="#5b6577">24%</text>
+<line x1="52" y1="95.3" x2="480" y2="95.3" stroke="#eceef2"/>
+<text x="44" y="99.3" font-size="12.5" text-anchor="end" fill="#5b6577">26%</text>
+<line x1="52" y1="55.7" x2="480" y2="55.7" stroke="#eceef2"/>
+<text x="44" y="59.7" font-size="12.5" text-anchor="end" fill="#5b6577">28%</text>
+<line x1="52" y1="16.0" x2="480" y2="16.0" stroke="#eceef2"/>
+<text x="44" y="20.0" font-size="12.5" text-anchor="end" fill="#5b6577">30%</text>
+<line x1="52" y1="56.9" x2="480" y2="56.9" stroke="#7a8496" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="486" y="60.9" font-size="12.5" fill="#14181f">기준 27.94%</text>
+<polyline points="52.0,128.5 137.6,143.3 223.2,154.2 308.8,163.2 394.4,170.0 480.0,169.6" fill="none" stroke="#1f3f99" stroke-width="2.5"/>
+<circle cx="52.0" cy="128.5" r="4.5" fill="#1f3f99" stroke="#fff" stroke-width="2"/>
+<circle cx="137.6" cy="143.3" r="4.5" fill="#1f3f99" stroke="#fff" stroke-width="2"/>
+<circle cx="223.2" cy="154.2" r="4.5" fill="#1f3f99" stroke="#fff" stroke-width="2"/>
+<circle cx="308.8" cy="163.2" r="4.5" fill="#1f3f99" stroke="#fff" stroke-width="2"/>
+<circle cx="394.4" cy="170.0" r="4.5" fill="#1f3f99" stroke="#fff" stroke-width="2"/>
+<circle cx="480.0" cy="169.6" r="4.5" fill="#1f3f99" stroke="#fff" stroke-width="2"/>
+<text x="486" y="173.6" font-size="12.5" fill="#14181f">λ 0.1</text>
+<polyline points="52.0,162.6 137.6,181.4 223.2,196.1 308.8,204.5 394.4,208.3 480.0,208.5" fill="none" stroke="#5b78c9" stroke-width="2.5"/>
+<circle cx="52.0" cy="162.6" r="4.5" fill="#5b78c9" stroke="#fff" stroke-width="2"/>
+<circle cx="137.6" cy="181.4" r="4.5" fill="#5b78c9" stroke="#fff" stroke-width="2"/>
+<circle cx="223.2" cy="196.1" r="4.5" fill="#5b78c9" stroke="#fff" stroke-width="2"/>
+<circle cx="308.8" cy="204.5" r="4.5" fill="#5b78c9" stroke="#fff" stroke-width="2"/>
+<circle cx="394.4" cy="208.3" r="4.5" fill="#5b78c9" stroke="#fff" stroke-width="2"/>
+<circle cx="480.0" cy="208.5" r="4.5" fill="#5b78c9" stroke="#fff" stroke-width="2"/>
+<text x="486" y="207.5" font-size="12.5" fill="#14181f">λ 0.3</text>
+<polyline points="52.0,179.1 137.6,196.3 223.2,207.7 308.8,211.9 394.4,217.2 480.0,216.6" fill="none" stroke="#9bb0e3" stroke-width="2.5"/>
+<circle cx="52.0" cy="179.1" r="4.5" fill="#9bb0e3" stroke="#fff" stroke-width="2"/>
+<circle cx="137.6" cy="196.3" r="4.5" fill="#9bb0e3" stroke="#fff" stroke-width="2"/>
+<circle cx="223.2" cy="207.7" r="4.5" fill="#9bb0e3" stroke="#fff" stroke-width="2"/>
+<circle cx="308.8" cy="211.9" r="4.5" fill="#9bb0e3" stroke="#fff" stroke-width="2"/>
+<circle cx="394.4" cy="217.2" r="4.5" fill="#9bb0e3" stroke="#fff" stroke-width="2"/>
+<circle cx="480.0" cy="216.6" r="4.5" fill="#9bb0e3" stroke="#fff" stroke-width="2"/>
+<text x="486" y="229.6" font-size="12.5" fill="#14181f">λ 0.5</text>
+<text x="52.0" y="272" font-size="12.5" text-anchor="middle" fill="#14181f">1</text>
+<text x="137.6" y="272" font-size="12.5" text-anchor="middle" fill="#14181f">2</text>
+<text x="223.2" y="272" font-size="12.5" text-anchor="middle" fill="#14181f">3</text>
+<text x="308.8" y="272" font-size="12.5" text-anchor="middle" fill="#14181f">4</text>
+<text x="394.4" y="272" font-size="12.5" text-anchor="middle" fill="#14181f">5</text>
+<text x="480.0" y="272" font-size="12.5" text-anchor="middle" fill="#14181f">6</text>
+<text x="266.0" y="294" font-size="12.5" text-anchor="middle" fill="#5b6577">epoch (점 = seed 3개 평균)</text>
+</svg></div>
+<figcaption>세 λ 모두 epoch 1부터 기준보다 낮고, 이후 내려간다. 기준 점선은 기준 모델의 best epoch 값(seed 평균)이다.</figcaption></figure>
+</div>
+<div class="tbl"><table>
+<tr><th>설정</th><th>epoch</th><th class="n">랭킹 로스</th><th class="n">CE₁</th><th class="n">CE₂</th><th class="n">CE₃</th><th class="n">λ × CE 합</th><th class="n">랭킹 로스 대비</th></tr>
+<tr><td>λ 0.1</td><td>1</td><td class="n">1.412</td><td class="n">1.751</td><td class="n">3.230</td><td class="n">5.036</td><td class="n">1.002</td><td class="n">71 ~ 71%</td></tr><tr><td>λ 0.1</td><td>6</td><td class="n">1.204</td><td class="n">1.659</td><td class="n">2.564</td><td class="n">3.273</td><td class="n">0.750</td><td class="n">62 ~ 62%</td></tr><tr><td>λ 0.3</td><td>1</td><td class="n">1.430</td><td class="n">1.720</td><td class="n">2.907</td><td class="n">4.304</td><td class="n">2.679</td><td class="n">187 ~ 188%</td></tr><tr><td>λ 0.3</td><td>6</td><td class="n">1.233</td><td class="n">1.648</td><td class="n">2.464</td><td class="n">2.785</td><td class="n">2.069</td><td class="n">167 ~ 168%</td></tr><tr><td>λ 0.5</td><td>1</td><td class="n">1.446</td><td class="n">1.712</td><td class="n">2.829</td><td class="n">4.039</td><td class="n">4.290</td><td class="n">296 ~ 297%</td></tr><tr><td>λ 0.5</td><td>6</td><td class="n">1.245</td><td class="n">1.642</td><td class="n">2.420</td><td class="n">2.615</td><td class="n">3.339</td><td class="n">267 ~ 269%</td></tr>
+</table></div>
+<p class="smt">로스는 epoch별 Train 평균의 seed 3개 평균. λ × CE 합은 계산값. 랭킹 로스 대비는 seed별로 계산한 값의 최솟값 ~ 최댓값.</p>
 <ul class="smt">
-<li>Validation Top-1은 epoch 1이 가장 높고 이후 내려가, 5 epoch 동안 오르지 않아 epoch 6에서 멈췄다. 기준도 best epoch이 2 · 1 · 2, 마지막 epoch이 7 · 6 · 7이어서 일찍 멈추는 것은 보조 로스 때문이 아니다.</li>
-<li>다만 epoch 1부터 기준(seed 42, 27.93%)보다 약 4% 낮다.</li>
-<li>보조 로스 중 CE₃가 가장 많이 줄었다(5.03 → 3.26). 모델이 정답 기사의 C3를 512개 중에서 맞히는 쪽을 가장 많이 배웠다.</li>
-<li>λ 0.1에서도 보조 로스가 랭킹 로스의 60 ~ 70% 크기다. λ 0.3 · 0.5에서는 랭킹 로스보다 커진다(어림).</li>
+<li>기준 모델도 best epoch이 2 · 1 · 2, 마지막 epoch이 7 · 6 · 7이어서 일찍 멈추는 것은 보조 로스 때문이 아니다. 다른 점은 epoch 1부터 기준보다 낮다는 것이다.</li>
+<li>보조 로스는 λ 0.1에서 랭킹 로스의 62 ~ 71%, λ 0.3에서 167 ~ 188%, λ 0.5에서 267 ~ 297% 크기다. seed 사이 차이는 1 ~ 2% 이내다.</li>
+<li>λ가 클수록 CE₃는 더 낮고(epoch 1 기준 5.04 → 4.30 → 4.04), 랭킹 로스는 더 높다(1.412 → 1.430 → 1.446). 보조 로스 중 CE₃가 가장 많이 줄었다.</li>
 </ul>
 <div class="key" style="margin-top:12px"><b>해석.</b> 앞선 진단에서 기존 모델은 Train에서 자주 정답이었던 C3 번호를 가진 후보 쪽으로 쏠렸고, 그 쏠림은 C3 점수에서 나왔다. 보조 CE는 정답 기사의 C3를 전체 512개 중에서 맞히도록 학습시키므로, Train에서 자주 정답인 C3일수록 확률이 더 올라간다. 후보 점수는 이 확률을 그대로 쓰므로 쏠림이 더 커졌을 가능성이 있다. ε = 0.1을 나머지 511개에 나누면 번호 하나당 몫은 작아서, 드문 C3를 살리는 효과는 약하다. 이 쏠림을 Validation에서 다시 잰 결과가 4절이다.</div>
 </div></section>
