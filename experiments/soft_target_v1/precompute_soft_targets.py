@@ -118,8 +118,8 @@ def main() -> None:
     ap.add_argument("--rqvae-code", type=Path, default=Path.home() / "minji/rqvae_uni_code_127ae7e/RQVAE",
                     help="RQ-VAE checkpoint 안 설정 객체를 읽는 데만 씀")
     a = ap.parse_args()
-    if not 0 < a.eps < 1:
-        sys.exit("ε 는 0 과 1 사이")
+    if not 0 <= a.eps < 1:          # ε = 0: q₂ · q₃ 가 one-hot (대조 실험용)
+        sys.exit("ε 는 0 이상 1 미만")
     if a.out.exists():
         sys.exit(f"이미 있음 (덮어쓰지 않음): {a.out}")
     if a.rqvae_code.exists():

@@ -8,6 +8,7 @@
 4. λ = 0 이면 여민 train_transformer.py 와 같은 checkpoint 가 나오는지 (학습 루프 복사가 정확한지)
 5. λ > 0 학습 결과를 여민 predict_sid.py 가 그대로 읽는지
 6. 사전 계산 CLI: 정상 입력 · 잘못된 입력에서 멈추는지
+7. ε = 0 (대조 실험): q 가 단위행렬, 보조 CE 가 보통 CE 와 같음
 """
 from __future__ import annotations
 
@@ -68,6 +69,12 @@ def test_q():
     # 거리 · τ 를 같은 비율로 키우면 q 그대로
     q3b, _ = S.build_q_c3(cb * 3, 0.1)
     check(np.allclose(q3, q3b), "거리와 τ 가 같은 비율로 커지면 q 는 같음")
+    # ε = 0 (대조 실험): q₂ · q₃ 가 정확히 단위행렬 (one-hot)
+    q2z, _ = S.build_q_c2(centers, c2c1, 0.0)
+    q3z, _ = S.build_q_c3(cb, 0.0)
+    S.check_q(q2z, 0.0, c2c1)
+    S.check_q(q3z, 0.0)
+    check(np.array_equal(q2z, np.eye(9)) and np.array_equal(q3z, np.eye(5)), "ε = 0 이면 q₂ · q₃ = 단위행렬 (one-hot)")
     # 멈춰야 하는 경우
     for name, fn in [("τ = 0 (같은 카테고리 중심이 모두 같음)",
                       lambda: S.build_q_c2(np.zeros((3, 2)), np.array([1, 1, 1]), 0.1)),
@@ -114,6 +121,12 @@ def test_ce():
     loss0 = S.SoftTargetLoss(TransformerLoss(lambda_preference=1.0), q2, q3, lam=0.0)
     out0 = loss0(candidate_scores=scores, candidate_labels=labels, candidate_sids=sids, logits=logits)
     check(out0.total_loss.item() == out0.preference_loss.item(), "λ = 0 이면 최종 Loss = 랭킹 로스")
+    lossz = S.SoftTargetLoss(TransformerLoss(lambda_preference=1.0), np.eye(9), np.eye(5), lam=0.1)
+    outz = lossz(candidate_scores=scores, candidate_labels=labels, candidate_sids=sids, logits=logits)
+    ce = torch.nn.functional.cross_entropy
+    check(close(outz.aux_c2, ce(logits.c2_logits[1:2], torch.tensor([0]))) and
+          close(outz.aux_c3, ce(logits.c3_logits[1:2], torch.tensor([0]))) and close(outz.aux_c1, out.aux_c1),
+          f"ε = 0 이면 CE₂ · CE₃ = 보통 CE (-log p(정답) = {-math.log(0.4):.6f} · {-math.log(0.5):.6f})")
 
 
 # ---------------------------------------------------------------- 가짜 데이터
@@ -248,6 +261,12 @@ def test_pipeline(root: Path):
     q2, q3 = np.load(qdir / "q_c2.npy"), np.load(qdir / "q_c3.npy")
     check(q2.shape == (9, 9) and q3.shape == (5, 5) and np.allclose(q2.sum(1), 1) and np.allclose(q3.sum(1), 1),
           "q 표 모양 · 행 합")
+    run([sys.executable, pre, "--rq", rq, "--exp", exp, "--variant", "v", "--eps", 0, "--out", root / "q0"])
+    check(np.array_equal(np.load(root / "q0/q_c2.npy"), np.eye(9)) and np.array_equal(np.load(root / "q0/q_c3.npy"), np.eye(5))
+          and json.loads((root / "q0/meta.json").read_text())["eps"] == 0.0, "--eps 0 허용: q 표가 단위행렬")
+    for bad in (-0.1, 1.0):
+        r = run([sys.executable, pre, "--rq", rq, "--exp", exp, "--variant", "v", "--eps", bad, "--out", root / "q_e"], ok=False)
+        check(r.returncode != 0 and not (root / "q_e").exists(), f"--eps {bad} 이면 멈춤")
     r = run([sys.executable, pre, "--rq", rq, "--exp", exp, "--variant", "v", "--out", qdir], ok=False)
     check(r.returncode != 0 and "이미 있음" in r.stderr, "--out 이 이미 있으면 멈춤")
     r = run([sys.executable, pre, "--rq", rq, "--exp", exp, "--variant", "other", "--out", root / "q_x"], ok=False)
