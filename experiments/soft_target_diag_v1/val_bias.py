@@ -33,7 +33,8 @@ BIN_NAMES = ["0", "1–9", "10–99", "100–999", "1000+"]
 
 
 def pct(x):
-    return f"{x:.2%}" if x == x else "-"
+    """None(행 없음) · NaN 은 '-', 0 은 0.00% 로 표시."""
+    return "-" if x is None or x != x else f"{x:.2%}"
 
 
 def list_col(path: Path, col: str) -> np.ndarray:
@@ -151,12 +152,12 @@ def main(argv=None) -> int:
         for k in BIN_NAMES:
             b0 = res["모델"][names[0]]["단위"][u]["정답 코드 빈도 구간별 Top-1"][k]
             print(f"     {k:>8} {b0['행']:>8,} " + " ".join(
-                f"{pct(res['모델'][n]['단위'][u]['정답 코드 빈도 구간별 Top-1'][k]['Top-1'] or float('nan')):>10}" for n in names))
+                f"{pct(res['모델'][n]['단위'][u]['정답 코드 빈도 구간별 Top-1'][k]['Top-1']):>10}" for n in names))
         m0 = res["모델"][names[0]]["단위"][u]["가장 자주 본 코드"]
-        print(f"   가장 자주 본 코드가 후보 하나뿐인 행 {m0['해당 행']:,}: 그 후보가 정답 {pct(m0['그 후보가 정답'] or float('nan'))}")
+        print(f"   가장 자주 본 코드가 후보 하나뿐인 행 {m0['해당 행']:,}: 그 후보가 정답 {pct(m0['그 후보가 정답'])}")
         for n in names:
             m = res["모델"][n]["단위"][u]
-            print(f"     {n:>10}: 그 후보를 고름 {pct(m['가장 자주 본 코드']['모델이 그 후보를 고름'] or float('nan'))}"
+            print(f"     {n:>10}: 그 후보를 고름 {pct(m['가장 자주 본 코드']['모델이 그 후보를 고름'])}"
                   f" · 고른 후보 Train 횟수 중앙값 {m['고른 후보 Train 정답 횟수 중앙값']:.0f}"
                   f" (정답 후보 중앙값 {m['정답 후보 Train 정답 횟수 중앙값']:.0f})")
     if a.out:
