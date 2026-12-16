@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>하드 네거티브 소프트 타깃</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--k:#1f3f99;--ink:#14181f;--muted:#5b6577;--line:#e3e6eb;--bg:#f6f7f9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.7 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3{text-wrap:balance}
+p,.lead,.sum,.key,.warn,figcaption,.smt,td{text-wrap:pretty}
+.nw{white-space:nowrap}
+.wrap{max-width:1160px;margin:0 auto;padding:0 16px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:34px 0 26px}
+h1{margin:0 0 6px;font-size:28px}
+h2{margin:0 0 6px;font-size:21px}
+h3{font-size:16.5px;margin:20px 0 8px}
+.sub{color:var(--muted);margin:0}
+.lead{margin:14px 0 0;max-width:64em;color:#2b3240}
+.band{padding:30px 0;border-bottom:1px solid var(--line)}
+.band:nth-child(even){background:#fff}
+.sum{color:#2b3240;margin:0 0 14px;max-width:64em}
+.tiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:12px;margin-top:20px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.tile .v{font-size:26px;font-weight:700}
+.tile .l{color:var(--muted);font-size:13.5px;line-height:1.5}
+figure{margin:0 0 14px;background:#fafbfc;border:1px solid var(--line);border-radius:12px;padding:14px}
+.figin{background:#fff;border-radius:8px;padding:12px;overflow-x:auto}
+svg{display:block;width:100%;height:auto}svg text{font-family:inherit}
+figcaption{color:var(--muted);font-size:14px;margin-top:10px}
+figcaption b{color:var(--ink)}
+.sw{width:12px;height:12px;border-radius:3px;display:inline-block;vertical-align:-1px;margin-right:4px}
+.tbl{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}
+th,td{padding:9px 12px;border-bottom:1px solid #eef0f3;text-align:left;vertical-align:top}
+th{background:#f3f5f8;color:var(--muted);font-weight:700}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hl td{background:#f3f7fe}
+tr.grp td{background:#f8f9fb;font-weight:700;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.two>div{min-width:0}
+.key{background:#eef3fd;border-left:5px solid var(--k);border-radius:8px;padding:12px 16px;margin:14px 0 0;max-width:64em}
+.warn{background:#fff7e8;border-left:5px solid #d99500;border-radius:8px;padding:12px 16px;margin:14px 0 0;max-width:64em}
+.smt{color:var(--muted);font-size:13px}
+ul.c{margin:6px 0 0;padding-left:18px}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile .v{font-size:22px;line-height:1.35}.tile .v .nw{white-space:normal}h1{font-size:23px}.two{grid-template-columns:1fr}}
+@media print{
+  @page{size:A4;margin:11mm 10mm}
+  body{background:#fff}
+  .band{padding:18px 0}
+  figure,.tbl,.key,.warn,.tile{break-inside:avoid}
+  h2,h3{break-after:avoid}
+  .pb{break-before:page}
+}
+
+.lg{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:13.5px;margin:0 0 8px}
+.lg span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+td:first-child{white-space:nowrap}
+.eq{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f4f6fa;border:1px solid #e3e7ee;border-radius:6px;padding:6px 10px;display:inline-block;margin:2px 0 6px;max-width:100%;overflow-x:auto;white-space:nowrap}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
+.card h3{margin:0 0 6px}
+.card .tag{display:inline-block;font-size:12.5px;font-weight:700;color:#fff;border-radius:999px;padding:1px 10px;margin-bottom:6px}
+.card ul{margin:6px 0 0;padding-left:18px}
+@media(max-width:760px){.cards{grid-template-columns:1fr}}
+ol.c{margin:6px 0 0;padding-left:20px}
+</style></head>
+<body>
+<header><div class="wrap">
+<h1>하드 네거티브 방향 소프트 타깃 실험 결과</h1>
+<p class="sub">EB-NeRD · 히스토리 50 · C2 고정 기본 실험(클릭수요비례 α 0.5 · γ 1, C2 128개, C3 512개) 위에 보조 로스 추가 · λ 0.1 · ε 0.1 · Transformer seed 42 · Validation 앞 절반(122,404줄)만 사용, test 미사용 · 작성 2026-12-16</p>
+<p class="lead"><b>ε를 나누는 방향을 반대로 바꿔도 Top-1과 흔한 코드 쪽 쏠림이 거의 그대로였다.</b>
+① flip 23.78%, ② far 23.84%로 기존 소프트 타깃 23.83%와 차이가 0.1% 안이다(seed 42, 계산).
+Train에서 가장 흔했던 C3를 가진 후보를 고르는 비율도 기존 37.45% → ① 37.19%, ② 37.24%로 거의 같았다(실제 정답 비율 21.40%).
+쏠림은 ε의 모양보다 정답 코드만 맞히게 하는 보조 로스 자체에서 생기는 것으로 보인다(해석).</p>
+</div></header>
+
+<section class="band"><div class="wrap">
+<h2>1. 배경</h2>
+<p class="sum">기존 소프트 타깃은 정답 코드와 <b>가까운</b> 코드에 확률을 더 준다. 즉 정답과 덜 비슷한 오답에 벌점을 더 주는 easy-negative 쪽 정책이다.
+보통은 정답과 비슷한 오답을 더 강하게 구분하는 hard-negative 정책이 더 효과적인 경우가 많아, 방향을 반대로 바꾼 두 방식을 확인했다.</p>
+<p class="sum">진단에서도 같은 방향의 신호가 있었다. 후보 5개 중 Train에서 가장 자주 정답이던 C3를 가진 후보는 실제로 21.40%만 정답인데,
+기준 모델은 그 후보를 33.45%, 기존 소프트 타깃(λ 0.1)은 37.45% 골랐다(seed 42). 정답 주변 코드를 함께 높이는 방식이 흔한 코드 쪽 쏠림을 키웠을 수 있다고 보고 방향을 바꿔 보았다.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>2. 기존 보조 로스</h2>
+<p class="sum"><span class="eq">L = L_rank + λ (CE₁ + CE₂ + CE₃)</span><br>
+<b>L_rank</b>는 후보 5개 중 정답을 고르는 기존 로스. <b>CEₗ</b>은 <b>정답 후보 1개</b>의 Cₗ 번호를 그 단계의 전체 번호 중에서 맞히는 교차 엔트로피다(오답 후보에는 걸지 않음). 목표 분포 q는 학습 전에 한 번 계산한다.<br>
+정답 코드 y: <span class="eq">q(y) = 1 − ε</span><br>나머지 코드 k: <span class="eq">q(k) = ε · exp(−d(y,k)/τ) / Σⱼ exp(−d(y,j)/τ)</span></p>
+<ul class="c">
+<li><b>C1</b>: one-hot (세 방식 모두 그대로).</li>
+<li><b>C2</b>: 같은 C1 안의 C2끼리만 나눈다. d = C2 중심 벡터 사이 제곱 거리, τ = 그 C1 안 제곱 거리의 중앙값. C2가 1개뿐인 C1은 one-hot.</li>
+<li><b>C3</b>: 512개 전체에 나눈다. d = RQ-VAE C3 코드북 벡터 사이 제곱 거리, τ = 전체 제곱 거리의 중앙값.</li>
+</ul>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>3. 바꾼 두 방식</h2>
+<p class="sum">정답 코드는 그대로 1 − ε(0.9)를 받고, 나머지 ε(0.1)을 나누는 규칙만 바꿨다. C1 · C2 그룹 · d · τ는 기존과 같다.</p>
+<div class="cards">
+<div class="card"><span class="tag" style="background:#1f3f99">① flip</span><h3>방향만 뒤집기</h3>
+<span class="eq">q(k) = ε · exp(+d(y,k)/τ) / Σⱼ exp(+d(y,j)/τ)</span>
+<ul><li>기존 식에서 지수의 부호만 바꿨다.</li>
+<li>정답 외 <b>모든 코드가 0보다 큰 값</b>을 받는다. 가까운 코드일수록 적게, 먼 코드일수록 많이 받는다.</li>
+<li>C3는 511개 모두, C2는 같은 C1 안의 다른 C2 모두에 나눈다.</li></ul></div>
+<div class="card"><span class="tag" style="background:#c46a00">② far</span><h3>가까운 코드 제외</h3>
+<span class="eq">가까운 K개 → 0, 나머지 m개 → ε / m</span>
+<ul><li>K = max(1, ⌊0.1 × (같은 그룹 코드 수 − 1)⌋). 거리가 같으면 번호가 작은 쪽을 가까운 것으로 본다.</li>
+<li><b>C3</b>: 가장 가까운 51개는 0, 나머지 460개가 0.1 / 460 ≈ 0.000217씩(계산).</li>
+<li><b>C2</b>: 같은 C1 안에서 같은 규칙. 나눠 줄 코드가 남지 않으면 one-hot → 16행(C2가 1개뿐인 C1 14개, C2가 2개인 C1 1개의 2행).</li></ul></div>
+</div>
+<div class="two" style="margin-top:14px">
+<figure><div class="lg"><span><i class="sw" style="background:#8fa3d6"></i>기존</span><span><i class="sw" style="background:#1f3f99"></i>① flip</span><span><i class="sw" style="background:#c46a00"></i>② far</span></div>
+<div class="figin"><svg viewBox="0 0 560 270" role="img" aria-label="세 방식이 ε를 나누는 모양 (설명용 예시)">
+<line x1="52" y1="214.0" x2="548" y2="214.0" stroke="#eceef2"/>
+<text x="44" y="218.0" font-size="12" text-anchor="end" fill="#5b6577">0.00</text>
+<line x1="52" y1="174.8" x2="548" y2="174.8" stroke="#eceef2"/>
+<text x="44" y="178.8" font-size="12" text-anchor="end" fill="#5b6577">0.01</text>
+<line x1="52" y1="135.6" x2="548" y2="135.6" stroke="#eceef2"/>
+<text x="44" y="139.6" font-size="12" text-anchor="end" fill="#5b6577">0.02</text>
+<line x1="52" y1="96.4" x2="548" y2="96.4" stroke="#eceef2"/>
+<text x="44" y="100.4" font-size="12" text-anchor="end" fill="#5b6577">0.03</text>
+<line x1="52" y1="57.2" x2="548" y2="57.2" stroke="#eceef2"/>
+<text x="44" y="61.2" font-size="12" text-anchor="end" fill="#5b6577">0.04</text>
+<line x1="52" y1="18.0" x2="548" y2="18.0" stroke="#eceef2"/>
+<text x="44" y="22.0" font-size="12" text-anchor="end" fill="#5b6577">0.05</text>
+<rect x="64.9" y="46.0" width="23.1" height="168.0" rx="2" fill="#8fa3d6"/>
+<rect x="90.0" y="191.3" width="23.1" height="22.7" rx="2" fill="#1f3f99"/>
+<rect x="115.2" y="214.0" width="23.1" height="1.5" rx="2" fill="#c46a00"/>
+<text x="101.6" y="232" font-size="12.5" text-anchor="middle" fill="#14181f">A (d=1)</text>
+<rect x="164.1" y="112.1" width="23.1" height="101.9" rx="2" fill="#8fa3d6"/>
+<rect x="189.2" y="176.5" width="23.1" height="37.5" rx="2" fill="#1f3f99"/>
+<rect x="214.4" y="116.0" width="23.1" height="98.0" rx="2" fill="#c46a00"/>
+<text x="200.8" y="232" font-size="12.5" text-anchor="middle" fill="#14181f">B (d=2)</text>
+<rect x="263.3" y="152.2" width="23.1" height="61.8" rx="2" fill="#8fa3d6"/>
+<rect x="288.4" y="152.2" width="23.1" height="61.8" rx="2" fill="#1f3f99"/>
+<rect x="313.6" y="116.0" width="23.1" height="98.0" rx="2" fill="#c46a00"/>
+<text x="300.0" y="232" font-size="12.5" text-anchor="middle" fill="#14181f">C (d=3)</text>
+<rect x="362.5" y="176.5" width="23.1" height="37.5" rx="2" fill="#8fa3d6"/>
+<rect x="387.6" y="112.1" width="23.1" height="101.9" rx="2" fill="#1f3f99"/>
+<rect x="412.8" y="116.0" width="23.1" height="98.0" rx="2" fill="#c46a00"/>
+<text x="399.2" y="232" font-size="12.5" text-anchor="middle" fill="#14181f">D (d=4)</text>
+<rect x="461.7" y="191.3" width="23.1" height="22.7" rx="2" fill="#8fa3d6"/>
+<rect x="486.8" y="46.0" width="23.1" height="168.0" rx="2" fill="#1f3f99"/>
+<rect x="512.0" y="116.0" width="23.1" height="98.0" rx="2" fill="#c46a00"/>
+<text x="498.4" y="232" font-size="12.5" text-anchor="middle" fill="#14181f">E (d=5)</text>
+<text x="52" y="252" font-size="12" fill="#5b6577">← 정답과 가까운 코드</text>
+<text x="548" y="252" font-size="12" text-anchor="end" fill="#5b6577">정답과 먼 코드 →</text>
+<text x="300.0" y="266" font-size="12" text-anchor="middle" fill="#5b6577">세로 = 그 코드가 받는 목표 확률 (정답 코드는 세 방식 모두 0.9)</text>
+</svg></div>
+<figcaption>설명용 예시: 정답 외 코드가 5개, 정답과의 거리 d = 1 ~ 5, τ = 2, ε = 0.1. far의 K = max(1, ⌊0.1 × 5⌋) = 1.</figcaption></figure>
+<div>
+<div class="tbl"><table style="min-width:0">
+<tr><th>방식</th><th class="n">A (d=1)</th><th class="n">B (d=2)</th><th class="n">C (d=3)</th><th class="n">D (d=4)</th><th class="n">E (d=5)</th></tr>
+<tr><td>기존</td><td class="n">0.0429</td><td class="n">0.0260</td><td class="n">0.0158</td><td class="n">0.0096</td><td class="n">0.0058</td></tr><tr><td>① flip</td><td class="n">0.0058</td><td class="n">0.0096</td><td class="n">0.0158</td><td class="n">0.0260</td><td class="n">0.0429</td></tr><tr><td>② far</td><td class="n">0.0000</td><td class="n">0.0250</td><td class="n">0.0250</td><td class="n">0.0250</td><td class="n">0.0250</td></tr>
+</table></div>
+<p class="smt">각 코드가 받는 목표 확률(계산). 세 줄 모두 합은 ε = 0.1. flip은 기존의 순서를 거꾸로 뒤집은 모양이고, far는 가장 가까운 A만 0이고 나머지가 똑같이 나눈다.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>4. 실험 설정</h2>
+<ul class="c">
+<li>데이터 · SID · Transformer 설정은 기준 실험과 같다. RQ-VAE는 새로 학습하지 않았다.</li>
+<li>λ = 0.1, ε = 0.1, Transformer seed 42 하나. 방식마다 1번 학습(6 epoch).</li>
+<li>평가: Validation 앞 절반 122,404줄의 Top-1. best epoch = Validation Top-1이 가장 높은 epoch(두 방식 모두 1번째 epoch).</li>
+<li>비교 대상(같은 설정의 기존 결과): 기준(보조 로스 없음), one-hot(ε 0, λ 0.1), 기존 소프트 타깃(ε 0.1, λ 0.1).</li>
+<li>test는 사용하지 않았다.</li>
+</ul>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>5. 결과 ①: Validation Top-1</h2>
+<div class="two">
+<div>
+<div class="tbl"><table style="min-width:0">
+<tr><th>모델</th><th class="n">seed 42</th><th class="n">seed 123</th><th class="n">seed 2026</th><th class="n">기존과 차이</th></tr>
+<tr><td>기준</td><td class="n">27.93%</td><td class="n">27.50%</td><td class="n">28.39%</td><td class="n">–</td></tr><tr><td>one-hot (ε 0)</td><td class="n">23.51%</td><td class="n">–</td><td class="n">–</td><td class="n">−0.32%</td></tr><tr><td>기존 소프트 타깃</td><td class="n">23.83%</td><td class="n">24.45%</td><td class="n">24.71%</td><td class="n">+0.00%</td></tr><tr class="hl"><td><b>① flip</b></td><td class="n">23.78%</td><td class="n">–</td><td class="n">–</td><td class="n">−0.05%</td></tr><tr class="hl"><td><b>② far</b></td><td class="n">23.84%</td><td class="n">–</td><td class="n">–</td><td class="n">+0.01%</td></tr>
+</table></div>
+<p class="smt">기준 = 보조 로스 없음. 차이 = seed 42 값 − 기존 소프트 타깃 seed 42 값(계산). 기존 소프트 타깃 seed 3개 평균 24.33%, 기준 seed 3개 평균 27.94%.</p>
+</div>
+<figure><div class="figin"><svg viewBox="0 0 470 244" role="img" aria-label="seed 42 Validation Top-1">
+<line x1="132.0" y1="10" x2="132.0" y2="204" stroke="#eceef2"/>
+<text x="132.0" y="220" font-size="12" text-anchor="middle" fill="#5b6577">20%</text>
+<line x1="162.9" y1="10" x2="162.9" y2="204" stroke="#eceef2"/>
+<text x="162.9" y="220" font-size="12" text-anchor="middle" fill="#5b6577">21%</text>
+<line x1="193.8" y1="10" x2="193.8" y2="204" stroke="#eceef2"/>
+<text x="193.8" y="220" font-size="12" text-anchor="middle" fill="#5b6577">22%</text>
+<line x1="224.7" y1="10" x2="224.7" y2="204" stroke="#eceef2"/>
+<text x="224.7" y="220" font-size="12" text-anchor="middle" fill="#5b6577">23%</text>
+<line x1="255.6" y1="10" x2="255.6" y2="204" stroke="#eceef2"/>
+<text x="255.6" y="220" font-size="12" text-anchor="middle" fill="#5b6577">24%</text>
+<line x1="286.4" y1="10" x2="286.4" y2="204" stroke="#eceef2"/>
+<text x="286.4" y="220" font-size="12" text-anchor="middle" fill="#5b6577">25%</text>
+<line x1="317.3" y1="10" x2="317.3" y2="204" stroke="#eceef2"/>
+<text x="317.3" y="220" font-size="12" text-anchor="middle" fill="#5b6577">26%</text>
+<line x1="348.2" y1="10" x2="348.2" y2="204" stroke="#eceef2"/>
+<text x="348.2" y="220" font-size="12" text-anchor="middle" fill="#5b6577">27%</text>
+<line x1="379.1" y1="10" x2="379.1" y2="204" stroke="#eceef2"/>
+<text x="379.1" y="220" font-size="12" text-anchor="middle" fill="#5b6577">28%</text>
+<line x1="410.0" y1="10" x2="410.0" y2="204" stroke="#eceef2"/>
+<text x="410.0" y="220" font-size="12" text-anchor="middle" fill="#5b6577">29%</text>
+<text x="122" y="31.0" font-size="13" text-anchor="end" fill="#14181f">기준 (보조 로스 없음)</text>
+<rect x="132.0" y="14" width="244.9" height="26" rx="3" fill="#aab2c0"/>
+<text x="384.9" y="31.0" font-size="13" font-weight="700" fill="#14181f" paint-order="stroke" stroke="#fff" stroke-width="4">27.93%</text>
+<text x="122" y="69.0" font-size="13" text-anchor="end" fill="#14181f">one-hot (ε 0)</text>
+<rect x="132.0" y="52" width="108.4" height="26" rx="3" fill="#cfd5df"/>
+<text x="248.4" y="69.0" font-size="13" font-weight="700" fill="#14181f" paint-order="stroke" stroke="#fff" stroke-width="4">23.51%</text>
+<text x="122" y="107.0" font-size="13" text-anchor="end" fill="#14181f">기존 소프트 타깃</text>
+<rect x="132.0" y="90" width="118.3" height="26" rx="3" fill="#8fa3d6"/>
+<text x="258.3" y="107.0" font-size="13" font-weight="700" fill="#14181f" paint-order="stroke" stroke="#fff" stroke-width="4">23.83%</text>
+<text x="122" y="145.0" font-size="13" text-anchor="end" fill="#14181f">① flip</text>
+<rect x="132.0" y="128" width="116.8" height="26" rx="3" fill="#1f3f99"/>
+<text x="256.8" y="145.0" font-size="13" font-weight="700" fill="#14181f" paint-order="stroke" stroke="#fff" stroke-width="4">23.78%</text>
+<text x="122" y="183.0" font-size="13" text-anchor="end" fill="#14181f">② far</text>
+<rect x="132.0" y="166" width="118.6" height="26" rx="3" fill="#c46a00"/>
+<text x="258.6" y="183.0" font-size="13" font-weight="700" fill="#14181f" paint-order="stroke" stroke="#fff" stroke-width="4">23.84%</text>
+</svg></div>
+<figcaption>seed 42 Validation Top-1 (가로축은 20%부터). ε를 쓰면 one-hot보다 약 0.3% 높지만, ε를 나누는 방향(기존 · ① · ②)에 따른 차이는 0.06% 안이다(계산).</figcaption></figure>
+</div>
+<div class="key"><b>정리.</b> 두 방식 모두 기존 소프트 타깃과 같은 수준이다. 기존 소프트 타깃의 seed 간 차이(23.83 ~ 24.71%)보다 훨씬 작은 차이라, 방향을 바꾼 효과는 보이지 않는다.</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>6. 결과 ②: 흔한 코드 쪽 쏠림</h2>
+<p class="sum">후보 5개 중 Train 정답 횟수가 가장 많은 코드를 가진 후보가 하나뿐인 줄(C3 기준 120,795줄, (C1, C2) 기준 106,766줄)에서, 그 후보가 실제 정답인 비율과 모델이 그 후보를 고른 비율을 비교했다.</p>
+<div class="two">
+<figure><div class="figin"><svg viewBox="0 0 470 206" role="img" aria-label="가장 흔한 C3 후보를 고른 비율">
+<line x1="132.0" y1="10" x2="132.0" y2="166" stroke="#eceef2"/>
+<text x="132.0" y="182" font-size="12" text-anchor="middle" fill="#5b6577">0%</text>
+<line x1="193.8" y1="10" x2="193.8" y2="166" stroke="#eceef2"/>
+<text x="193.8" y="182" font-size="12" text-anchor="middle" fill="#5b6577">10%</text>
+<line x1="255.6" y1="10" x2="255.6" y2="166" stroke="#eceef2"/>
+<text x="255.6" y="182" font-size="12" text-anchor="middle" fill="#5b6577">20%</text>
+<line x1="317.3" y1="10" x2="317.3" y2="166" stroke="#eceef2"/>
+<text x="317.3" y="182" font-size="12" text-anchor="middle" fill="#5b6577">30%</text>
+<line x1="379.1" y1="10" x2="379.1" y2="166" stroke="#eceef2"/>
+<text x="379.1" y="182" font-size="12" text-anchor="middle" fill="#5b6577">40%</text>
+<line x1="264.2" y1="6" x2="264.2" y2="166" stroke="#14181f" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="269.2" y="198" font-size="12" fill="#14181f">실제 정답 비율 21.40%</text>
+<text x="122" y="31.0" font-size="13" text-anchor="end" fill="#14181f">기준</text>
+<rect x="132.0" y="14" width="206.6" height="26" rx="3" fill="#aab2c0"/>
+<text x="346.6" y="31.0" font-size="13" font-weight="700" fill="#14181f" paint-order="stroke" stroke="#fff" stroke-width="4">33.45%</text>
+<text x="122" y="69.0" font-size="13" text-anchor="end" fill="#14181f">기존 소프트 타깃</text>
+<rect x="132.0" y="52" width="231.4" height="26" rx="3" fill="#8fa3d6"/>
+<text x="371.4" y="69.0" font-size="13" font-weight="700" fill="#14181f" paint-order="stroke" stroke="#fff" stroke-width="4">37.45%</text>
+<text x="122" y="107.0" font-size="13" text-anchor="end" fill="#14181f">① flip</text>
+<rect x="132.0" y="90" width="229.8" height="26" rx="3" fill="#1f3f99"/>
+<text x="369.8" y="107.0" font-size="13" font-weight="700" fill="#14181f" paint-order="stroke" stroke="#fff" stroke-width="4">37.19%</text>
+<text x="122" y="145.0" font-size="13" text-anchor="end" fill="#14181f">② far</text>
+<rect x="132.0" y="128" width="230.1" height="26" rx="3" fill="#c46a00"/>
+<text x="370.1" y="145.0" font-size="13" font-weight="700" fill="#14181f" paint-order="stroke" stroke="#fff" stroke-width="4">37.24%</text>
+</svg></div><figcaption><b>C3 기준</b>, seed 42. 점선 = 실제 정답 비율.</figcaption></figure>
+<figure><div class="figin"><svg viewBox="0 0 470 206" role="img" aria-label="가장 흔한 (C1, C2) 후보를 고른 비율">
+<line x1="132.0" y1="10" x2="132.0" y2="166" stroke="#eceef2"/>
+<text x="132.0" y="182" font-size="12" text-anchor="middle" fill="#5b6577">0%</text>
+<line x1="193.8" y1="10" x2="193.8" y2="166" stroke="#eceef2"/>
+<text x="193.8" y="182" font-size="12" text-anchor="middle" fill="#5b6577">10%</text>
+<line x1="255.6" y1="10" x2="255.6" y2="166" stroke="#eceef2"/>
+<text x="255.6" y="182" font-size="12" text-anchor="middle" fill="#5b6577">20%</text>
+<line x1="317.3" y1="10" x2="317.3" y2="166" stroke="#eceef2"/>
+<text x="317.3" y="182" font-size="12" text-anchor="middle" fill="#5b6577">30%</text>
+<line x1="379.1" y1="10" x2="379.1" y2="166" stroke="#eceef2"/>
+<text x="379.1" y="182" font-size="12" text-anchor="middle" fill="#5b6577">40%</text>
+<line x1="269.1" y1="6" x2="269.1" y2="166" stroke="#14181f" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="274.1" y="198" font-size="12" fill="#14181f">실제 정답 비율 22.19%</text>
+<text x="122" y="31.0" font-size="13" text-anchor="end" fill="#14181f">기준</text>
+<rect x="132.0" y="14" width="105.8" height="26" rx="3" fill="#aab2c0"/>
+<text x="276.1" y="31.0" font-size="13" font-weight="700" fill="#14181f" paint-order="stroke" stroke="#fff" stroke-width="4">17.12%</text>
+<text x="122" y="69.0" font-size="13" text-anchor="end" fill="#14181f">기존 소프트 타깃</text>
+<rect x="132.0" y="52" width="215.2" height="26" rx="3" fill="#8fa3d6"/>
+<text x="355.2" y="69.0" font-size="13" font-weight="700" fill="#14181f" paint-order="stroke" stroke="#fff" stroke-width="4">34.83%</text>
+<text x="122" y="107.0" font-size="13" text-anchor="end" fill="#14181f">① flip</text>
+<rect x="132.0" y="90" width="217.6" height="26" rx="3" fill="#1f3f99"/>
+<text x="357.6" y="107.0" font-size="13" font-weight="700" fill="#14181f" paint-order="stroke" stroke="#fff" stroke-width="4">35.23%</text>
+<text x="122" y="145.0" font-size="13" text-anchor="end" fill="#14181f">② far</text>
+<rect x="132.0" y="128" width="216.8" height="26" rx="3" fill="#c46a00"/>
+<text x="356.8" y="145.0" font-size="13" font-weight="700" fill="#14181f" paint-order="stroke" stroke="#fff" stroke-width="4">35.10%</text>
+</svg></div><figcaption><b>(C1, C2) 기준</b>, seed 42. 점선 = 실제 정답 비율.</figcaption></figure>
+</div>
+<div class="two">
+<div>
+<div class="tbl"><table style="min-width:0">
+<tr><th>C3 기준</th><th class="n">seed 42</th><th class="n">seed 123</th><th class="n">seed 2026</th><th class="n">중앙값</th></tr>
+<tr><td>기준</td><td class="n">33.45%</td><td class="n">34.72%</td><td class="n">34.69%</td><td class="n">610 / 675 / 658</td></tr><tr><td>기존 소프트 타깃</td><td class="n">37.45%</td><td class="n">39.13%</td><td class="n">37.15%</td><td class="n">714 / 740 / 690</td></tr><tr class="hl"><td><b>① flip</b></td><td class="n">37.19%</td><td class="n">–</td><td class="n">–</td><td class="n">714</td></tr><tr class="hl"><td><b>② far</b></td><td class="n">37.24%</td><td class="n">–</td><td class="n">–</td><td class="n">714</td></tr><tr><td>그 후보가 실제 정답</td><td class="n">21.40%</td><td colspan="3"></td></tr>
+</table></div>
+<p class="smt">중앙값 = 모델이 고른 후보 C3의 Train 정답 횟수(seed 42 / 123 / 2026). 실제 정답 후보의 중앙값은 446.</p>
+</div>
+<div>
+<div class="tbl"><table style="min-width:0">
+<tr><th>(C1, C2) 기준</th><th class="n">seed 42</th><th class="n">seed 123</th><th class="n">seed 2026</th></tr>
+<tr><td>기준</td><td class="n">17.12%</td><td class="n">19.93%</td><td class="n">17.13%</td></tr><tr><td>기존 소프트 타깃</td><td class="n">34.83%</td><td class="n">33.24%</td><td class="n">31.27%</td></tr><tr class="hl"><td><b>① flip</b></td><td class="n">35.23%</td><td class="n">–</td><td class="n">–</td></tr><tr class="hl"><td><b>② far</b></td><td class="n">35.10%</td><td class="n">–</td><td class="n">–</td></tr><tr><td>그 후보가 실제 정답</td><td class="n">22.19%</td><td colspan="2"></td></tr>
+</table></div>
+</div>
+</div>
+<div class="key"><b>정리.</b> 두 방식 모두 기존 소프트 타깃과 거의 같은 비율로 흔한 코드 쪽 후보를 골랐다(C3: 기존 37.45%, ① 37.19%, ② 37.24%). 같은 seed의 기준보다 3.74 ~ 3.79% 높다(계산). (C1, C2)에서는 기준이 실제보다 덜 고르는데, 보조 로스를 넣은 모델은 세 방식 모두 실제보다 많이 고른다.</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>7. 결과 ③: 드문 코드가 정답일 때</h2>
+<p class="sum">정답 기사의 C3가 Train에서 정답으로 나온 횟수 구간별 Top-1 (seed 42).</p>
+<div class="tbl"><table>
+<tr><th>정답 C3의 Train 정답 횟수</th><th class="n">줄 수</th><th class="n">기준</th><th class="n">기존 소프트 타깃</th><th class="n">① flip</th><th class="n">② far</th></tr>
+<tr><td>0회</td><td class="n">3,601</td><td class="n">8.80%</td><td class="n">0.08%</td><td class="n">0.11%</td><td class="n">0.11%</td></tr><tr><td>1 ~ 9회</td><td class="n">14,652</td><td class="n">16.20%</td><td class="n">6.05%</td><td class="n">6.71%</td><td class="n">6.60%</td></tr><tr><td>10 ~ 99회</td><td class="n">10,778</td><td class="n">12.93%</td><td class="n">13.13%</td><td class="n">13.07%</td><td class="n">13.20%</td></tr><tr><td>100 ~ 999회</td><td class="n">69,460</td><td class="n">29.84%</td><td class="n">24.91%</td><td class="n">24.80%</td><td class="n">24.86%</td></tr><tr><td>1000회 이상</td><td class="n">23,913</td><td class="n">39.21%</td><td class="n">40.02%</td><td class="n">39.63%</td><td class="n">39.81%</td></tr>
+</table></div>
+<div class="key"><b>정리.</b> 보조 로스를 넣은 모델은 세 방식 모두 드문 코드가 정답일 때 크게 떨어진다(0회: 기준 8.80% → 0.08 ~ 0.11%, 1 ~ 9회: 16.20% → 6.05 ~ 6.71%). 흔한 코드(1000회 이상)에서는 기준과 비슷하거나 조금 높다.</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>8. 해석과 한계</h2>
+<ul class="c">
+<li><b>ε를 나누는 방향은 결과를 거의 바꾸지 못했다.</b> 기존 · ① · ②의 Top-1, 쏠림 비율, 구간별 Top-1이 모두 비슷하다.</li>
+<li><b>쏠림은 보조 로스 자체에서 생기는 것으로 보인다(해석).</b> 보조 로스는 정답 후보의 코드만 맞히게 하므로, Train에서 자주 정답이던 코드일수록 더 많이 학습된다. 이 습관은 정답 코드가 받는 1 − ε(0.9)에서 생기므로 남은 ε를 어떻게 나눠도 그대로 남는다.</li>
+<li><b>한계</b>: ① · ②는 seed 1개, λ 0.1 한 값만 봤다. one-hot(ε 0) 모델의 쏠림은 아직 측정하지 않았다.</li>
+</ul>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>9. 다음 단계 (제안)</h2>
+<ol class="c">
+<li><b>one-hot(ε 0, λ 0.1) 모델의 쏠림 측정.</b> 같은 쏠림이 나오면 원인이 보조 로스 자체라는 해석이 확인된다.</li>
+<li><b>오답 후보의 코드에도 보조 로스 추가.</b> 오답 후보의 코드에는 "정답이 아니다"를 학습시킨다. 오답 후보의 C3도 Train 정답 빈도가 정답 후보와 비슷해서(test 기준 중앙값 387 vs 427), 흔한 코드 쪽 습관이 상쇄될 수 있다(해석). 로스를 바꾸는 작업이라 새 코드가 필요하다.</li>
+</ol>
+<p class="smt">2번의 중앙값 387 vs 427은 test 데이터에서 잰 값이다. 이 문서의 다른 수치는 모두 Validation이다.</p>
+</div></section>
+
+</body></html>
