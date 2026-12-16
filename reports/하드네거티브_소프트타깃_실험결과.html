@@ -63,7 +63,7 @@ td:first-child{white-space:nowrap}
 .card ul{margin:6px 0 0;padding-left:18px}
 @media(max-width:760px){.cards{grid-template-columns:1fr}}
 ol.c{margin:6px 0 0;padding-left:20px}
-</style></head>
+.def{margin:6px 0 14px;padding-left:20px;line-height:1.7}.def li{margin:2px 0}</style></head>
 <body>
 <header><div class="wrap">
 <h1>하드 네거티브 방향 소프트 타깃 실험 결과</h1>
@@ -224,7 +224,14 @@ Train에서 가장 흔했던 C3를 가진 후보를 고르는 비율도 기존 3
 
 <section class="band"><div class="wrap">
 <h2>6. 결과 ②: 흔한 코드 쪽 쏠림</h2>
-<p class="sum">후보 5개 중 Train 정답 횟수가 가장 많은 코드를 가진 후보가 하나뿐인 줄(C3 기준 120,795줄, (C1, C2) 기준 106,766줄)에서, 그 후보가 실제 정답인 비율과 모델이 그 후보를 고른 비율을 비교했다.</p>
+<p class="sum">모델이 Train에서 자주 정답이던 코드를 가진 후보를 실제보다 많이 고르는지 본다.</p>
+<ul class="def">
+<li><b>줄</b> = <b>Validation 앞 절반</b>의 한 줄. 한 노출(impression)에서 만든 샘플 하나로, history와 후보 5개(정답 1 · 오답 4)가 들어 있다. 전체 122,404줄.</li>
+<li><b>Train</b>은 횟수를 세는 데만 쓴다. 각 코드가 <b>Train 줄의 정답 후보</b>로 몇 번 나왔는지(Train 정답 횟수)를 센다.</li>
+<li><b>흔한 후보</b> = 한 Validation 줄의 후보 5개 중 Train 정답 횟수가 가장 많은 코드를 가진 후보. 그런 후보가 하나로 정해지는 줄만 센다(C3 기준 120,795줄, (C1, C2) 기준 106,766줄, 모두 Validation 줄).</li>
+<li>그 Validation 줄들에서 <b>흔한 후보가 실제 정답인 비율</b>과 <b>모델이 흔한 후보를 1등으로 고른 비율</b>을 비교한다.</li>
+<li><b>test는 쓰지 않았다.</b></li>
+</ul>
 <div class="two">
 <figure><div class="figin"><svg viewBox="0 0 470 206" role="img" aria-label="가장 흔한 C3 후보를 고른 비율">
 <line x1="132.0" y1="10" x2="132.0" y2="166" stroke="#eceef2"/>
@@ -251,7 +258,7 @@ Train에서 가장 흔했던 C3를 가진 후보를 고르는 비율도 기존 3
 <text x="122" y="145.0" font-size="13" text-anchor="end" fill="#14181f">② far</text>
 <rect x="132.0" y="128" width="230.1" height="26" rx="3" fill="#c46a00"/>
 <text x="370.1" y="145.0" font-size="13" font-weight="700" fill="#14181f" paint-order="stroke" stroke="#fff" stroke-width="4">37.24%</text>
-</svg></div><figcaption><b>C3 기준</b>, seed 42. 점선 = 실제 정답 비율.</figcaption></figure>
+</svg></div><figcaption><b>C3 기준</b>, Validation 120,795줄, seed 42. 점선 = 실제 정답 비율.</figcaption></figure>
 <figure><div class="figin"><svg viewBox="0 0 470 206" role="img" aria-label="가장 흔한 (C1, C2) 후보를 고른 비율">
 <line x1="132.0" y1="10" x2="132.0" y2="166" stroke="#eceef2"/>
 <text x="132.0" y="182" font-size="12" text-anchor="middle" fill="#5b6577">0%</text>
@@ -277,7 +284,7 @@ Train에서 가장 흔했던 C3를 가진 후보를 고르는 비율도 기존 3
 <text x="122" y="145.0" font-size="13" text-anchor="end" fill="#14181f">② far</text>
 <rect x="132.0" y="128" width="216.8" height="26" rx="3" fill="#c46a00"/>
 <text x="356.8" y="145.0" font-size="13" font-weight="700" fill="#14181f" paint-order="stroke" stroke="#fff" stroke-width="4">35.10%</text>
-</svg></div><figcaption><b>(C1, C2) 기준</b>, seed 42. 점선 = 실제 정답 비율.</figcaption></figure>
+</svg></div><figcaption><b>(C1, C2) 기준</b>, Validation 106,766줄, seed 42. 점선 = 실제 정답 비율.</figcaption></figure>
 </div>
 <div class="two">
 <div>
@@ -285,7 +292,7 @@ Train에서 가장 흔했던 C3를 가진 후보를 고르는 비율도 기존 3
 <tr><th>C3 기준</th><th class="n">seed 42</th><th class="n">seed 123</th><th class="n">seed 2026</th><th class="n">중앙값</th></tr>
 <tr><td>기준</td><td class="n">33.45%</td><td class="n">34.72%</td><td class="n">34.69%</td><td class="n">610 / 675 / 658</td></tr><tr><td>기존 소프트 타깃</td><td class="n">37.45%</td><td class="n">39.13%</td><td class="n">37.15%</td><td class="n">714 / 740 / 690</td></tr><tr class="hl"><td><b>① flip</b></td><td class="n">37.19%</td><td class="n">–</td><td class="n">–</td><td class="n">714</td></tr><tr class="hl"><td><b>② far</b></td><td class="n">37.24%</td><td class="n">–</td><td class="n">–</td><td class="n">714</td></tr><tr><td>그 후보가 실제 정답</td><td class="n">21.40%</td><td colspan="3"></td></tr>
 </table></div>
-<p class="smt">중앙값 = 모델이 고른 후보 C3의 Train 정답 횟수(seed 42 / 123 / 2026). 실제 정답 후보의 중앙값은 446.</p>
+<p class="smt">중앙값 = Validation 122,404줄 전체에서, 모델이 1등으로 고른 후보 C3의 Train 정답 횟수를 모은 중앙값(seed 42 / 123 / 2026). 같은 줄들의 실제 정답 후보 C3로 세면 446.</p>
 </div>
 <div>
 <div class="tbl"><table style="min-width:0">
