@@ -223,7 +223,7 @@ def fig_fusion():
         ("SID 점수 (레벨)", "log P(c1) + a2·log P(c2|c1)", "+ a3·log P(c3|c1,c2)", "Transformer", "#e8f1fc", H_C),
         ("λ · 인기", "ln(1 + 직전 12시간", "전체 사용자 클릭 수)", "SID 안 씀", "#f3f4f6", SUB),
         ("μ · 나이", "ln(1 + 발행 후 시간)", "", "SID 안 씀", "#f3f4f6", SUB),
-        ("c · 매칭", "history 50개의 사건 (c1, c2)", "비율표에서 후보 사건 비율", "SID 씀 · 사용자별", "#e8f1fc", H_C),
+        ("c · 카테고리 비율", "history 50개 중 후보와", "같은 카테고리(c1) 비율, 시간 가중", "SID 안 씀 · 사용자별", "#f3f4f6", SUB),
     ]
     bw, gap = 210, 28
     for i, (a, b, c, tag, f, s) in enumerate(terms):
@@ -237,15 +237,15 @@ def fig_fusion():
         if i < 3:
             out.append(t(x + bw + gap / 2, y + 62, "+", 24, SUB, 700, "middle"))
     yb = y + 136
-    out.append(t(14, yb + 4, "고른 값 (seed 3개 중 많이 나온 값)", 14, SUB, 600))
-    rows = [("실험 H", H_C, "a2 0.5 · a3 0.05 · λ 3 · μ −0.2 · c 32 (τ ∞ · ν 0.2)"),
-            ("실험 R", R_C, "a2 1 · a3 0.05 · λ 3 · μ −0.5 · c 16 (τ ∞ · ν 0.2)")]
+    out.append(t(14, yb + 4, "고른 값 (seed 3개 중 많이 나온 값, * 셋이 모두 달라 중앙값)", 14, SUB, 600))
+    rows = [("실험 H", H_C, "a2 0.75 · a3 0.05* · λ 5 · μ −1 · τ 336시간 · c 8"),
+            ("실험 R", R_C, "a2 0.75 · a3 0.1* · λ 3 · μ −0.2* · τ 336시간* · c 4")]
     for i, (n, col, v) in enumerate(rows):
         yy = yb + 16 + i * 30
         out.append(box(14, yy, 74, 24, "#fff", col, 6, 1.4))
         out.append(t(51, yy + 17, n, 13, col, 700, "middle"))
         out.append(t(100, yy + 17, v, 13.5, INK))
-    out.append(t(14, yb + 92, "모든 값은 validation Top-1로 고르고, test에는 한 번만 적용 (재학습 없음).  사건인기(w)는 validation이 0을 골라 최종에서 빠짐.", 13, SUB))
+    out.append(t(14, yb + 92, "모든 값은 validation Top-1로 고르고 test에는 한 번만 적용 (재학습 없음).  사건인기는 validation이 0을 골라 빠졌고, 매칭은 카테고리 비율로 바꿈.", 13, SUB))
     h = yb + 104
     return f'<svg width="{W}" height="{h}" viewBox="0 0 {W} {h}">{"".join(out)}</svg>'
 
@@ -298,9 +298,10 @@ def fig_window():
 # ---------------------------------------------------------------- 그림 7 단계별 결과 (막대)
 def fig_steps():
     groups = [("SID Transformer 단독", 27.67, 27.51), ("인기·나이 (SID 없음)", 43.88, 43.91),
-              ("+SID", 44.78, 44.86), ("+매칭", 45.49, 45.47), ("+레벨 = 최종", 45.71, 45.84)]
-    others = [("공개 TIGER (우리 설정)", 20.19, 20.63, "pair"), ("NRMS 단독", 25.06, None, "one"),
-              ("NRMS + 인기·나이", 44.01, None, "one")]
+              ("인기·나이 + 카테고리 (SID 없음)", 45.50, 45.53, "light"),
+              ("+SID", 44.78, 44.86), ("+카테고리", 45.81, 46.02), ("+레벨 = 최종", 45.90, 46.27)]
+    others = [("공개 TIGER (우리 설정)", 20.19, 20.63, "pair"), ("NRMS 단독 (제목)", 25.06, None, "one"),
+              ("NAML 단독", 29.31, None, "one"), ("NRMS + 인기·나이", 44.01, None, "one")]
     L, Rr, T, B = 70, W - 20, 40, 320
     ymax = 50
     def Y(v): return B - v / ymax * (B - T)
@@ -312,18 +313,21 @@ def fig_steps():
     out.append(t(L - 52, T - 18, "test Top-1 (%)", 13.5, SUB, 600))
     n = len(groups) + len(others)
     gw = (Rr - L) / n
-    bw = 34
+    bw = 30
     def bar(x, v, col):
         y = Y(v)
         return (f'<path d="M{x},{B} L{x},{y + 4} Q{x},{y} {x + 4},{y} L{x + bw - 4},{y} Q{x + bw},{y} {x + bw},{y + 4} L{x + bw},{B} Z" fill="{col}"/>')
-    for i, (lab, h, r) in enumerate(groups):
+    for i, g in enumerate(groups):
+        lab, h, r = g[:3]
+        light = len(g) > 3
         cx = L + gw * (i + 0.5)
-        out.append(bar(cx - bw - 1, h, H_C))
-        out.append(bar(cx + 1, r, R_C))
+        out.append(bar(cx - bw - 1, h, "#9fc5f0" if light else H_C))
+        out.append(bar(cx + 1, r, "#f8b48f" if light else R_C))
         out.append(t(cx - bw / 2 - 1, Y(h) - 6, f"{h:.2f}", 11, INK, 600, "middle"))
         out.append(t(cx + bw / 2 + 1, Y(r) - 6, f"{r:.2f}", 11, INK, 600, "middle"))
-        for k, part in enumerate(lab.split(" (")):
-            out.append(t(cx, B + 20 + k * 17, part if k == 0 else "(" + part, 12.5, INK if k == 0 else SUB, 600 if k == 0 else 400, "middle"))
+        parts = lab.replace(" + 카테고리", "\n+ 카테고리").replace(" (", "\n(").split("\n")
+        for k, part in enumerate(parts):
+            out.append(t(cx, B + 20 + k * 16, part, 12, INK if k == 0 else SUB, 600 if k == 0 else 400, "middle"))
     # 구분선
     xs = L + gw * len(groups)
     out.append(f'<line x1="{xs}" y1="{T}" x2="{xs}" y2="{B + 40}" stroke="{LINE}" stroke-width="1"/>')
@@ -344,7 +348,7 @@ def fig_steps():
             out.append(t(cx, B + 20 + k * 17, part, 12.5, INK if k == 0 else SUB, 600 if k == 0 else 400, "middle"))
     out.append(f'<line x1="{L}" y1="{B}" x2="{Rr}" y2="{B}" stroke="{LINE}" stroke-width="1"/>')
     # 범례
-    lg = [(H_C, "실험 H"), (R_C, "실험 R"), (GRAY, "SID를 쓰지 않는 모델 (NRMS)")]
+    lg = [(H_C, "실험 H"), (R_C, "실험 R"), ("#9fc5f0", "SID 안 쓴 기준선 · TIGER"), (GRAY, "NRMS · NAML")]
     out.append(f'<line x1="{Rr - 150}" y1="15" x2="{Rr - 124}" y2="15" stroke="{SUB}" stroke-width="1" stroke-dasharray="3 3"/>')
     out.append(t(Rr - 118, 20, "무작위 20%", 13, INK))
     x = L + 120
@@ -352,7 +356,7 @@ def fig_steps():
         out.append(f'<rect x="{x}" y="8" width="14" height="14" rx="3" fill="{col}"/>')
         out.append(t(x + 20, 20, lab, 13, INK))
         x += 40 + len(lab) * 10
-    h = B + 64
+    h = B + 72
     return f'<svg width="{W}" height="{h}" viewBox="0 0 {W} {h}">{"".join(out)}</svg>'
 
 
