@@ -118,17 +118,16 @@ td.pos{color:var(--good)} td.neg{color:var(--bad)}
 </style></head><body><main>
 <div class="eyebrow">arXiv 2611.16404v1 · 2026.11 · Zou et al. · Alibaba International Digital Commerce · Nankai University</div>
 <h1>ReSID 논문 다시 읽기</h1>
-<p class="meta"><b>v17 · 2026-12-20</b> · ReSID: Rethinking Long-Tail Retrieval in Generative Recommendation through item Reachability. 개념마다 그림 한 장으로 따라가요. 실험 숫자는 논문 값이고, 작은 숫자 예시는 이해를 돕는 설명용 값이에요.</p>
+<p class="meta"><b>v18 · 2026-12-20</b> · ReSID: Rethinking Long-Tail Retrieval in Generative Recommendation through item Reachability. 개념마다 그림 한 장으로 따라가요. 실험 숫자는 논문 값이고, 작은 숫자 예시는 이해를 돕는 설명용 값이에요.</p>
 <div class="summary">
 <p class="lead"><b>한 줄 요약.</b> SID로 추천하는 모델이 드문(tail) 기사를 못 찾는 건 <span>학습된 신경망이 tail을 몰라서라기보다, <b>그 확률로 길을 찾는 beam·매칭 규칙이 일찍 버려서</b></span>예요. ReSID는 <b>병렬 SID + 인기도를 뺀 beam 점수 + 부분 일치</b>로, 모델을 다시 학습하지 않고 tail을 살려요.</p>
 </div>
-<div class="changes"><h4>이번에 바뀐 곳 (v16 → v17)</h4>
-<ul><li><a href="#s2-pitable">2절 ④ ㉠</a>: π 표를 "키 → 다음 코드별 정답 횟수"로 다시 설명. 실제 표 3개의 모습, "시작점 줄"은 표 1의 키 ( )라는 점, train 줄 하나가 표마다 한 칸씩 +1 되는 예와 255 칸이 큰 이유</li>
-<li><a href="#s2-mean">2절 ④ ㉡</a>: 벡터 "크기"(노름)의 뜻, 평균 벡터 m + 차이 d, 비유, 그림 2-④c, 코사인 0.757 어림 계산</li>
-<li>그림 2-④a·2-④b의 문구: "시작점" → "표 1의 키 ( )", "길이" → "크기(노름)"</li></ul>
+<div class="changes"><h4>이번에 바뀐 곳 (v17 → v18)</h4>
+<ul><li><a href="#s2-piphi">2절 ⑦</a>: π(소문자, 인기도)와 Φ(대문자, 사용자 의미 점수) 구분 표, Φ가 만들어지는 순서(PCA는 t까지), 같은 코드 96의 π 보정과 Φ 보너스 실제 숫자</li>
+<li>12절 첫머리: Φ는 11절의 π와 다른 값이라는 안내 한 줄</li></ul>
 <p>노란 배경이 바뀐 곳이에요.</p></div>
-<div class="changes" style="background:var(--panel);border-color:var(--line)"><h4 style="color:var(--muted)">지난 버전 (v15 → v16)</h4>
-<ul><li>2절 ④ ㉠에 π 표 구조(자리마다 표, 앞부분마다 줄, 다음 코드마다 칸)</li></ul></div>
+<div class="changes" style="background:var(--panel);border-color:var(--line)"><h4 style="color:var(--muted)">지난 버전 (v16 → v17)</h4>
+<ul><li>2절 ④ ㉠ π 표의 키 설명과 실제 표 모습, 2절 ④ ㉡ 평균 벡터(크기 82.4)와 코사인 0.757 설명, 그림 2-④c</li></ul></div>
 <nav class="toc"><a href="#s1"><span class="no">1</span>한눈에 보기</a><a href="#s2"><span class="no">2</span>SID로 추천한다는 것</a><a href="#s3"><span class="no">3</span>쏠린 분포: 흔한 기사와 드문 기사</a><a href="#s4"><span class="no">4</span>빠듯한 예산: beam이 드문 기사를 자른다</a><a href="#s5"><span class="no">5</span>도달성이란</a><a href="#s6"><span class="no">6</span>기존 연구와 무엇이 다른가</a><a href="#s7"><span class="no">7</span>발견 ① 직렬 SID vs 병렬 SID</a><a href="#s8"><span class="no">8</span>발견 ② 틀려도 맞는 자리가 남는다</a><a href="#s9"><span class="no">9</span>발견 ③ beam이 먼저 버린다</a><a href="#s10"><span class="no">10</span>ReSID 한 장 그림</a><a href="#s11"><span class="no">11</span>장치 ① 인기도 보정</a><a href="#s12"><span class="no">12</span>장치 ② 사용자 의미 점수</a><a href="#s13"><span class="no">13</span>장치 ③ 부분 일치와 순위</a><a href="#s14"><span class="no">14</span>실험은 무엇으로 쟀나</a><a href="#s15"><span class="no">15</span>결과</a><a href="#s16"><span class="no">16</span>읽을 때 주의할 점</a><a href="#s17"><span class="no">17</span>우리 연구와 연결</a></nav>
 
 <h2 id="s1"><span class="no">1</span>한눈에 보기</h2>
@@ -303,7 +302,7 @@ td.pos{color:var(--good)} td.neg{color:var(--bad)}
 <tr><td>…</td><td>…</td><td>…</td><td>…</td></tr>
 <tr><td>6번째 자리용</td><td>(2, 8, 1, 3, 4), … 5자리 앞부분마다</td><td>16칸</td><td>카탈로그에 실제로 있는 5자리 앞부분 수</td></tr>
 </table></div>
-<div class="chg" style="margin:12px 0;padding:4px 0"><span class="chg-tag">v17에서 바뀜</span>
+<div style="margin:12px 0;padding:4px 0">
 <p><b>실제 모습 (그림 2-④a의 3자리 SID, 표 3개)</b>: 표마다 "키 → 다음 코드별 정답 횟수 한 줄"이에요.</p>
 <pre style="background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:12.5px;line-height:1.6;overflow-x:auto">표 1  (1번째 코드를 고를 때)
   키 ( )          → [0: 11, …, 39: 762, …, 96: 406, …, 255: 2682]   ← 256칸, 키는 이것 하나뿐
@@ -340,7 +339,7 @@ td.pos{color:var(--good)} td.neg{color:var(--bad)}
 <h4 id="s2-t" style="margin-top:6px">준비물 ㉡ 텍스트 벡터 t: 왜 PCA를 하나 (실제 데이터)</h4>
 <p>공개 데이터 Office 상품의 실제 Qwen 임베딩(3,459개)으로 계산했어요. PCA를 하는 이유는 논문·코드에 적혀 있지 않아서, 아래는 계산 결과를 보고 한 <b>해석</b>이에요.</p>
 <div class="fig"><div class="scroll"><div class="wide"><svg viewBox="0 0 940 356" role="img" aria-label="PCA 전후 상품 간 코사인 유사도 비교, 실제 Office 데이터"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker><marker id="aha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-a"/></marker></defs><text x="20" y="26" font-size="13.5" text-anchor="start" font-weight="700">기준: 펜A (Paper Mate Flair 펜)와의 코사인 유사도 · 실제 Office 상품 임베딩</text><text x="250" y="56" font-size="12.5" text-anchor="middle" class="tx-m" font-weight="700">PCA 전: x (2,560차원) 그대로</text><text x="640" y="56" font-size="12.5" text-anchor="middle" class="tx-a" font-weight="700">PCA 후: 평균 빼고 128차원 = t</text><line x1="150" y1="66" x2="150" y2="236" class="axis"/><line x1="600" y1="66" x2="600" y2="236" class="axis"/><text x="20" y="89" font-size="12.5" text-anchor="start" font-weight="700">펜B</text><text x="20" y="103" font-size="9.5" text-anchor="start" class="tx-m">같은 브랜드 다른 펜</text><rect x="150" y="77" width="196.0" height="16" rx="2" class="f-o" /><text x="352.0" y="90" font-size="12" text-anchor="start" font-weight="650">0.98</text><rect x="600" y="77" width="218.4" height="16" rx="2" class="f-a" /><text x="824.4" y="90" font-size="12" text-anchor="start" class="tx-a" font-weight="700">+0.91</text><text x="20" y="121" font-size="12.5" text-anchor="start" font-weight="700">형광펜</text><text x="20" y="135" font-size="9.5" text-anchor="start" class="tx-m">Zebra 형광펜 3색</text><rect x="150" y="109" width="172.0" height="16" rx="2" class="f-o" /><text x="328.0" y="122" font-size="12" text-anchor="start" font-weight="650">0.86</text><rect x="600" y="109" width="86.39999999999999" height="16" rx="2" class="f-a" /><text x="692.4" y="122" font-size="12" text-anchor="start" class="tx-a" font-weight="700">+0.36</text><text x="20" y="153" font-size="12.5" text-anchor="start" font-weight="700">스테이플러</text><text x="20" y="167" font-size="9.5" text-anchor="start" class="tx-m">Rapesco 스테이플러</text><rect x="150" y="141" width="162.0" height="16" rx="2" class="f-o" /><text x="318.0" y="154" font-size="12" text-anchor="start" font-weight="650">0.81</text><rect x="576.0" y="141" width="24.0" height="16" rx="2" class="f-t" /><text x="606" y="154" font-size="12" text-anchor="start" class="tx-t" font-weight="700">-0.10</text><text x="20" y="185" font-size="12.5" text-anchor="start" font-weight="700">계산기</text><text x="20" y="199" font-size="9.5" text-anchor="start" class="tx-m">TI-84 그래픽 계산기</text><rect x="150" y="173" width="142.0" height="16" rx="2" class="f-o" /><text x="298.0" y="186" font-size="12" text-anchor="start" font-weight="650">0.71</text><rect x="552.0" y="173" width="48.0" height="16" rx="2" class="f-t" /><text x="606" y="186" font-size="12" text-anchor="start" class="tx-t" font-weight="700">-0.20</text><text x="20" y="217" font-size="12.5" text-anchor="start" font-weight="700">잉크</text><text x="20" y="231" font-size="9.5" text-anchor="start" class="tx-m">HP 잉크 카트리지</text><rect x="150" y="205" width="162.0" height="16" rx="2" class="f-o" /><text x="318.0" y="218" font-size="12" text-anchor="start" font-weight="650">0.81</text><rect x="595.2" y="205" width="4.8" height="16" rx="2" class="f-t" /><text x="606" y="218" font-size="12" text-anchor="start" class="tx-t" font-weight="700">-0.02</text><text x="150" y="254" font-size="12" text-anchor="start" class="tx-bad" font-weight="650">다 0.7~1.0: 펜이나 계산기나 비슷해 보임</text><text x="460" y="254" font-size="12" text-anchor="start" class="tx-good" font-weight="650">같은 종류만 높고, 다른 종류는 0 근처나 음수</text><rect x="20" y="272" width="900" height="74" rx="8" class="box" /><text x="34" y="294" font-size="12" text-anchor="start">왜 이렇게 되나: 상품 벡터의 크기(노름)는 평균 94.7, 모든 상품을 평균 낸 벡터의 크기는 82.4예요. 대부분이 공통 성분이에요.</text><text x="34" y="314" font-size="12" text-anchor="start" class="tx-a" font-weight="650">아무 두 상품의 코사인 평균: PCA 전 0.757 → 평균을 빼고 PCA한 뒤 0.001. 공통 성분을 빼야 '무슨 상품인가'의 차이가 보여요.</text><text x="34" y="334" font-size="12" text-anchor="start" class="tx-m">128차원으로 줄여도 원래 차이(분산)의 83.9%가 남아요. 그리고 q(128차원)와 바로 내적할 수 있어요.</text></svg></div></div><div class="cap"><b>그림 2-④b.</b> 펜A와 다른 상품의 코사인 유사도. 왼쪽은 원래 벡터 x, 오른쪽은 평균을 빼고 128차원으로 줄여 길이 1로 만든 t. 정확한 SVD로 계산했고, 공개 코드는 근사 PCA라 소수점 아래가 조금 다를 수 있어요.</div></div>
-<div class="chg" style="margin:16px 0;padding:4px 0"><span class="chg-tag">v17에서 바뀜</span>
+<div style="margin:16px 0;padding:4px 0">
 <p id="s2-mean"><b>상품 벡터의 "크기 94.7"과 평균 벡터의 "크기 82.4"는 무슨 뜻인가</b></p>
 <ul>
 <li><b>크기(노름)</b>는 차원 수가 아니라 화살표의 길이예요. 숫자마다 제곱해 더하고 루트를 씌워요. 예: (3, 4) → √(3² + 4²) = 5. 상품 벡터는 모두 2,560차원이고, 크기는 상품마다 조금씩 달라 평균 94.7이에요.</li>
@@ -427,6 +426,24 @@ td.pos{color:var(--good)} td.neg{color:var(--bad)}
 </div>
 
 <h4>⑦ 추론: 사용자 한 명에게 200개 추천</h4>
+<div class="chg" style="margin:12px 0 16px;padding:4px 0"><span class="chg-tag">v18에서 바뀜</span>
+<p id="s2-piphi"><b>먼저 구분: π(소문자 파이)와 Φ(대문자 파이)는 다른 값이에요</b></p>
+<div class="tbl"><table>
+<tr><th>기호</th><th>뜻</th><th>무엇으로 만드나</th><th>사용자마다 다른가</th><th>점수에 넣는 법</th></tr>
+<tr><td><b>π</b>(v | p)</td><td>인기도: 앞부분 p 다음에 코드 v가 train 정답으로 나온 비율</td><td>train 정답 횟수만 (④ ㉠). PCA 안 씀</td><td>아니요, 모두 같은 표</td><td>− 0.5 × ln π (드물수록 많이 올림, 11절)</td></tr>
+<tr><td><b>Φ</b>(p)</td><td>사용자 의미 점수: 가지 p 아래 상품들이 이 사용자와 얼마나 맞나</td><td>q(⑥)와 t(④ ㉡, <b>PCA 결과</b>) + 나무</td><td>예, q가 사용자마다 달라요</td><td>+ 0.4 × (Φ(p‖v) − Φ(p)) (12절)</td></tr>
+</table></div>
+<pre style="background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:12.5px;line-height:1.6;overflow-x:auto">상품 텍스트 → Qwen 벡터 x (2,560) → [PCA] → t (128, 크기 1)      ← PCA는 여기까지
+사용자 이력 → 트랜스포머 인코더 → [B-2 선형층] → q (128, 크기 1)
+
+Φ(가지) = log( 가지 아래 상품들의 exp(q · t ÷ 0.07) 평균 )
+보너스  = 0.4 × ( Φ(p‖v) − Φ(p) )        p‖v = 앞부분 p 뒤에 코드 v를 붙인 가지</pre>
+<ul>
+<li>Φ(p‖v) − Φ(p)는 PCA 결과가 아니라, PCA가 만든 t를 재료로 쓰는 값이에요. q, 나무, ÷ 0.07이 함께 들어가요.</li>
+<li>실제 예(12절 그림 15-1): 형광펜 가지 Φ(96) = 9.76, 전체 Φ( ) = 7.20 → 보너스 0.4 × (9.76 − 7.20) = +1.02. 같은 코드 96의 π 보정은 train 횟수 406번에서 나온 +2.28이에요(그림 2-④a).</li>
+<li>한 단계에 더하는 점수 = log softmax( logit <b>− 0.5 × ln π(v | p)</b> ) <b>+ 0.4 × (Φ(p‖v) − Φ(p))</b>: 앞은 인기도 할인(16개 코드끼리 softmax), 뒤는 취향 보너스예요.</li>
+</ul>
+</div>
 <ol>
 <li>이력을 인코더에 <b>한 번</b> 넣어요 → 디코더가 볼 출력 10개, 그리고 ⑥의 선형층으로 q</li>
 <li>q와 텍스트 벡터 t로 나무의 모든 앞부분 p에 대해 Φ(p) = log(p 아래 아이템들의 exp(q · t ÷ 0.07) 평균)을 미리 계산해요(12절).</li>
@@ -547,6 +564,7 @@ td.pos{color:var(--good)} td.neg{color:var(--bad)}
 
 <h2 id="s12"><span class="no">12</span>장치 ② 사용자 의미 점수</h2>
 <div class="fig"><div class="scroll"><div class="wide"><svg viewBox="0 0 780 272" role="img" aria-label="앞부분별 사용자 의미 점수 Φ와 증가분 예시"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker><marker id="aha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah-a"/></marker></defs><rect x="30" y="110" width="100" height="44" rx="6" class="box-a" /><text x="80" y="128" font-size="13" text-anchor="middle" font-weight="650">앞부분 2</text><text x="80" y="146" font-size="12" text-anchor="middle" class="tx-m">Φ = 2.96</text><line x1="130" y1="132" x2="248" y2="54" class="ln" marker-end="url(#ah)"/><rect x="250" y="30" width="110" height="48" rx="6" class="box-g" /><text x="305" y="50" font-size="13" text-anchor="middle" font-weight="650">2→5</text><text x="305" y="68" font-size="12" text-anchor="middle" class="tx-m">Φ = 3.62</text><line x1="360" y1="54" x2="400" y2="54" class="ln" marker-end="url(#ah)"/><circle cx="420" cy="54" r="16" class="f-good"/><text x="420" y="59" font-size="11.5" text-anchor="middle" class="tx-w" font-weight="650">0.8</text><circle cx="490" cy="54" r="16" class="f-good"/><text x="490" y="59" font-size="11.5" text-anchor="middle" class="tx-w" font-weight="650">0.6</text><text x="560" y="48" font-size="11.5" text-anchor="start" class="tx-m">그 아래 기사들과 사용자 유사도</text><text x="560" y="66" font-size="13" text-anchor="start" class="tx-good" font-weight="700">증가분 × β = +0.26</text><line x1="130" y1="132" x2="248" y2="210" class="ln" marker-end="url(#ah)"/><rect x="250" y="186" width="110" height="48" rx="6" class="box" /><text x="305" y="206" font-size="13" text-anchor="middle" font-weight="650">2→8</text><text x="305" y="224" font-size="12" text-anchor="middle" class="tx-m">Φ = 0.28</text><line x1="360" y1="210" x2="400" y2="210" class="ln" marker-end="url(#ah)"/><circle cx="420" cy="210" r="16" class="f-o"/><text x="420" y="215" font-size="11.5" text-anchor="middle" class="tx-w" font-weight="650">0.1</text><circle cx="490" cy="210" r="16" class="f-o"/><text x="490" y="215" font-size="11.5" text-anchor="middle" class="tx-w" font-weight="650">0.0</text><text x="560" y="204" font-size="11.5" text-anchor="start" class="tx-m">그 아래 기사들과 사용자 유사도</text><text x="560" y="222" font-size="13" text-anchor="start" class="tx-bad" font-weight="700">증가분 × β = -1.07</text><text x="30" y="262" font-size="11.5" text-anchor="start" class="tx-m">Φ = log(평균 exp(유사도 / τ)) · τ = 0.2, β = 0.4 · 설명용 예시</text></svg></div></div><div class="cap"><b>그림 15.</b> 사용자 의미 점수(설명용 예시). 앞부분 2 아래 기사 4개의 사용자 유사도가 0.8, 0.6, 0.1, 0.0이에요. 2→5 아래에는 취향에 가까운 두 기사, 2→8 아래에는 먼 두 기사가 있어요. 가지로 들어갈 때 Φ가 오르면 보너스, 내리면 벌점을 β = 0.4만큼 받아요(2→5: +0.26, 2→8: -1.07).</div></div>
+<p class="chg-in" style="display:block">여기의 Φ(대문자)는 11절의 π(소문자, 인기도)와 다른 값이에요. 차이는 2절 ⑦의 표에 있어요.</p>
 <p>인기도만 깎으면 사용자와 상관없는 아무 tail이나 남아요. 그래서 "이 가지 아래 기사들이 이 사용자 취향과 맞나"를 더해요.</p>
 <p class="small muted">q를 만드는 법은 2절 ⑥, 텍스트 벡터 t와 PCA는 2절 ④에 있어요. 공개 코드의 온도는 0.07이고, 그림 15는 보기 쉽게 0.2를 썼어요.</p>
 <div style="margin:24px 0;padding:4px 0">
