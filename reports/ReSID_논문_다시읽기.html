@@ -95,14 +95,34 @@ td.pos{color:var(--good)} td.neg{color:var(--bad)}
 .abs>div:nth-child(-n+3){border-top:0;background:var(--panel);font-weight:650}
 .abs .k{color:var(--accent);font-weight:700;text-align:center}
 .abs .en{color:var(--muted);font-size:13px}
+.chg{background:#fff3bf!important;box-shadow:0 0 0 8px #fff3bf;border-radius:4px}
+.chg-tag{display:inline-block;font-size:11.5px;font-weight:700;color:#7a5a00;background:#ffe27a;border-radius:999px;padding:0 9px;margin-bottom:4px}
+.changes{background:#fff3bf;border:1px solid #f0d36b;border-radius:12px;padding:12px 18px;margin:18px 0}
+.changes h4{margin:0 0 4px;font-size:14.5px;color:#7a5a00}
+.changes ul{margin:4px 0}
+.changes p{margin:2px 0;font-size:13px;color:#7a5a00}
+@media print{
+  body{font-size:13.5px}
+  main{padding-block:0}
+  .scroll{overflow:visible}
+  .fig .wide,.fig .mid,.fig .nar{min-width:0}
+  .fig,figure,.note,.card,.kv div,table,.changes{break-inside:avoid}
+  h2,h3{break-after:avoid}
+  .controls{display:none}
+  .chg{box-shadow:none;padding:8px}
+  a{text-decoration:none}
+}
 @media(max-width:640px){.abs{grid-template-columns:28px minmax(0,1fr)}.abs .en{grid-column:2}.abs>div:nth-child(3){display:none}}
 </style></head><body><main>
 <div class="eyebrow">arXiv 2611.16404v1 · 2026.11 · Zou et al. · Alibaba International Digital Commerce · Nankai University</div>
 <h1>ReSID 논문 다시 읽기</h1>
-<p class="meta">ReSID: Rethinking Long-Tail Retrieval in Generative Recommendation through item Reachability. 개념마다 그림 한 장으로 따라가요. 실험 숫자는 논문 값이고, 작은 숫자 예시는 이해를 돕는 설명용 값이에요.</p>
+<p class="meta"><b>v3 · 2026-12-20</b> · ReSID: Rethinking Long-Tail Retrieval in Generative Recommendation through item Reachability. 개념마다 그림 한 장으로 따라가요. 실험 숫자는 논문 값이고, 작은 숫자 예시는 이해를 돕는 설명용 값이에요.</p>
 <div class="summary">
 <p class="lead"><b>한 줄 요약.</b> SID로 추천하는 모델이 드문(tail) 기사를 못 찾는 건 모델이 몰라서라기보다 <b>추론 과정이 일찍 버려서</b>예요. ReSID는 <b>병렬 SID + 인기도를 뺀 beam 점수 + 부분 일치</b>로, 모델을 다시 학습하지 않고 tail을 살려요.</p>
 </div>
+<div class="changes"><h4>이번에 바뀐 곳 (v2 → v3)</h4>
+<ul><li><a href="#s2">2절</a>: 우리(1pos4neg)와 같은 점·다른 점 표 추가 ("우리 SID도 같은 개념" 한 줄을 대신함)</li></ul>
+<p>노란 배경이 바뀐 곳이에요. 다음 버전에서는 그때 바뀐 곳만 노랗게 표시해요.</p></div>
 <nav class="toc"><a href="#s1"><span class="no">1</span>한눈에 보기</a><a href="#s2"><span class="no">2</span>SID로 추천한다는 것</a><a href="#s3"><span class="no">3</span>쏠린 분포: 흔한 기사와 드문 기사</a><a href="#s4"><span class="no">4</span>빠듯한 예산: beam이 드문 기사를 자른다</a><a href="#s5"><span class="no">5</span>도달성이란</a><a href="#s6"><span class="no">6</span>기존 연구와 무엇이 다른가</a><a href="#s7"><span class="no">7</span>발견 ① 직렬 SID vs 병렬 SID</a><a href="#s8"><span class="no">8</span>발견 ② 틀려도 맞는 자리가 남는다</a><a href="#s9"><span class="no">9</span>발견 ③ beam이 먼저 버린다</a><a href="#s10"><span class="no">10</span>ReSID 한 장 그림</a><a href="#s11"><span class="no">11</span>장치 ① 인기도 보정</a><a href="#s12"><span class="no">12</span>장치 ② 사용자 의미 점수</a><a href="#s13"><span class="no">13</span>장치 ③ 부분 일치와 순위</a><a href="#s14"><span class="no">14</span>실험은 무엇으로 쟀나</a><a href="#s15"><span class="no">15</span>결과</a><a href="#s16"><span class="no">16</span>읽을 때 주의할 점</a><a href="#s17"><span class="no">17</span>우리 연구와 연결</a></nav>
 
 <h2 id="s1"><span class="no">1</span>한눈에 보기</h2>
@@ -120,15 +140,15 @@ td.pos{color:var(--good)} td.neg{color:var(--bad)}
 <li>기사 하나 = 코드 몇 자리(SID) = 나무 위의 길 하나예요. 비슷한 기사는 앞자리 길을 같이 써요.</li>
 <li>ReSID에서 추천은 모델이 <b>길을 한 자리씩 생성하기</b>예요. 이걸 생성형 추천이라고 해요.</li>
 </ul>
-<div class="note"><p><b>우리(1pos4neg)와 같은 점, 다른 점.</b></p>
+<div class="note chg"><span class="chg-tag">v3에서 바뀜</span><p><b>우리(1pos4neg)와 같은 점, 다른 점.</b></p>
 <div class="tbl"><table>
-<tr><th></th><th>ReSID</th><th>우리</th><th>같나</th></tr>
-<tr><td>기사 표현</td><td>SID = 나무 위의 길</td><td>(c1, c2, c3, c4) = 나무 위의 길</td><td class="pos"><b>같음</b></td></tr>
-<tr><td>모델이 내는 것</td><td>자리마다 확률 P(c1), P(c2|c1), P(c3|c1,c2) …</td><td>똑같이 자리마다 확률 P(c1), P(c2|c1), P(c3|c1,c2)</td><td class="pos"><b>같음</b></td></tr>
-<tr><td>길의 점수</td><td>자리별 log 확률의 합</td><td>S = log P(c1) + log P(c2|c1) + log P(c3|c1,c2)</td><td class="pos"><b>같음</b></td></tr>
-<tr><td>확률을 어디에 쓰나</td><td>갈림길마다 코드를 <b>골라</b> 새 길을 만듦(생성)</td><td>후보 5개의 길이 이미 주어져 있고, 그 길의 확률을 <b>읽어서 채점</b>만 함</td><td class="neg"><b>다름</b></td></tr>
-<tr><td>가지치기</td><td>매 단계 상위 B개만 남기고 버림(beam)</td><td>없음. 5개 모두 끝까지 점수를 받음</td><td class="neg"><b>다름</b></td></tr>
-<tr><td>결과</td><td>만든 길 끝의 기사</td><td>S가 가장 높은 후보</td><td class="neg"><b>다름</b></td></tr>
+<tr><th></th><th>ReSID</th><th>우리</th><th style="white-space:nowrap">같나</th></tr>
+<tr><td>기사 표현</td><td>SID = 나무 위의 길</td><td>(c1, c2, c3, c4) = 나무 위의 길</td><td class="pos" style="white-space:nowrap"><b>같음</b></td></tr>
+<tr><td>모델이 내는 것</td><td>자리마다 확률 P(c1), P(c2|c1), P(c3|c1,c2) …</td><td>똑같이 자리마다 확률 P(c1), P(c2|c1), P(c3|c1,c2)</td><td class="pos" style="white-space:nowrap"><b>같음</b></td></tr>
+<tr><td>길의 점수</td><td>자리별 log 확률의 합</td><td>S = log P(c1) + log P(c2|c1) + log P(c3|c1,c2)</td><td class="pos" style="white-space:nowrap"><b>같음</b></td></tr>
+<tr><td>확률을 어디에 쓰나</td><td>갈림길마다 코드를 <b>골라</b> 새 길을 만듦(생성)</td><td>후보 5개의 길이 이미 주어져 있고, 그 길의 확률을 <b>읽어서 채점</b>만 함</td><td class="neg" style="white-space:nowrap"><b>다름</b></td></tr>
+<tr><td>가지치기</td><td>매 단계 상위 B개만 남기고 버림(beam)</td><td>없음. 5개 모두 끝까지 점수를 받음</td><td class="neg" style="white-space:nowrap"><b>다름</b></td></tr>
+<tr><td>결과</td><td>만든 길 끝의 기사</td><td>S가 가장 높은 후보</td><td class="neg" style="white-space:nowrap"><b>다름</b></td></tr>
 </table></div>
 <p>설명용 예시: 모델이 P(1자리 = 2) = 0.5, P(2자리 = 8 | 2) = 0.6을 내면, ReSID는 "2를 고르고 8을 고른다"로 길을 만들고, 우리는 후보 SID가 2→8일 때 "이 길의 점수 = log 0.5 + log 0.6"을 계산만 해요.</p>
 <p>그래서 <b>점수가 자리별 합이라는 점</b>(같음)에 기대는 장치, 즉 인기도 보정은 우리에게 옮길 수 있어요. <b>생성·가지치기</b>(다름)에서 생기는 문제, 즉 도달성과 부분 일치는 우리와 관계없어요.</p></div>
