@@ -1,0 +1,36 @@
+<title>점수 높은 오답 방식</title>
+<style>
+:root{--bg:#fff;--ink:#1d2433;--mut:#5b6474;--line:#e3e6ec;--c0:#b8c2d1;--c1:#2c5aa0;--hi:#d1495b;--card:#f7f8fa}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","WenQuanYi Zen Hei",sans-serif;margin:0;padding:24px max(5vw,16px)}
+main{max-width:1040px;margin:0 auto}h1{font-size:30px;margin:0 0 6px}h2{font-size:19px;margin:0 0 12px}
+.sub{color:var(--mut);margin:0 0 18px}.formula{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin-bottom:18px;line-height:1.9;font-size:16px}
+.formula b{color:var(--c1)}.card{border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:16px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}th{color:var(--mut);font-weight:600}
+td:nth-child(2),td:nth-child(3),th:nth-child(2),th:nth-child(3){text-align:right}tr.hrow td{color:var(--hi);font-weight:600}
+.calc{font-size:14px;padding-left:18px;line-height:1.8}.small{font-size:13px;color:var(--mut)}.note{margin:8px 0 0;font-size:15px}
+svg{width:100%;height:auto}.lab{font-size:13px;fill:var(--ink)}.v{font-size:12px;fill:var(--mut)}.b0{fill:var(--c0)}.b1{fill:var(--c1)}.b1.hi{fill:var(--hi)}
+.leg{font-size:13px;color:var(--mut);margin-bottom:4px}.k{display:inline-block;width:12px;height:12px;border-radius:2px;margin:0 4px 0 8px;vertical-align:-1px}.k0{background:var(--c0)}.k1{background:var(--c1)}
+.tag{display:inline-block;font-size:12px;background:#eef2f8;color:var(--c1);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:3px}
+</style>
+<main><h1>점수 높은 오답을 더 세게 밀어내기<span class="tag">설명용 예시</span></h1>
+<p class="sub">후보 5개(정답 1 · 오답 4). 숫자는 이해를 돕기 위해 만든 값이며 실제 데이터가 아님.</p>
+<div class="formula">S = 모델 점수 (후보 SID 의 log P(c1) + log P(c2|c1) + log P(c3|c1,c2)) · p = softmax(S)<br>
+기존 로스: L<sub>rank</sub> = −log p<sub>정답</sub><br>
+추가 로스: L<sub>hard</sub> = max(0, <b>m</b> − (S<sub>정답</sub> − S<sub>최고 오답</sub>))  · S<sub>최고 오답</sub> = 오답 4개 중 가장 높은 점수<br>
+전체: L = L<sub>rank</sub> + <b>μ</b> · L<sub>hard</sub>   (예시에서는 m = 1, μ = 1)</div>
+<section class="card"><h2>예시 1. 헷갈린 줄 — 오답①이 정답과 거의 같은 점수</h2>
+<div class="two"><div><table><thead><tr><th>후보</th><th>모델 점수 S</th><th>확률 p</th></tr></thead><tbody><tr><td>정답</td><td>-2.0</td><td>0.426</td></tr><tr class=hrow><td>오답① ← 점수 가장 높은 오답</td><td>-2.1</td><td>0.386</td></tr><tr><td>오답②</td><td>-3.5</td><td>0.095</td></tr><tr><td>오답③</td><td>-4.0</td><td>0.058</td></tr><tr><td>오답④</td><td>-4.5</td><td>0.035</td></tr></tbody></table>
+<ul class="calc"><li>간격 = S정답 − S최고오답 = -2.0 − (-2.1) = <b>0.1</b></li>
+<li>추가 로스 = max(0, 1 − 0.1) = <b>0.9</b></li><li>기존 로스 = −log 0.426 = 0.852</li></ul></div>
+<div><div class="leg"><span class="k k0"></span>기존 로스만 <span class="k k1"></span>추가 로스 포함</div><svg viewBox="0 0 560 214" role="img" aria-label="오답별 밀어내는 힘"><text x="0" y="28" class="lab">오답①</text><rect x="70" y="10" width="103.7" height="14" class="b0" rx="2"/><text x="179.7" y="22" class="v">0.386</text><rect x="70" y="27" width="372.4" height="14" class="b1 hi" rx="2"/><text x="448.4" y="39" class="v">1.386</text><text x="0" y="74" class="lab">오답②</text><rect x="70" y="56" width="25.6" height="14" class="b0" rx="2"/><text x="101.6" y="68" class="v">0.095</text><rect x="70" y="73" width="25.6" height="14" class="b1" rx="2"/><text x="101.6" y="85" class="v">0.095</text><text x="0" y="120" class="lab">오답③</text><rect x="70" y="102" width="15.5" height="14" class="b0" rx="2"/><text x="91.5" y="114" class="v">0.058</text><rect x="70" y="119" width="15.5" height="14" class="b1" rx="2"/><text x="91.5" y="131" class="v">0.058</text><text x="0" y="166" class="lab">오답④</text><rect x="70" y="148" width="9.4" height="14" class="b0" rx="2"/><text x="85.4" y="160" class="v">0.035</text><rect x="70" y="165" width="9.4" height="14" class="b1" rx="2"/><text x="85.4" y="177" class="v">0.035</text></svg>
+<p class="small">막대 = 그 오답 점수를 내리는 힘 (로스의 기울기). 정답을 올리는 힘: 기존 0.574 → 추가 후 1.574</p></div></div>
+<p class="note">간격 0.1이 기준 1보다 작아서, 추가 로스가 <b>오답① 하나만</b> 1만큼 더 세게 내립니다 (0.386 → 1.386). 나머지 오답은 그대로예요.</p></section><section class="card"><h2>예시 2. 쉬운 줄 — 정답이 이미 크게 앞섬</h2>
+<div class="two"><div><table><thead><tr><th>후보</th><th>모델 점수 S</th><th>확률 p</th></tr></thead><tbody><tr><td>정답</td><td>-1.0</td><td>0.767</td></tr><tr class=hrow><td>오답① ← 점수 가장 높은 오답</td><td>-3.0</td><td>0.104</td></tr><tr><td>오답②</td><td>-3.4</td><td>0.070</td></tr><tr><td>오답③</td><td>-4.0</td><td>0.038</td></tr><tr><td>오답④</td><td>-4.6</td><td>0.021</td></tr></tbody></table>
+<ul class="calc"><li>간격 = S정답 − S최고오답 = -1.0 − (-3.0) = <b>2.0</b></li>
+<li>추가 로스 = max(0, 1 − 2.0) = <b>0.0</b></li><li>기존 로스 = −log 0.767 = 0.265</li></ul></div>
+<div><div class="leg"><span class="k k0"></span>기존 로스만 <span class="k k1"></span>추가 로스 포함</div><svg viewBox="0 0 560 214" role="img" aria-label="오답별 밀어내는 힘"><text x="0" y="28" class="lab">오답①</text><rect x="70" y="10" width="27.9" height="14" class="b0" rx="2"/><text x="103.9" y="22" class="v">0.104</text><rect x="70" y="27" width="27.9" height="14" class="b1" rx="2"/><text x="103.9" y="39" class="v">0.104</text><text x="0" y="74" class="lab">오답②</text><rect x="70" y="56" width="18.7" height="14" class="b0" rx="2"/><text x="94.7" y="68" class="v">0.070</text><rect x="70" y="73" width="18.7" height="14" class="b1" rx="2"/><text x="94.7" y="85" class="v">0.070</text><text x="0" y="120" class="lab">오답③</text><rect x="70" y="102" width="10.3" height="14" class="b0" rx="2"/><text x="86.3" y="114" class="v">0.038</text><rect x="70" y="119" width="10.3" height="14" class="b1" rx="2"/><text x="86.3" y="131" class="v">0.038</text><text x="0" y="166" class="lab">오답④</text><rect x="70" y="148" width="5.6" height="14" class="b0" rx="2"/><text x="81.6" y="160" class="v">0.021</text><rect x="70" y="165" width="5.6" height="14" class="b1" rx="2"/><text x="81.6" y="177" class="v">0.021</text></svg>
+<p class="small">막대 = 그 오답 점수를 내리는 힘 (로스의 기울기). 정답을 올리는 힘: 기존 0.233 → 추가 후 0.233</p></div></div>
+<p class="note">간격 2.0이 기준 1보다 커서 추가 로스는 0입니다. 기존 학습과 똑같아요.</p></section>
+<section class="card"><h2>한 줄 정리</h2><p class="note">기존 로스도 점수 높은 오답을 조금 더 내리긴 합니다 (예시 1에서 오답① 0.386 vs 오답④ 0.035). 추가 로스는 <b>정답과의 간격이 m보다 좁은 줄에서, 가장 헷갈린 오답 하나만</b> 추가로 밀어냅니다. 이미 잘 구분하는 줄은 건드리지 않아요.</p></section>
+</main>

@@ -1,0 +1,57 @@
+<title>흔한 오답 제안 흐름</title>
+<style>
+:root{--bg:#fff;--ink:#1d2433;--mut:#5b6474;--line:#e3e6ec;--c0:#b8c2d1;--c1:#2c5aa0;--hi:#d1495b;--card:#f7f8fa}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","WenQuanYi Zen Hei",sans-serif;margin:0;padding:24px max(5vw,16px)}
+main{max-width:1040px;margin:0 auto}h1{font-size:30px;margin:0 0 6px}h2{font-size:19px;margin:0 0 12px}
+.sub{color:var(--mut);margin:0 0 18px}.formula{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin-bottom:18px;line-height:1.9;font-size:16px}
+.formula b{color:var(--c1)}.card{border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:16px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}th{color:var(--mut);font-weight:600}
+td:nth-child(2),td:nth-child(3),th:nth-child(2),th:nth-child(3){text-align:right}tr.hrow td{color:var(--hi);font-weight:600}
+.calc{font-size:14px;padding-left:18px;line-height:1.8}.small{font-size:13px;color:var(--mut)}.note{margin:8px 0 0;font-size:15px}
+svg{width:100%;height:auto}.lab{font-size:13px;fill:var(--ink)}.v{font-size:12px;fill:var(--mut)}.b0{fill:var(--c0)}.b1{fill:var(--c1)}.b1.hi{fill:var(--hi)}
+.leg{font-size:13px;color:var(--mut);margin-bottom:4px}.k{display:inline-block;width:12px;height:12px;border-radius:2px;margin:0 4px 0 8px;vertical-align:-1px}.k0{background:var(--c0)}.k1{background:var(--c1)}
+.tag{display:inline-block;font-size:12px;background:#eef2f8;color:var(--c1);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:3px}
+
+.wrap{overflow-x:auto}.flow{position:relative}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;margin-bottom:0}
+.num{width:36px;height:36px;border-radius:50%;background:var(--c1);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px}
+.rail{display:flex;flex-direction:column;align-items:center}.rail::after{content:"";flex:1;width:2px;background:var(--line);margin-top:4px}
+.step:last-child .rail::after{display:none}.body{padding-bottom:22px;min-width:0}
+.body h2{margin:6px 0 8px}.res{display:inline-block;font-size:13px;border-radius:4px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+.ok{background:#eef2f8;color:var(--c1)}.bad{background:#fbeaec;color:var(--hi)}.prop .num{background:var(--hi)}
+.body ul{margin:4px 0;padding-left:20px;line-height:1.75}.body p{margin:6px 0;line-height:1.7}
+.ex td:nth-child(n+2),.ex th:nth-child(n+2){text-align:right}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0;line-height:1.7}
+.sumline{font-size:16px;line-height:1.7;margin:0 0 20px;padding:12px 16px;border-left:0;background:#eef2f8;border-radius:8px}
+</style>
+<main><h1>흔한 오답 하드 네거티브: 제안까지의 흐름</h1>
+<p class="sub">% 숫자는 모두 실제 실험 결과 (Validation 앞 절반 122,404줄, test 미사용). 해석과 계산은 따로 표시.</p>
+<p class="sumline">보조 로스를 넣자 성능이 떨어짐 → 하드 네거티브로 고쳐 보려 했지만 효과 없음 → 원인을 보니 모델이 <b>흔한 코드</b>에 쏠려 있음 → 그래서 <b>흔한 오답</b>을 하드 네거티브로 쓰자.</p>
+<section class="flow"><div class="step"><div class="rail"><div class="num">1</div></div><div class="body"><h2>출발점: 순위 로스만 쓴 기준 모델</h2><ul><li>후보 5개(정답 1 · 오답 4) 중 클릭한 기사를 맞히도록 학습.</li>
+<li>Validation Top-1: <b>27.93%</b> (seed 42) · seed 3개 평균 27.94%</li></ul></div></div><div class="step"><div class="rail"><div class="num">2</div></div><div class="body"><h2>보조 CE(소프트 타깃) 추가<span class="res bad">Top-1 하락</span></h2><ul><li>코드 풀 전체에서 정답 코드를 맞히게 함. 정답 코드에 0.9, 정답과 비슷한 코드에 나머지 0.1을 나눠 줌.</li>
+<li>기대: SID 구조를 더 잘 배우는 것.</li>
+<li>결과: λ 0.1에서 Top-1 <b>23.83%</b> (seed 42) · seed 3개 평균 24.33%.</li>
+<li>λ를 0.001까지 줄여야 기준과 비슷해짐: seed 3개 평균 27.87% (기준 평균 27.94%).</li></ul></div></div><div class="step"><div class="rail"><div class="num">3</div></div><div class="body"><h2>하드 네거티브 시도 ①: 보조 CE의 0.1 나누는 방식 바꾸기<span class="res bad">효과 없음</span></h2><ul><li>flip: 먼 코드일수록 0.1을 많이 받음. far: 가까운 코드는 0, 나머지에 똑같이 나눔.</li>
+<li>결과 (λ 0.1, seed 42): flip <b>23.78%</b>, far <b>23.84%</b> → 기존 소프트 타깃 23.83%와 거의 같음.</li></ul></div></div><div class="step"><div class="rail"><div class="num">4</div></div><div class="body"><h2>하드 네거티브 시도 ②: 순위 로스에서 SID가 비슷한 오답에 가중치<span class="res bad">효과 없음</span></h2><ul><li>정답과 SID가 비슷한 오답일수록 더 세게 밀어냄 (γ = 1).</li>
+<li>결과 (seed 42): <b>27.91%</b> → 기준 27.93%와 거의 같음.</li>
+<li>이유: 후보 안에 SID가 비슷한 오답이 거의 없음. 오답의 약 80%가 비슷함 0 (Train 79.7%, Validation 81.4%).</li></ul></div></div><div class="step"><div class="rail"><div class="num">5</div></div><div class="body"><h2>그럼 모델은 실제로 뭘 틀리나? → 흔한 코드 쪽 쏠림<span class="res ok">원인 단서</span></h2><p>흔한 후보 = 후보 5개 중 코드의 Train 정답 횟수가 가장 많은 후보. Validation 줄에서 비율을 셈 (seed 42).</p>
+<div class="wrap"><table class="ex"><thead><tr><th></th><th>C3 기준</th><th>(C1, C2) 기준</th></tr></thead><tbody>
+<tr><td>흔한 후보가 실제 정답</td><td>21.40%</td><td>22.19%</td></tr>
+<tr><td>기준 모델이 흔한 후보를 고름</td><td>33.45%</td><td>17.12%</td></tr>
+<tr class="hrow"><td>소프트 타깃이 흔한 후보를 고름</td><td>37.45%</td><td>34.83%</td></tr>
+<tr><td>flip / far가 흔한 후보를 고름</td><td>37.19% / 37.24%</td><td>35.23% / 35.10%</td></tr></tbody></table></div>
+<ul><li>C3: 흔한 후보가 정답인 비율 21.40%는 5개 중 무작위로 고를 때의 20%와 거의 같음 (어림). 그런데 모델은 33~37% 고름.</li>
+<li>보조 CE를 넣으면 쏠림이 커짐. (C1, C2) 기준은 17% → 35%로 약 두 배.</li></ul></div></div><div class="step"><div class="rail"><div class="num">6</div></div><div class="body"><h2>해석: 왜 쏠리나<span class="res ok">해석</span></h2><div class="box">보조 CE: Train 한 줄마다 <b>정답 코드에 0.9</b>, 비슷한 코드에 0.1을 나눠 줌.<br>
+→ Train에서 자주 정답이던 코드(설명용 예시: 900번 정답)는 0.9를 900번 받아 점수가 크게 오름.<br>
+→ 이 코드 점수를 순위 로스도 같이 씀 → 후보 안에서 흔한 코드 후보가 실제보다 자주 1등.</div>
+<ul><li>flip / far는 0.1 몫만 바꿨기 때문에 쏠림이 그대로였다고 볼 수 있음.</li>
+<li>SID가 비슷한 오답은 후보 안에 드물어서(오답의 약 80%가 비슷함 0) 큰 원인이 되기 어려움. 반면 <b>흔한 코드를 가진 오답</b> 쪽으로 끌리는 건 데이터로 보임: 흔한 오답을 1등으로 고른 줄이 적어도 12.05% (계산: 33.45 − 21.40), 모델이 틀린 줄(약 72%)의 적어도 6분의 1 정도 (어림).</li><li>모델이 SID가 비슷한 오답을 1등으로 고르는 비율은 직접 재지 않음.</li>
+<li>주의: 기준 모델(보조 CE 없음)도 이미 33.45%로 쏠려 있음. 그 원인은 확인하지 않음. one-hot 모델의 쏠림도 재지 않음.</li></ul></div></div><div class="step prop"><div class="rail"><div class="num">7</div></div><div class="body"><h2>제안: 흔한 오답 하드 네거티브<span class="res bad">제안</span></h2><div class="box">흔한 후보가 <b>오답</b>이면 그 오답에 가중치 w = 1 + γ, 나머지 후보는 w = 1<br>
+p = softmax(S + log w) · 로스 = −log p<sub>정답</sub></div>
+<ul><li>식은 시도 ②와 같음. w를 주는 기준만 "SID 비슷함" → "Train에서 흔함"으로 바뀜.</li>
+<li>시도 ②는 해당하는 오답이 드물었지만, 흔한 후보가 오답인 줄은 약 79% (계산: 100 − 21.40) → 실제로 많은 줄에 작동.</li></ul></div></div><div class="step"><div class="rail"><div class="num">8</div></div><div class="body"><h2>기대와 한계</h2><ul><li>기대: 흔한 코드 쪽 쏠림이 줄고, 그만큼 Top-1이 오를 수 있음.</li>
+<li>한계 1: 쏠림이 줄어도 Top-1이 오른다는 보장은 없음.</li>
+<li>한계 2: γ가 너무 크면, 흔한 후보가 진짜 정답인 약 21%의 줄에서 손해를 볼 수 있음.</li>
+<li>실험한다면 Top-1과 쏠림 비율을 같이 봐야 함. 아직 실험하지 않음.</li></ul></div></div></section>
+</main>

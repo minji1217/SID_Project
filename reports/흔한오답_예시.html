@@ -1,0 +1,53 @@
+<title>흔한 오답 방식</title>
+<style>
+:root{--bg:#fff;--ink:#1d2433;--mut:#5b6474;--line:#e3e6ec;--c0:#b8c2d1;--c1:#2c5aa0;--hi:#d1495b;--card:#f7f8fa}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","WenQuanYi Zen Hei",sans-serif;margin:0;padding:24px max(5vw,16px)}
+main{max-width:1040px;margin:0 auto}h1{font-size:30px;margin:0 0 6px}h2{font-size:19px;margin:0 0 12px}
+.sub{color:var(--mut);margin:0 0 18px}.formula{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin-bottom:18px;line-height:1.9;font-size:16px}
+.formula b{color:var(--c1)}.card{border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:16px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}th{color:var(--mut);font-weight:600}
+td:nth-child(2),td:nth-child(3),th:nth-child(2),th:nth-child(3){text-align:right}tr.hrow td{color:var(--hi);font-weight:600}
+.calc{font-size:14px;padding-left:18px;line-height:1.8}.small{font-size:13px;color:var(--mut)}.note{margin:8px 0 0;font-size:15px}
+svg{width:100%;height:auto}.lab{font-size:13px;fill:var(--ink)}.v{font-size:12px;fill:var(--mut)}.b0{fill:var(--c0)}.b1{fill:var(--c1)}.b1.hi{fill:var(--hi)}
+.leg{font-size:13px;color:var(--mut);margin-bottom:4px}.k{display:inline-block;width:12px;height:12px;border-radius:2px;margin:0 4px 0 8px;vertical-align:-1px}.k0{background:var(--c0)}.k1{background:var(--c1)}
+.tag{display:inline-block;font-size:12px;background:#eef2f8;color:var(--c1);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:3px}
+.cnt td:nth-child(2){text-align:right}.badge{font-size:12px;color:#fff;background:var(--hi);border-radius:4px;padding:0 5px;margin-left:4px}
+.cmp th:nth-child(2),.cmp td:nth-child(2),.cmp th:nth-child(3),.cmp td:nth-child(3){text-align:left}
+.wrap{overflow-x:auto}</style>
+<main><h1>흔한 오답을 더 세게 밀어내기<span class="tag">설명용 예시</span></h1>
+<p class="sub">후보 5개(정답 1 · 오답 4). 예시의 점수와 횟수는 이해를 돕기 위해 만든 값이며 실제 데이터가 아님.</p>
+<section class="card"><h2>왜 흔한 오답인가 (실제 결과)</h2>
+<div class="wrap"><table class="cnt"><thead><tr><th>Validation, c3 기준, seed 42</th><th>비율</th></tr></thead><tbody>
+<tr><td>흔한 후보가 실제 정답</td><td>21.40%</td></tr>
+<tr><td>기준 모델이 흔한 후보를 1등으로 고름</td><td>33.45%</td></tr>
+<tr><td>기존 소프트 타깃(λ 0.1)이 흔한 후보를 1등으로 고름</td><td>37.45%</td></tr></tbody></table></div>
+<p class="note">흔한 후보가 정답인 비율(21.40%)은 후보 5개 중 무작위로 고를 때의 20%와 거의 같습니다 (어림). 흔하다고 정답일 가능성이 높지 않은데 모델은 더 자주 고릅니다. 그래서 이 모델이 헷갈리는 오답은 "흔한 코드를 가진 오답"이라고 봅니다 (해석).</p></section>
+<div class="formula">흔한 후보 = 후보 5개 중 c3의 Train 정답 횟수가 가장 큰 후보 (학습 전에 한 번 세어 고정)<br>
+가중치: 흔한 후보가 <b>오답</b>이면 w = 1 + <b>γ</b>, 그 외 후보는 w = 1<br>
+p = softmax(S + log w) · 로스 L = −log p<sub>정답</sub>   (예시에서는 γ = 1, 즉 w = 2)<br>
+<span class="small">식은 앞서 해 본 "SID가 비슷한 오답 가중" 실험과 같고, w를 정하는 기준만 "SID 비슷함" → "Train에서 흔함"으로 바뀜.</span></div>
+<section class="card"><h2>예시 1. 흔한 후보가 오답인 줄</h2>
+<div class="wrap"><table class="ex"><thead><tr><th>후보</th><th>c3 Train 정답 횟수</th><th>점수 S</th><th>w</th><th>S + log w</th><th>p (기존)</th><th>p (가중)</th></tr></thead><tbody><tr><td>정답</td><td>446</td><td>-2.0</td><td>1</td><td>-2.00</td><td>0.426</td><td>0.308</td></tr><tr class=hrow><td>오답①<span class=badge>흔한 후보</span></td><td>900</td><td>-2.1</td><td>2</td><td>-1.41</td><td>0.386</td><td>0.557</td></tr><tr><td>오답②</td><td>120</td><td>-3.5</td><td>1</td><td>-3.50</td><td>0.095</td><td>0.069</td></tr><tr><td>오답③</td><td>50</td><td>-4.0</td><td>1</td><td>-4.00</td><td>0.058</td><td>0.042</td></tr><tr><td>오답④</td><td>30</td><td>-4.5</td><td>1</td><td>-4.50</td><td>0.035</td><td>0.025</td></tr></tbody></table></div>
+<div class="two" style="margin-top:12px"><ul class="calc"><li>흔한 후보 = 횟수가 가장 큰 후보 = <b>오답①</b></li>
+<li>기존 로스 = −log 0.426 = 0.852</li><li>가중 로스 = −log 0.308 = <b>1.179</b></li>
+<li>정답을 올리는 힘: 0.574 → 0.692</li></ul>
+<div><div class="leg"><span class="k k0"></span>기존 <span class="k k1"></span>흔한 오답 가중</div><svg viewBox="0 0 560 194" role="img" aria-label="오답별 밀어내는 힘"><text x="0" y="28" class="lab">오답①</text><rect x="70" y="10" width="231.5" height="14" class="b0" rx="2"/><text x="307.5" y="22" class="v">0.386</text><rect x="70" y="27" width="334.1" height="14" class="b1 hi" rx="2"/><text x="410.1" y="39" class="v">0.557</text><text x="0" y="74" class="lab">오답②</text><rect x="70" y="56" width="57.1" height="14" class="b0" rx="2"/><text x="133.1" y="68" class="v">0.095</text><rect x="70" y="73" width="41.2" height="14" class="b1" rx="2"/><text x="117.2" y="85" class="v">0.069</text><text x="0" y="120" class="lab">오답③</text><rect x="70" y="102" width="34.6" height="14" class="b0" rx="2"/><text x="110.6" y="114" class="v">0.058</text><rect x="70" y="119" width="25.0" height="14" class="b1" rx="2"/><text x="101.0" y="131" class="v">0.042</text><text x="0" y="166" class="lab">오답④</text><rect x="70" y="148" width="21.0" height="14" class="b0" rx="2"/><text x="97.0" y="160" class="v">0.035</text><rect x="70" y="165" width="15.2" height="14" class="b1" rx="2"/><text x="91.2" y="177" class="v">0.025</text></svg>
+<p class="small">막대 = 그 오답 점수를 내리는 힘 (로스의 기울기 = 가중 확률 p).</p></div></div>
+<p class="note">흔한 오답(오답①)을 내리는 힘이 0.386 → 0.557로 커집니다. 대신 나머지 오답을 내리는 힘은 조금 줄어요 (softmax 합이 1이라서).</p></section>
+<section class="card"><h2>예시 2. 흔한 후보가 정답인 줄</h2>
+<div class="wrap"><table class="ex"><thead><tr><th>후보</th><th>c3 Train 정답 횟수</th><th>점수 S</th><th>w</th><th>S + log w</th><th>p (기존)</th><th>p (가중)</th></tr></thead><tbody><tr><td>정답<span class=badge>흔한 후보</span></td><td>900</td><td>-2.0</td><td>1</td><td>-2.00</td><td>0.426</td><td>0.426</td></tr><tr><td>오답①</td><td>446</td><td>-2.1</td><td>1</td><td>-2.10</td><td>0.386</td><td>0.386</td></tr><tr><td>오답②</td><td>120</td><td>-3.5</td><td>1</td><td>-3.50</td><td>0.095</td><td>0.095</td></tr><tr><td>오답③</td><td>50</td><td>-4.0</td><td>1</td><td>-4.00</td><td>0.058</td><td>0.058</td></tr><tr><td>오답④</td><td>30</td><td>-4.5</td><td>1</td><td>-4.50</td><td>0.035</td><td>0.035</td></tr></tbody></table></div>
+<div class="two" style="margin-top:12px"><ul class="calc"><li>흔한 후보 = 횟수가 가장 큰 후보 = <b>정답</b></li>
+<li>기존 로스 = −log 0.426 = 0.852</li><li>가중 로스 = −log 0.426 = <b>0.852</b></li>
+<li>정답을 올리는 힘: 0.574 → 0.574</li></ul>
+<div><div class="leg"><span class="k k0"></span>기존 <span class="k k1"></span>흔한 오답 가중</div><svg viewBox="0 0 560 194" role="img" aria-label="오답별 밀어내는 힘"><text x="0" y="28" class="lab">오답①</text><rect x="70" y="10" width="231.5" height="14" class="b0" rx="2"/><text x="307.5" y="22" class="v">0.386</text><rect x="70" y="27" width="231.5" height="14" class="b1" rx="2"/><text x="307.5" y="39" class="v">0.386</text><text x="0" y="74" class="lab">오답②</text><rect x="70" y="56" width="57.1" height="14" class="b0" rx="2"/><text x="133.1" y="68" class="v">0.095</text><rect x="70" y="73" width="57.1" height="14" class="b1" rx="2"/><text x="133.1" y="85" class="v">0.095</text><text x="0" y="120" class="lab">오답③</text><rect x="70" y="102" width="34.6" height="14" class="b0" rx="2"/><text x="110.6" y="114" class="v">0.058</text><rect x="70" y="119" width="34.6" height="14" class="b1" rx="2"/><text x="110.6" y="131" class="v">0.058</text><text x="0" y="166" class="lab">오답④</text><rect x="70" y="148" width="21.0" height="14" class="b0" rx="2"/><text x="97.0" y="160" class="v">0.035</text><rect x="70" y="165" width="21.0" height="14" class="b1" rx="2"/><text x="97.0" y="177" class="v">0.035</text></svg>
+<p class="small">막대 = 그 오답 점수를 내리는 힘 (로스의 기울기 = 가중 확률 p).</p></div></div>
+<p class="note">흔한 후보가 정답이면 가중치를 주지 않습니다 (w 모두 1). 기존 학습과 똑같아요.</p></section>
+<section class="card"><h2>점수 높은 오답 방식과 비교</h2>
+<div class="wrap"><table class="cmp"><thead><tr><th></th><th>점수 높은 오답</th><th>흔한 오답</th></tr></thead><tbody>
+<tr><td>오답 고르는 기준</td><td>모델 점수가 가장 높은 오답</td><td>Train 정답 횟수가 가장 많은 오답</td></tr>
+<tr><td>언제 정해지나</td><td>학습 중 매번 바뀜</td><td>학습 전에 고정</td></tr>
+<tr><td>적용되는 줄</td><td>정답과 간격이 m보다 좁은 줄</td><td>흔한 후보가 오답인 줄 (약 79%, 계산: 100 − 21.40)</td></tr>
+<tr><td>노리는 것</td><td>헷갈린 오답 하나</td><td>흔한 코드 쪽 쏠림</td></tr></tbody></table></div>
+<p class="note">한계: 쏠림을 줄여도 Top-1이 오른다는 보장은 없습니다. γ가 너무 크면 흔한 코드의 점수가 전반적으로 내려가서, 흔한 후보가 진짜 정답인 줄(약 21%)에서 손해를 볼 수 있어요.</p></section>
+</main>

@@ -1,0 +1,139 @@
+<title>하드 네거티브 아이디어 정리</title>
+<style>
+:root{--bg:#fff;--ink:#1d2433;--mut:#5b6474;--line:#e3e6ec;--c0:#b8c2d1;--c1:#2c5aa0;--hi:#d1495b;--card:#f7f8fa}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","WenQuanYi Zen Hei",sans-serif;margin:0;padding:24px max(5vw,16px)}
+main{max-width:1040px;margin:0 auto}h1{font-size:30px;margin:0 0 6px}h2{font-size:19px;margin:0 0 12px}
+.sub{color:var(--mut);margin:0 0 18px}.formula{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 18px;margin-bottom:18px;line-height:1.9;font-size:16px}
+.formula b{color:var(--c1)}.card{border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:16px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px}@media(max-width:700px){.two{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}th{color:var(--mut);font-weight:600}
+td:nth-child(2),td:nth-child(3),th:nth-child(2),th:nth-child(3){text-align:right}tr.hrow td{color:var(--hi);font-weight:600}
+.calc{font-size:14px;padding-left:18px;line-height:1.8}.small{font-size:13px;color:var(--mut)}.note{margin:8px 0 0;font-size:15px}
+svg{width:100%;height:auto}.lab{font-size:13px;fill:var(--ink)}.v{font-size:12px;fill:var(--mut)}.b0{fill:var(--c0)}.b1{fill:var(--c1)}.b1.hi{fill:var(--hi)}
+.leg{font-size:13px;color:var(--mut);margin-bottom:4px}.k{display:inline-block;width:12px;height:12px;border-radius:2px;margin:0 4px 0 8px;vertical-align:-1px}.k0{background:var(--c0)}.k1{background:var(--c1)}
+.tag{display:inline-block;font-size:12px;background:#eef2f8;color:var(--c1);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:3px}
+
+.wrap{overflow-x:auto;margin:6px 0 10px}table td,table th{vertical-align:top}
+.num td:nth-child(n+2),.num th:nth-child(n+2){text-align:right}
+.card h2 .tag{font-size:12px}.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0;line-height:1.8}
+.card ul{margin:4px 0;padding-left:20px;line-height:1.75}.card p{margin:6px 0;line-height:1.7}
+.sumline{font-size:16px;line-height:1.75;margin:0 0 18px;padding:12px 16px;background:#eef2f8;border-radius:8px}
+.toc{font-size:14px;color:var(--mut);margin:0 0 18px;line-height:1.8}.toc a{color:var(--c1);text-decoration:none}
+.ev{font-size:12px;border-radius:4px;padding:1px 6px;white-space:nowrap}.ev.y{background:#e8f3ec;color:#1f6b3a}.ev.i{background:#fff4e0;color:#8a5a00}.ev.n{background:#f1f2f4;color:#5b6474}
+td.l{text-align:left!important}
+table:not(.num) td,table:not(.num) th{text-align:left!important}
+</style>
+<main><h1>하드 네거티브 아이디어 정리</h1>
+<p class="sub">% 숫자는 실제 실험 결과 (Validation 앞 절반 122,404줄, test 미사용). 설명용 예시 · 계산 · 어림 · 해석은 따로 표시.</p>
+<p class="sumline">보조 CE를 넣자 Top-1이 떨어짐 → SID가 닮은 오답으로 고쳐 보려 했지만 효과 없음 (후보 안에 닮은 오답이 드묾) → 모델은 Train에서 흔한 코드 쪽으로 쏠려 있고, 보조 CE가 그 쏠림을 키움 → 쏠림을 겨냥하는 아이디어 A · B와, 헷갈린 오답을 직접 잡는 C를 제안.</p>
+<p class="toc"><a href="#s1">1. 지금까지 결과</a> · <a href="#s2">2. SID 닮은 오답 가중이 효과 없던 이유</a> · <a href="#s3">3. 흔한 코드 쪽 쏠림</a> · <a href="#s4">4. 해석: 왜 보조 CE가 쏠림을 키우나</a> · <a href="#s5">5. 근거 강도</a> · <a href="#s6">6. 하드 네거티브를 무엇으로 정할까</a> · <a href="#s7">7. 아이디어 A · 보조 CE를 정답 코드 횟수로 가중</a> · <a href="#s8">8. 아이디어 B · 흔한 오답 하드 네거티브</a> · <a href="#s9">9. 아이디어 C · 점수 높은 오답 마진 로스</a> · <a href="#s10">10. 세 아이디어 비교</a></p>
+<section class="card" id="s1"><h2>1. 지금까지 결과</h2>
+<p>Validation 앞 절반 122,404줄, Top-1, seed 42 (test 미사용). 보조 로스는 λ 0.1, ε 0.1.</p>
+<div class="wrap"><table class="num"><thead><tr><th>모델</th><th>Top-1</th><th>내용</th></tr></thead><tbody>
+<tr><td>기준</td><td>27.93%</td><td class="l">순위 로스만</td></tr>
+<tr><td>기존 소프트 타깃</td><td>23.83%</td><td class="l">보조 CE: 정답 코드 0.9, 나머지 0.1은 가까운 코드일수록 많이</td></tr>
+<tr><td>flip</td><td>23.78%</td><td class="l">0.1을 먼 코드일수록 많이</td></tr>
+<tr><td>far</td><td>23.84%</td><td class="l">가까운 K개는 0, 나머지에 똑같이</td></tr>
+<tr><td>SID 닮은 오답 가중 (γ 1)</td><td>27.91%</td><td class="l">순위 로스에서 정답과 SID가 겹치는 오답일수록 가중치</td></tr></tbody></table></div>
+<ul><li>flip · far는 기존 소프트 타깃과 거의 같음. SID 닮은 오답 가중은 기준과 거의 같음.</li>
+<li>flip · far · SID 닮은 오답 가중은 seed 42 한 번씩만 학습. 기준 · 기존 소프트 타깃은 seed 3개 (평균 27.94% · 24.33%).</li></ul></section><section class="card" id="s2"><h2>2. SID 닮은 오답 가중이 효과 없던 이유</h2>
+<p>오답 4개를 하나씩 정답 SID와 <b>앞자리부터</b> 비교해, 연속으로 같은 자리 수를 3으로 나눈 값을 "겹침"으로 봄.</p>
+<div class="wrap"><table><thead><tr><th>오답 SID (정답 = 5, 17, 205)</th><th>비교</th><th>겹침</th></tr></thead><tbody>
+<tr><td>(9, 17, 205)</td><td>c1부터 다름 → 멈춤 (c3가 같아도 0)</td><td>0</td></tr>
+<tr><td>(5, 30, 205)</td><td>c1 같음, c2 다름</td><td>⅓</td></tr>
+<tr><td>(5, 17, 88)</td><td>c1 · c2 같음, c3 다름</td><td>⅔</td></tr>
+<tr><td>(5, 17, 205)</td><td>셋 다 같음</td><td>1</td></tr></tbody></table></div>
+<p class="small">위 SID는 설명용 예시.</p>
+<div class="wrap"><table class="num"><thead><tr><th>겹침 (실제 비율, 오답 전체 중)</th><th>Train</th><th>Validation</th></tr></thead><tbody>
+<tr><td class="l">0 · c1부터 다름</td><td><b>79.7%</b></td><td><b>81.4%</b></td></tr>
+<tr><td class="l">⅓ · c1만 같음 (c1 = 카테고리 기반 코드)</td><td>17.9%</td><td>15.3%</td></tr>
+<tr><td class="l">⅔ · c1 · c2 같음</td><td>2.4%</td><td>3.2%</td></tr>
+<tr><td class="l">1 · 완전히 같음</td><td>0.0%</td><td>0%</td></tr></tbody></table></div>
+<ul><li>Validation은 122,404줄 × 오답 4개 = 489,616개를 셈 (계산). Train은 한 epoch 동안 본 오답 전체.</li>
+<li>가중치 w = 1 + γ·겹침인데 대부분 겹침 0이라, 오답 가중치 평균은 1.0756에 그침.</li>
+<li>사용자에게 함께 보인 후보 5개 안에는 SID가 닮은 오답이 원래 드묾 → 이 방식은 적용될 곳이 적음.</li></ul></section><section class="card" id="s3"><h2>3. 흔한 코드 쪽 쏠림</h2>
+<p>흔한 후보 = 후보 5개 중, 코드가 Train에서 정답으로 나온 횟수가 가장 많은 후보. Validation 줄에서 셈 (최대가 동률인 줄은 제외: C3 120,795줄 · (C1, C2) 106,766줄). Train은 횟수를 세는 데만 씀.</p>
+<div class="wrap"><table class="num"><thead><tr><th>seed 42</th><th>C3 기준</th><th>(C1, C2) 기준</th></tr></thead><tbody>
+<tr><td class="l">흔한 후보가 실제 정답</td><td>21.40%</td><td>22.19%</td></tr>
+<tr><td class="l">기준 모델이 흔한 후보를 1등으로 고름</td><td>33.45%</td><td>17.12%</td></tr>
+<tr class="hrow"><td class="l">기존 소프트 타깃이 흔한 후보를 1등으로 고름</td><td>37.45%</td><td>34.83%</td></tr>
+<tr><td class="l">flip / far</td><td>37.19% / 37.24%</td><td>35.23% / 35.10%</td></tr>
+<tr><td class="l">보조 CE를 넣었을 때 증가 (계산)</td><td>+4.0%</td><td>+17.7%</td></tr></tbody></table></div>
+<ul><li>C3: 흔한 후보가 정답인 비율 21.40%는 5개 중 무작위로 고를 때의 20%와 거의 같음 (어림). 그런데 기준 모델부터 33.45%로 더 많이 고름.</li>
+<li>(C1, C2): 기준 모델은 17.12%로 오히려 실제(22.19%)보다 적게 고름. 보조 CE를 넣으면 34.83%로 실제보다 많이 고름.</li>
+<li>seed 123 · 2026에서도 같은 방향 (C3 기준 34.72 · 34.69% → 39.13 · 37.15%, (C1, C2) 기준 19.93 · 17.13% → 33.24 · 31.27%).</li>
+<li>흔한 오답을 1등으로 고른 줄은 적어도 12.05% (계산: 33.45 − 21.40). 모델이 틀린 줄(약 72%)의 적어도 6분의 1 정도 (어림).</li></ul></section><section class="card" id="s4"><h2>4. 해석: 왜 보조 CE가 쏠림을 키우나</h2>
+<div class="box">보조 CE는 Train 줄마다 코드 풀 전체(C3는 512개) 중 정답 코드에 0.9, 나머지에 0.1을 나눠 줌.<br>
+→ Train에서 자주 정답이던 코드는 0.9를 여러 번 받아 확률이 크게 오름.<br>
+→ 순위 점수 S = log P(c1) + log P(c2|c1) + log P(c3|c1,c2)도 같은 확률을 씀 → 후보 5개 안에서도 흔한 코드 후보의 점수가 오름.</div>
+<div class="wrap"><table class="num"><thead><tr><th>설명용 예시: 205는 Train 정답 900번, 77은 30번</th><th>205가 받는 총량</th><th>77이 받는 총량</th><th>차이</th></tr></thead><tbody>
+<tr><td class="l">ε 0.1 (기존 · flip · far 모두)</td><td>0.9 × 900 = 810</td><td>0.9 × 30 = 27</td><td>30배</td></tr>
+<tr><td class="l">ε 0.5</td><td>0.5 × 900 = 450</td><td>0.5 × 30 = 15</td><td>30배</td></tr>
+<tr><td class="l">ε 0.9</td><td>0.1 × 900 = 90</td><td>0.1 × 30 = 3</td><td>30배</td></tr></tbody></table></div>
+<ul><li>flip · far는 0.1의 배분만 바꿨고, 정답 몫 0.9는 그대로 → 쏠림도 그대로였다고 볼 수 있음 <span class="ev i">해석</span></li>
+<li>ε을 키워도 흔한 코드와 드문 코드의 비율은 그대로이고, 줄어든 몫은 흔한 코드의 주변 코드로 감 (계산 · <span class="ev i">해석</span>)</li>
+<li>ε을 끝까지 키우면 보조 CE 정보가 사라져 λ를 줄인 것과 비슷해짐. λ 0.001의 Validation Top-1은 seed 3개 평균 27.87% (기준 평균 27.94%) <span class="ev i">해석</span></li></ul></section><section class="card" id="s5"><h2>5. 근거 강도</h2>
+<div class="wrap"><table><thead><tr><th>말</th><th>근거</th></tr></thead><tbody>
+<tr><td>ε 0.1을 어떻게 나누든 Top-1이 같다</td><td><span class="ev y">확인됨</span> 23.78 · 23.84 · 23.83%</td></tr>
+<tr><td>보조 CE(λ 0.1)를 넣으면 Top-1이 떨어진다</td><td><span class="ev y">확인됨</span> 27.93 → 23.83%</td></tr>
+<tr><td>보조 CE를 넣으면 흔한 후보를 더 고른다</td><td><span class="ev y">확인됨</span> C3 33.45 → 37.45%, (C1, C2) 17.12 → 34.83%</td></tr>
+<tr><td>후보 안에 SID가 닮은 오답은 드물다</td><td><span class="ev y">확인됨</span> 오답의 약 80%가 겹침 0</td></tr>
+<tr><td>쏠림은 정답 몫 0.9 때문이다</td><td><span class="ev i">해석</span></td></tr>
+<tr><td>쏠림 때문에 Top-1이 떨어졌다</td><td><span class="ev i">해석</span> 둘이 같이 일어났을 뿐, 원인이라는 증거는 없음</td></tr>
+<tr><td>기존 소프트 방식(ε 배분)이 잘못됐다</td><td>근거 없음</td></tr>
+<tr><td>one-hot(ε 0) 모델의 쏠림</td><td><span class="ev n">미측정</span></td></tr>
+<tr><td>모델이 SID 닮은 오답을 1등으로 고르는 비율</td><td><span class="ev n">미측정</span></td></tr>
+<tr><td>기준 모델(보조 CE 없음)이 쏠리는 이유</td><td><span class="ev n">미측정</span></td></tr></tbody></table></div></section><section class="card" id="s6"><h2>6. 하드 네거티브를 무엇으로 정할까</h2>
+<p>하드 네거티브 = 모델이 정답과 헷갈려서 잘못 고르기 쉬운 오답. 그것을 고르는 기준이 세 가지.</p>
+<div class="wrap"><table><thead><tr><th>설명용 예시</th><th>정답과 SID 겹침</th><th>c3 Train 정답 횟수</th><th>모델 점수 S</th></tr></thead><tbody>
+<tr><td>A (정답)</td><td>–</td><td>50</td><td>−2.0</td></tr>
+<tr><td>B (오답)</td><td>⅓</td><td>30</td><td>−3.0</td></tr>
+<tr class="hrow"><td>C (오답)</td><td>0</td><td>900</td><td>−1.5 ← 1등</td></tr></tbody></table></div>
+<div class="wrap"><table><thead><tr><th>기준</th><th>이 예시에서 고르는 오답</th><th>근거</th></tr></thead><tbody>
+<tr><td>SID 닮음 (해 봄)</td><td>B</td><td>"닮으면 헷갈린다"는 가정. 후보 안에 닮은 오답이 드물어 효과 없었음</td></tr>
+<tr><td>모델 점수</td><td>C</td><td>모델이 실제로 헷갈린 오답을 직접 가리킴 (논리, 실험 근거 없음)</td></tr>
+<tr><td>Train에서 흔함</td><td>C</td><td>3장의 쏠림 데이터</td></tr></tbody></table></div></section><section class="card" id="s7"><h2>7. 아이디어 A · 보조 CE를 정답 코드 횟수로 가중</h2>
+<p>보조 CE는 Train 줄마다 정답 코드를 올림 → 흔한 코드일수록 많이 올라감. A는 <b>흔한 코드가 정답인 줄의 보조 CE를 약하게</b> 반영. 정답을 내리는 것이 아니라 덜 세게 올리는 것. 순위 로스는 그대로.</p>
+<div class="box"><b>식 1 · 줄마다 하나</b>: L = L<sub>rank</sub> + λ · <b>w</b> · (CE₁ + CE₂ + CE₃),  w = 1 / (정답 c3의 Train 정답 횟수)<sup>α</sup><br>
+<b>식 2 · 단계마다 따로</b>: L = L<sub>rank</sub> + λ · (<b>w₁</b>·CE₁ + <b>w₂</b>·CE₂ + <b>w₃</b>·CE₃),  w<sub>l</sub> = 1 / (정답 c<sub>l</sub>의 Train 정답 횟수)<sup>α</sup><br>
+<span class="small">가중치는 CE 앞에 곱함 → 그 줄의 정답 코드 몫(0.9)과 비슷한 코드 몫(0.1)이 같은 비율로 줄어듦. B는 이와 달리 softmax 안의 점수에 log w를 더함.</span></div>
+<p class="small">이 장의 횟수(205: 900번, 77: 30번, c1 = 5: 50,000번, c2 = 17: 3,000번)는 설명용 예시. 실제 횟수는 Train 데이터에서 세야 함.</p>
+<h2 style="font-size:16px;margin:14px 0 6px">그림 1. 흔한 코드(205)가 드문 코드(77)보다 몇 배 더 올라가나</h2>
+<div class="wrap"><svg viewBox="0 0 560 112" style="max-width:600px" role="img" aria-label="흔한 코드가 드문 코드보다 몇 배 더 올라가나"><text x="0" y="23" class="lab">기존 · flip · far</text><rect x="130" y="8" width="360.0" height="20" class="b0" rx="3"/><text x="496.0" y="23" class="lab">30배</text><text x="0" y="57" class="lab">A · α 0.5</text><rect x="130" y="42" width="65.7" height="20" class="b1" rx="3"/><text x="201.7" y="57" class="lab">5.5배</text><text x="0" y="91" class="lab">A · α 1</text><rect x="130" y="76" width="12.0" height="20" class="b1" rx="3"/><text x="148.0" y="91" class="lab">1배</text></svg></div>
+<div class="wrap"><table class="num"><thead><tr><th>Train 전체 총 올림 양</th><th>205 (900번)</th><th>77 (30번)</th><th>차이</th></tr></thead><tbody>
+<tr><td class="l">기존 · flip · far</td><td>0.9 × 900 = 810</td><td>0.9 × 30 = 27</td><td>30배</td></tr>
+<tr><td class="l">A, α 0.5 (w = 1/√횟수)</td><td>900 × 0.9/30 = 27</td><td>30 × 0.9/√30 ≈ 4.9</td><td>약 5.5배</td></tr>
+<tr><td class="l">A, α 1 (w = 1/횟수)</td><td>900 × 0.9/900 = 0.9</td><td>30 × 0.9/30 = 0.9</td><td>1배</td></tr></tbody></table></div>
+<p>한 줄 안의 비율은 그대로: 정답 205 줄에서 정답 몫 : 비슷한 코드 몫 = 0.9 : 0.03 → A (α 0.5) 후 0.03 : 0.001. 가까운 코드는 덜 틀린 답이라는 구조는 유지되고, 줄과 줄 사이의 균형만 바뀜 (계산).</p>
+<h2 style="font-size:16px;margin:14px 0 6px">그림 2. 정답 SID = (5, 17, 205) 한 줄에서 CE마다 곱하는 가중치 (α 0.5)</h2>
+<div class="leg"><span class="k k0"></span>식 1 · 줄마다 하나 (c3 기준) <span class="k k1"></span>식 2 · 단계마다 따로</div>
+<div class="wrap"><svg viewBox="0 0 600 146" style="max-width:640px" role="img" aria-label="단계별 가중치"><text x="0" y="30" class="lab">CE₁ · c1 = 5 (50,000번)</text><rect x="190" y="8" width="360.0" height="14" class="b0" rx="2"/><text x="556.0" y="20" class="v">1/30</text><rect x="190" y="25" width="48.3" height="14" class="b1" rx="2"/><text x="244.3" y="37" class="v">1/224</text><text x="0" y="76" class="lab">CE₂ · c2 = 17 (3,000번)</text><rect x="190" y="54" width="360.0" height="14" class="b0" rx="2"/><text x="556.0" y="66" class="v">1/30</text><rect x="190" y="71" width="197.2" height="14" class="b1" rx="2"/><text x="393.2" y="83" class="v">1/55</text><text x="0" y="122" class="lab">CE₃ · c3 = 205 (900번)</text><rect x="190" y="100" width="360.0" height="14" class="b0" rx="2"/><text x="556.0" y="112" class="v">1/30</text><rect x="190" y="117" width="360.0" height="14" class="b1" rx="2"/><text x="556.0" y="129" class="v">1/30</text></svg></div>
+<ul><li>식 1: 세 단계를 c3 기준 하나로 똑같이 약하게 함. 간단하지만 c1 · c2가 얼마나 흔한지는 반영 못 함.</li>
+<li>식 2: 단계마다 자기 코드가 얼마나 흔한지로 약하게 함. 카테고리(c1)처럼 아주 흔한 단계는 크게 약해짐. 쏠림이 C3와 (C1, C2) 둘 다에서 보였으므로 식 2가 결과와 더 잘 맞음 (<span class="ev i">해석</span>).</li>
+<li>w 평균이 1보다 많이 작으면 λ를 줄인 것과 비슷해짐 → 배치 안에서 w 평균이 1이 되도록 나누는 방법도 있음 (가정, 정하지 않음).</li>
+<li>flip · far와의 차이: flip · far는 정답이 아닌 코드에 0.1을 나누는 방식을 바꿈. A는 정답 코드가 정답으로 자주 나올수록 그 줄 전체를 약하게 함.</li>
+<li>한계: α가 크면 흔한 코드를 전혀 배우지 못함. 기준 모델의 쏠림(C3 33.45%)은 못 건드림. 실험 안 함.</li></ul></section><section class="card" id="s8"><h2>8. 아이디어 B · 흔한 오답 하드 네거티브</h2>
+<div class="box">순위 로스에서, 흔한 후보가 <b>오답</b>이면 그 오답에 w = 1 + γ, 나머지 후보는 w = 1.<br>
+p = softmax(S + log w), 로스 = −log p<sub>정답</sub>. log w는 학습 로스 계산에만 쓰고, 평가 때 순위는 원래 S로 매김.</div>
+<div class="wrap"><table class="num"><thead><tr><th>설명용 예시 (γ 1)</th><th>S</th><th>w</th><th>p 기존</th><th>p 가중</th></tr></thead><tbody>
+<tr><td class='l'>정답</td><td>-2.0</td><td>1</td><td>0.426</td><td>0.308</td></tr><tr class=hrow><td class='l'>오답① · 흔한 후보</td><td>-2.1</td><td>2</td><td>0.386</td><td>0.557</td></tr><tr><td class='l'>오답②</td><td>-3.5</td><td>1</td><td>0.095</td><td>0.069</td></tr><tr><td class='l'>오답③</td><td>-4.0</td><td>1</td><td>0.058</td><td>0.042</td></tr><tr><td class='l'>오답④</td><td>-4.5</td><td>1</td><td>0.035</td><td>0.025</td></tr>
+</tbody></table></div>
+<ul><li>로스 0.852 → 1.179. 흔한 오답을 밀어내는 힘 0.386 → 0.557, 다른 오답을 미는 힘은 조금 줄어듦 (계산).</li>
+<li>흔한 후보가 정답인 줄은 w가 모두 1이라 기존과 같음.</li>
+<li>적용되는 줄: 흔한 후보가 오답인 줄 약 79% (계산: 100 − 21.40). SID 닮은 오답보다 훨씬 많은 줄에 작동.</li>
+<li>장점: Top-1을 정하는 순위 로스에서 직접 고침. 기준 모델의 쏠림까지 겨냥.</li>
+<li>한계: 원인(0.9)이 아니라 결과(쏠린 선택)를 누름. 쏠림이 줄어도 Top-1이 오른다는 보장은 없음. γ가 크면 흔한 후보가 진짜 정답인 약 21%의 줄에서 손해.</li></ul></section><section class="card" id="s9"><h2>9. 아이디어 C · 점수 높은 오답 마진 로스</h2>
+<div class="box">L = L<sub>rank</sub> + μ · max(0, m − (S<sub>정답</sub> − S<sub>최고 오답</sub>)) · S<sub>최고 오답</sub> = 오답 4개 중 가장 높은 점수</div>
+<ul><li>설명용 예시 (m 1, μ 1): S = [−2.0, −2.1, −3.5, −4.0, −4.5] → 간격 0.1, 추가 로스 0.9. 가장 높은 오답 하나만 추가로 밀어냄.</li>
+<li>정답이 이미 m 이상 앞선 줄은 추가 로스 0.</li>
+<li>장점: 헷갈림의 이유를 묻지 않고, 모델이 실제로 헷갈린 오답을 잡음.</li>
+<li>한계: 실험 근거 없음. m · μ를 정해야 함.</li></ul></section><section class="card" id="s10"><h2>10. 세 아이디어 비교</h2>
+<div class="wrap"><table><thead><tr><th></th><th>A · CE 횟수 가중</th><th>B · 흔한 오답</th><th>C · 점수 높은 오답</th></tr></thead><tbody>
+<tr><td>바꾸는 곳</td><td>보조 CE</td><td>순위 로스</td><td>순위 로스</td></tr>
+<tr><td>기준</td><td>정답 코드의 Train 정답 횟수</td><td>후보 코드의 Train 정답 횟수</td><td>모델 점수</td></tr>
+<tr><td>언제 정해짐</td><td>학습 전 고정</td><td>학습 전 고정</td><td>학습 중 매번</td></tr>
+<tr><td>겨냥</td><td>보조 CE가 만든 쏠림</td><td>보조 CE + 기준 모델의 쏠림</td><td>이유와 상관없이 헷갈린 오답</td></tr>
+<tr><td>근거</td><td>3장 쏠림 + 4장 해석</td><td>3장 쏠림</td><td>논리</td></tr>
+<tr><td>실험</td><td>안 함</td><td>안 함</td><td>안 함</td></tr></tbody></table></div>
+<p>실험한다면 Top-1과 흔한 후보를 고른 비율(3장)을 함께 봐야 함.</p></section>
+</main>
