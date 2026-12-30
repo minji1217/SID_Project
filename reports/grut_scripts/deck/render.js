@@ -1,0 +1,5 @@
+const {chromium}=require('playwright');(async()=>{const [,,html,pdf,png]=process.argv;const fs=require('fs');const b=await chromium.launch();const p=await b.newPage({viewport:{width:1280,height:800}});await p.goto('file://'+html);
+let css='';for(const [w,n] of [[400,'400Regular'],[500,'500Medium'],[700,'700Bold'],[900,'900Black']]){const f=fs.readFileSync(`${__dirname}/fonts/package/${n}/NotoSansKR_${n}.ttf`).toString('base64');css+=`@font-face{font-family:"Noto Sans KR";font-weight:${w};src:url(data:font/ttf;base64,${f})}`}
+await p.addStyleTag({content:css});await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(1500);
+console.log(await p.evaluate(()=>[...document.querySelectorAll('.s')].map((s,i)=>{const r=s.getBoundingClientRect();let mb=0,mr=0;s.querySelectorAll('*:not(.pg)').forEach(e=>{const q=e.getBoundingClientRect();mb=Math.max(mb,q.bottom-r.top);mr=Math.max(mr,q.right-r.left)});return i+':'+Math.round(mb)+'/'+Math.round(mr)}).join(' ')));
+await p.pdf({path:pdf,width:'1280px',height:'720px',printBackground:true});await b.close()})()

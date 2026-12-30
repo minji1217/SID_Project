@@ -1,0 +1,1 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:900,height:900}});await p.goto('file:///home/user/SID_Project/reports/GRUT_논문설명_최종.html');await (await p.$('#item-id-start')).screenshot({path:'t7.png'});await b.close()})()

@@ -1,0 +1,150 @@
+import sys
+out=sys.argv[1]; sys.argv=["x","/dev/null"]
+exec(open("build.py").read())
+B=[]
+def sec(id,t,q,body): B.append((id,t,f'<section id="{id}"><h2>{t}</h2><p class="q1">{q}</p>{body}</section>'))
+def flow(*x):
+    o=[]
+    for i,(a,b,c) in enumerate(x):
+        if i:o.append('<div class="ar">→</div>')
+        o.append(f'<div class="box {c}"><b>{a}</b><span>{b}</span></div>')
+    return '<div class="flow">'+"".join(o)+'</div>'
+def t(*a,**k): return '<div class="sc">'+tb(*a,**k)+'</div>'
+def fig(x,c): return f'<figure>{x}<figcaption>{c}</figcaption></figure>'
+so=lambda x:f'<div class="so">{x}</div>'
+note=lambda x:f'<div class="note">{x}</div>'
+
+sec("intro","1. Introduction","생성형 추천은 무엇이고, 무엇을 놓치고 있나?",'''
+<h3>생성형 추천 (GR, Generative Recommendation)</h3>
+<p>기존 추천은 아이템마다 점수를 매겨 순위를 정한다. 생성형 추천은 사용자가 산 아이템을 문장처럼 읽고, <b>다음 아이템의 ID를 한 토큰씩 만들어 낸다.</b></p>
+<h3>놓치는 것: 시간</h3>
+<p>생성형 추천의 입력에는 산 <b>순서</b>만 있다. 그래서 어제 산 것과 1년 전에 산 것이 똑같이 보인다. 이 글에서는 다음 사용자를 끝까지 따라간다.</p>
+<div class="ex"><div class="tl"><span class="chip">곰인형</span><i>2012-12-10</i><span class="chip">인형 옷</span><i>2012-12-20</i><span class="chip r">레고 경찰서</span><i>2013-12-01</i><span class="chip k">오늘 2013-12-15 → ?</span></div>
+<p><b>순서만 보면</b> 인형이 2번, 레고가 1번이다 → 인형을 추천하기 쉽다.<br><b class="red">시간까지 보면</b> 인형은 1년 전이고 레고는 2주 전이다 → 레고를 추천한다. 정답은 <b>레고 소방차</b>다.</p><p class="g">설명용으로 지어낸 사용자. 뒤에 나오는 이 사용자의 숫자도 모두 예시다.</p></div>
+<h3>기존 연구들</h3>'''+t(["","예","시간을 보나","ID를 생성하나"],[["시간을 쓰는 추천","TiSASRec · HM4SR · HORAE","O","X"],["생성형 추천","TIGER · LC-Rec · GRAM","X","O"],["<b>GRUT (이 논문)</b>","","O","O"]],(2,)))
+
+sec("moti","2. Motivation","시간을 그냥 넣으면 되지 않나? 왜 어려운가?",'''
+<ol><li><b>시간 정보의 종류가 여러 가지다.</b> “12월 1일”은 계절을 알려 주고, “14일 전”은 얼마나 최근인지 알려 준다.</li>
+<li><b>범위도 여러 가지다.</b> 한 사용자의 기록, 여러 사용자가 함께 보이는 구매 흐름, 지금의 유행이 모두 시간 정보다.</li>
+<li><b>생성형 모델은 글을 읽는다.</b> 기존처럼 시간을 벡터로 넣는 대신 글로 바꿔 줄 방법이 필요하다.</li></ol>'''+
+so("<b>핵심 연구 질문</b><br>여러 종류의 시간 정보를 생성형 추천에 넣으면 다음 아이템을 더 잘 맞히는가?"))
+
+sec("obs","3. Observation","시간이 정말 중요한가? 데이터에서 먼저 확인한다.",'''
+<h3>관찰 1. 오래 지날수록 다른 물건을 산다</h3><p>한 사용자가 연달아 산 두 아이템의 상품 설명이 얼마나 비슷한지, 구매 간격별로 평균을 냈다.</p>'''+
+fig(line(),"연달아 산 두 아이템의 글 유사도 (Beauty). 논문 그림 6을 눈으로 읽은 어림값")+
+'''<p>7일 안에 산 것끼리 가장 비슷하고, 간격이 길수록 덜 비슷하다. 즉 <b>“바로 앞에 산 것”이라도 반년 전 것이면 덜 믿어야 한다.</b></p>
+<h3>관찰 2. 오랜만에 온 사용자일수록 맞히기 어렵다</h3>
+<p>정답을 사기 <b>바로 전 구매로부터 며칠이 지났는지</b>에 따라, 모델이 얼마나 잘 맞히는지 비교했다.</p>
+<h4>STEP 1. 사용자마다 간격을 구한다</h4>
+<p>사용자가 실제로 마지막에 산 것을 가려 두고 모델이 맞히게 한다. 가려 둔 것이 정답이다.</p>'''+
+t(["산 것","날짜","역할"],[["곰인형","2012-12-10","모델이 보는 기록"],["인형 옷","2012-12-20","모델이 보는 기록"],["레고 경찰서","2013-12-01","모델이 보는 기록 중 가장 최근 것"],["레고 소방차","2013-12-15","정답 (가려 둠)"]],(2,3))+
+'''<p>간격 = 정답을 산 날(12월 15일) − 바로 전에 산 날(12월 1일) = <b>14일</b></p>
+<h4>STEP 2. 간격에 따라 사용자를 세 그룹으로 나누고, 따로 채점한다</h4>'''+
+t(["그룹","간격 예시","사용자 수","TiSASRec","HM4SR"],[["짧음","3일 만에 또 삼","9,719명","0.091","0.079"],["중간","한 달 만에 삼","5,052명","0.051","0.050"],["긺","반년 만에 삼","7,592명","0.014","0.028"]],(2,))+
+'''<p class="g">Beauty Recall@5 (추천 5개 안에 정답이 있는 사용자의 비율). 점수는 논문 그림 3을 눈으로 읽은 어림값이다. 간격은 지어낸 예시이며, 그룹을 나눈 실제 날짜 기준은 논문에 없다.</p>
+<p>TiSASRec은 짧은 그룹에서 100명 중 약 9명을 맞히지만, 긴 그룹에서는 <b>약 1명</b>만 맞힌다. TiSASRec과 HM4SR은 이미 시간 정보를 쓰는 모델인데도 크게 떨어진다.</p>
+<p>3일 전에 레고를 샀다면 지금도 레고에 관심이 있을 가능성이 크다. 반년 전이라면 그사이 관심이 바뀌었을 수 있다.</p>'''+
+so("산 순서만으로는 부족하다. <b>얼마나 지났는지</b>를 모델이 알아야 한다."))
+
+sec("key","4. Key Idea","그래서 GRUT는 무엇을 하나?",'''
+<p>핵심은 <b>“언제”에 대한 힌트 세 가지</b>를 모델에 주는 것이다. 힌트마다 답하는 질문이 다르다.</p>'''+
+t(["","답하는 질문","누구의 기록","예시 사용자에게는"],[["<b>① 사용자 시간</b>","이 사람의 <b>지금</b> 관심은?","이 사용자 한 명","인형은 1년 전, 레고는 14일 전 → 지금은 레고"],["<b>② 아이템 이동</b>","레고 경찰서 <b>다음에는</b> 보통 무엇을 사나?","모든 사용자","레고 소방차를 가장 많이 삼"],["<b>③ 유행</b>","<b>요즘</b> 무엇이 많이 팔리나?","모든 사용자의 최근 30일","레고 소방차가 60번 팔림"]])+
+'''<h3>왜 세 가지가 모두 필요한가</h3>
+<p>①과 ②는 서로 모르는 것을 채워 준다.</p>
+<h4>①만 있으면: 다음에 살 만한 것의 힌트가 부족하다</h4>
+<p>“레고 경찰서(14일 전), 인형 옷(12달 전), 곰인형(1년 전)”을 보면 <b>지금은 레고에 관심이 있다</b>는 것을 안다. 하지만 소방차일지, 기차일지, 보관함일지는 알기 어렵다. 이때 ②가 “레고 경찰서 다음에는 <b>소방차</b>를 많이 산다”고 알려 준다.</p>
+<h4>②만 있으면: 그 구매가 얼마나 오래된 것인지 모른다</h4>
+<p>②의 글에는 날짜가 없다. 그래서 아래 두 사람에게 똑같은 글이 나온다.</p>'''+
+t(["","레고 경찰서를 산 때","②가 주는 글","소방차 추천은?"],[["사용자 A","14일 전","레고 경찰서 다음에는 소방차","좋은 추천"],["사용자 B","2년 전","레고 경찰서 다음에는 소방차","관심이 바뀌었을 수 있음"]])+
+'''<p>이때 ①이 “14일 전”인지 “2년 전”인지 알려 준다.</p>
+<h4>①과 ②만 있으면: 새로 뜬 상품을 모른다</h4>
+<p>둘 다 학습 때 본 기록으로 배우므로, 학습이 끝난 뒤에 뜬 상품은 모른다. 그래서 ③이 필요하다.</p>'''+
+so("①은 <b>지금 무엇에 관심 있나</b>, ②는 <b>그중 다음에 살 만한 것</b>, ③은 <b>요즘 뜨는 것</b>을 알려 준다.")+
+'''<p class="g">①만으로 전혀 못 맞힌다는 뜻은 아니다. 모델은 학습하면서 다른 사람의 구매도 보기 때문이다. 실제로 ②를 빼도 성능은 조금만 떨어진다(6.3).</p>
+<h3>넣는 자리가 다르다</h3>'''+
+t(["","어디에","어떤 모양으로","언제"],[["① ②","모델이 읽는 <b>글</b>","“레고 경찰서(14일 전) …”<br>“레고 경찰서 다음에는 레고 소방차를 많이 산다”","학습 + 추론"],["③","모델이 낸 <b>점수</b>","모델 점수 + 0.4 × 유행 점수","추론만"]])+
+flow(("① + ② 글","입력",""),("T5 encoder","두 글을 따로 읽음","w"),("T5 decoder","후보와 점수","w"),("③ 유행 점수","후보 점수에 더함","o"),("최종 순위","상위 K개 추천","w"))+
+'''<h3>예시 사용자로 따라가면</h3>
+<ol><li>①과 ②를 글로 만든다.</li><li>encoder가 두 글을 <b>따로</b> 읽는다. ②는 0.01배로 줄여서, 남들의 흐름이 이 사람의 기록을 덮지 않게 한다.</li><li>decoder가 후보를 만들고 점수를 매긴다. 이때는 레고 보관함이 1위다.</li><li>유행 점수를 더하면 레고 소방차가 1위가 된다.</li></ol>'''+
+t(["후보","모델 점수","+ 0.4 × 유행 점수","최종 점수","순위"],[["레고 보관함","−1.10","+ 0.4 × 0.05","−1.08","1위 → 2위"],["레고 소방차","−1.25","+ 0.4 × 0.47","−1.06","2위 → <b>1위</b>"]],(1,))+
+'''<p class="g">점수는 설명용 예시. 유행 점수를 구하는 방법은 5.4에서 설명한다.</p>'''+
+note("<b>왜 ③만 따로 더하나?</b> 유행은 계속 바뀐다. 모델에 넣고 배우게 하면 유행이 바뀔 때마다 다시 학습해야 한다. 밖에서 더하면 최근 판매 횟수만 새로 세면 된다."))
+
+sec("method","5. Proposed Method","각 단계가 예시 사용자에게 어떻게 계산되나?",'''
+<h3 class="m">5.1. 사용자 시간 정보 <small>User-level Temporal Context</small></h3>
+<p>관찰 1에 대한 답이다. 산 아이템마다 <b>날짜</b>와 <b>지금부터 며칠 전</b>을 글로 붙인다.</p>
+<h4>STEP 1. 오늘에서 산 날짜를 빼고, 글로 바꾼다</h4>'''+
+t(["아이템","산 날짜","간격","글"],[["곰인형","2012-12-10","370일","1 year ago"],["인형 옷","2012-12-20","360일","12 months ago"],["레고 경찰서","2013-12-01","14일","14 days ago"]],(2,))+
+'''<p class="g">30일부터는 달, 365일부터는 해로 적는다(공개 코드).</p>
+<h4>STEP 2. 한 문장으로 잇는다</h4><div class="pr"><b class="nv">The current date is Dec 15, 2013.</b> What would the user purchase after <b class="red">레고 경찰서 (Dec 1, 2013, 14 days ago)</b>, 인형 옷 (Dec 20, 2012, 12 months ago), 곰인형 (Dec 10, 2012, 1 year ago) ?</div>
+<p>최근 것을 앞에 두는 이유는, 글이 너무 길어 잘릴 때 옛 기록이 잘리게 하려는 것이다.</p>
+<h4>왜 “아이템 사이 간격”이 아니라 “지금부터 며칠 전”인가</h4>
+<p>아이템 사이 간격만 적으면 “인형 옷을 사고 346일 뒤에 레고를 샀다”까지만 안다. 그 레고가 어제인지 1년 전인지는 모른다. “지금부터”로 적으면 바로 알 수 있고, <b>묻는 날짜가 바뀌면 추천도 바뀐다.</b></p>'''+
+note("<b>논문의 실제 사례 (Toys).</b> RC 헬기 부품을 여러 번 사고 마지막에 소피아 인형을 산 사용자. 인형을 산 날에 물으면 소피아 인형을, 6개월 뒤에 물으면 RC 헬기와 배터리를 추천한다.")+
+'''<h3 class="m">5.2. 아이템 이동 정보 <small>Item-level Transition Context</small></h3>
+<p>한 사람의 기록만으로는 레고 경찰서 다음에 무엇이 어울리는지 알기 어렵다. 그래서 모든 사용자의 Train 기록에서 <b>“이것 다음에 많이 산 것”</b>을 찾는다.</p>
+<h4>STEP 1. 레고 경찰서 다음에 산 것을 모두 모아 무게를 준다</h4>
+<p>무게 w = max(exp(−간격 / τ), c). 간격이 짧을수록 1에 가깝고, 아무리 길어도 c보다 작아지지 않는다. Toys의 값은 τ = 1024, c = 0.8이다.</p>'''+
+t(["사용자","나중에 산 것","간격","w"],[[c,n,f"{d}일",(f"{W(d):.2f}" if exp(-d/1024)>.8 else f"{exp(-d/1024):.2f} → 0.80")] for c,(n,d) in zip("ABCDEF",pairs)],(0,1,2))+
+'<h4>STEP 2. 같은 아이템끼리 더해 비율로 만든다</h4>'+
+t(["나중에 산 것","w 합","비율 p"],[[n,f"{v:.2f}",f"{v:.2f} / {T:.2f} = {v/T:.2f}"] for n,v in sm.items()],(0,))+
+'''<h4>STEP 3. 가장 높은 것을 글로 적는다</h4><div class="pr">After 인형 옷, users often buy: 유모차.<br>After <b>레고 경찰서</b>, users often buy: <b class="red">레고 소방차</b>.</div>
+<p class="g">최근 L = 2개 아이템마다 상위 k = 1개씩</p>'''+
+note("<b>읽을 때 주의 (해석).</b> w가 0.8과 1 사이에만 있어서 시간에 따른 차이는 최대 20%다. 실제로는 “몇 번 함께 샀나”가 거의 정한다.")+
+'''<h3 class="m">5.3. 두 글을 합쳐 ID 생성 <small>Context-integrated ID Generation</small></h3>
+<p>이제 글이 두 개다. 문제는 모두의 흐름(②)이 이 사용자의 기록(①)을 덮어 버릴 수 있다는 점이다. 그래서 따로 읽고, ②는 작게 줄여서 합친다.</p>'''+
+flow(("① 글","사용자 시간",""),("encoder","벡터로","w"),("+ Pu","①이라는 표시","w"),("그대로","","w"))+flow(("② 글","이동 정보",""),("encoder","①과 같은 것","w"),("+ Pv","②라는 표시","w"),("× ε (0.01)","작게 줄임","o"))+
+f'''<p>둘을 이어 붙이면 decoder가 이것을 보고 정답 ID를 한 토큰씩 만든다.</p>
+<p><b>ID는 숫자 코드가 아니라 단어다.</b> 상품 설명에서 그 상품을 잘 나타내는 단어를 뽑아 잇는다. 논문의 예: musical-piano-concert-keyboard-displays. T5가 이미 아는 단어라 뜻을 알고 시작한다.</p>
+<h4>학습: 정답 토큰의 확률을 높인다</h4>'''+
+t(["정답 토큰","레고","소방","차","합 (loss)"],[["모델이 준 확률","0.5","0.4","0.8",""],["−log 확률","0.69","0.92","0.22","<b>1.83</b>"]])+
+'''<h3 class="m">5.4. 유행 더하기 <small>Trend-aware Inference</small></h3>
+<p>학습이 끝난 뒤에 새로 뜨는 상품은 모델이 모른다. 그래서 추론할 때 최근 유행을 점수로 더한다. <b>재학습은 없다.</b></p>
+<h4>STEP 1. 모델 점수 s_beam</h4><p>모델이 후보 ID를 만들며 매긴 점수(토큰 로그 확률의 합)다. 실제로 있는 ID만 만들도록 막아 둔다.</p>
+<h4>STEP 2. 유행 점수 s_trend = log(r / 최댓값 + 1)</h4><p>r은 최근 N = 30일 동안 등장한 횟수다. 추천하는 당일은 뺀다. 여기서는 가장 많이 팔린 상품이 100번이라고 하자.</p>
+<h4>STEP 3. 더해서 순위를 다시 매긴다: s_final = s_beam + λ × s_trend (λ = 0.4)</h4>'''+
+t(["후보","s_beam","r","s_trend","s_final","순위"],[[n,f"{b:.2f}".replace("-","−"),r,f"{st[n]:.2f}",f"{f4[n]:.2f}".replace("-","−"),f"{i+1}위 → <b>{r4[n]}위</b>"] for i,(n,b,r) in enumerate(cand)],(1,))+
+'''<p>레고 소방차: −1.25 + 0.4 × 0.47 = <b>−1.06</b>으로 1위가 된다. 가장 유행하는 고무줄 팔찌는 3위까지만 오른다. 더할 수 있는 값이 최대 0.4 × 0.69 = 0.28이라, <b>모델 점수가 비슷한 후보끼리만 순서가 바뀐다.</b></p>
+<p class="g">모델이 뽑은 후보에 없는 상품은 아무리 유행해도 들어오지 못한다. 공개 코드의 기본 설정은 s_beam으로 합을 ID 길이로 나눈 값을 쓴다.</p>''')
+
+rows2=[[r[0],r[1],"0"+r[2],"0"+r[4],"0"+r[6],"0"+r[8]] for r in R]+[["1등 baseline 대비","상대값","+15.4%","+9.1%","+12.7%","+2.6%"]]
+sec("exp","6. Experiments","정말 좋아졌나? 무엇 덕분인가?",'''
+<h3>6.1. 실험 설정</h3><ul><li><b>데이터:</b> Amazon 상품 리뷰 3개(Beauty · Toys · Sports)와 Yelp 가게 리뷰</li><li><b>나누기:</b> 사용자마다 마지막 = Test, 그 앞 = Validation, 나머지 = Train</li><li><b>평가:</b> 전체 아이템에서 찾는다. Recall@5는 상위 5개 안에 정답이 있는 비율</li><li><b>비교:</b> 일반 6개, 시간 사용 4개, 생성형 9개 모델</li></ul>
+<h3>6.2. 전체 성능: 네 데이터 모두 1위</h3>'''+t(["Recall@5","종류","Beauty","Toys","Sports","Yelp"],rows2,(7,),left=2)+
+'''<p class="g">대표 모델만 옮김. NDCG@5도 네 데이터 모두 1위(+4.2 ~ 14.3%)</p>
+<p>Yelp의 +2.6%는 통계적으로 뚜렷하지 않다. Yelp는 평균 구매 간격이 18.6일로 짧아서(나머지는 약 70일 이상) 시간 정보가 덜 필요했던 것으로 보인다(해석).</p>
+<h3>6.3. 하나씩 빼 보기: ① 사용자 시간이 대부분</h3>'''+
+t(["Recall@5","Beauty","줄어든 비율","Toys","줄어든 비율"],[["GRUT 전체","0.0740","","0.0769",""],["① 사용자 시간 빼기","0.0586","−20.8%","0.0583","−24.2%"],["② 이동 정보 빼기","0.0713","−3.6%","0.0755","−1.8%"],["③ 유행 빼기","0.0726","−1.9%","0.0758","−1.4%"],["②를 줄이지 않기 (ε = 1)","0.0681","−8.0%","0.0732","−4.8%"]],(1,))+
+'''<p>5.3에서 걱정한 것처럼, ②를 줄이지 않으면 ②를 아예 뺀 것(0.0713)보다도 나빠진다.</p>
+<h3>6.4. 시간을 적는 방법: “지금부터 며칠 전”이 가장 좋다</h3>'''+
+fig(bars([("지금부터 + 날짜 (GRUT)",.0740),("지금부터 며칠 전",.0686),("사이 간격 + 날짜",.0618),("아이템 사이 간격",.0606),("날짜만",.0605),("없음",.0586)],("지금부터 + 날짜 (GRUT)",),w=700,lw=225),"Beauty Recall@5")+
+'''<p>5.1의 설명과 맞는다. 날짜나 사이 간격은 조금만 돕고, “지금부터”로 바꾸면 크게 오른다.</p>
+<h3>6.5. 오랜만에 온 사용자: 관찰 2가 나아졌나?</h3><p>정답 바로 전 구매로부터 오래 지난 그룹에서, 가장 좋은 기존 모델(HM4SR)보다 Recall@5가 <b>32.6 ~ 46.0%</b>(상대값) 높다. 다만 GRUT도 간격이 길수록 떨어지므로, 문제가 완전히 풀린 것은 아니다.</p>
+<h3>6.6. 설정값과 속도</h3><ul><li><b>유행 기간 N:</b> Beauty 7일, Toys 30일이 가장 좋다. 유행이 바뀌는 속도가 데이터마다 다르다.</li><li><b>이동 정보 개수 k:</b> 1개가 가장 좋다. 더 넣으면 잡음이 된다.</li><li><b>다른 모델에 유행만 더하기:</b> IDGenRec · LETTER · LC-Rec에서 평균 Recall@5 +4.0%(상대값)</li><li><b>속도:</b> 한 명당 생성에 0.1 ~ 0.3초, 유행을 더하는 데 약 0.002초</li></ul>''')
+
+sec("con","7. Conclusion","한 번에 정리하면?",'''
+<p><b>Contribution.</b> 생성형 추천이 산 순서만 보던 것을, 사용자의 시간 · 아이템의 이동 · 지금의 유행까지 보게 했다.</p>
+<p><b>Method.</b> ① 날짜와 며칠 전을 글로 입력 ② 이것 다음에 많이 산 것을 글로 입력 ③ 추론할 때 유행 점수를 더함</p>
+<p><b>Result.</b> Recall@5가 1등 baseline보다 최대 15.4%(상대값) 높다. 효과의 대부분은 ①에서 나온다.</p>'''+so("생성형 추천에서 <b>“무엇을 샀나”만큼 “언제 샀나”도 중요하다.</b>"))
+
+sec("add","덧붙임. 장점 · 한계 · 우리 연구","리뷰어의 눈으로 보면? 우리는 무엇을 가져올 수 있나?",'''
+<h3>장점</h3><ul><li>모델을 크게 바꾸지 않고, 입력 글에 시간을 적는 것만으로 크게 올랐다.</li><li>부분마다 빼 보고 시간 표현을 여섯 가지로 비교해서, 무엇이 효과인지 분명하다.</li></ul>
+<h3>한계</h3><ul><li><b>λ가 모두에게 같다</b>(저자가 밝힘). 유행을 따르는 사람과 아닌 사람을 구분하지 않는다.</li><li><b>이동 정보에 나중 기록이 섞일 수 있다</b>(공개 코드로 확인). 사용자마다 마지막 2개만 빼고 날짜로는 자르지 않는다. 유행 점수는 전날까지만 세므로 괜찮다.</li><li><b>그림 5의 설명이 맞지 않는다.</b> N을 바꾼 그림인데 부록에는 λ = 0으로 쟀다고 되어 있다. λ = 0이면 N은 결과에 영향이 없어야 한다.</li><li><b>뉴스에서는 확인되지 않았다.</b> 새 아이템이 계속 나오는 상황을 다루지 않는다.</li></ul>
+<h3>우리 연구에 접목할 아이디어 <span class="g">모두 실험 전</span></h3>'''+
+t(["아이디어","왜","걸리는 점"],[["<b>1. 읽은 시각을 입력에 넣기</b><br>“몇 시간 전”을 구간으로 나눠 벡터로 만들고 기사의 SID 벡터에 더함","GRUT에서 가장 큰 효과였고, 우리에게 없는 정보","우리 사건 매칭에서는 최근 클릭을 더 크게 세지 않는 쪽이 뽑혔음"],["<b>2. 이동 정보를 c2로 세기</b><br>“이 사건 다음에 많이 읽은 사건”","test 정답의 98.3%가 새 기사라 기사끼리는 셀 수 없음","GRUT에서도 효과가 작았고, 우리 c2 신호도 약했음"],["<b>3. 인기도 가중치를 사용자마다</b><br>인기 기사를 주로 읽는 사용자만 λ를 크게","우리 λ도 모두에게 같음","인기도의 힘이 이미 커서 조금만 오를 수 있음"]],left=3)+
+'<p>③ 유행 더하기는 우리의 인기도 결합(직전 12시간 클릭 수)과 거의 같은 방식이다. 새로 배울 것은 <b>① 사용자 시간 정보</b>다.</p>')
+
+css2='''*{box-sizing:border-box}body{margin:0;background:#fff;color:#1f2328;font:17px/1.75 "Noto Sans KR","Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word}
+main{max-width:860px;margin:0 auto;padding:40px 20px 90px}h1{font-size:31px;line-height:1.35;margin:0}.meta{color:#6b7280;margin:6px 0 22px}
+nav{display:flex;flex-wrap:wrap;gap:6px 16px;border-block:1px solid #dde2e9;padding:12px 0;font-size:15.5px}nav a{color:#2F4B6B;text-decoration:none}
+h2{font-size:26px;margin:58px 0 2px;line-height:1.35}.q1{color:#B5523B;font-weight:500;font-size:18px;margin:0 0 14px}h3{font-size:20px;margin:30px 0 6px}h3.m{color:#2F4B6B;margin-top:46px;padding-top:18px;border-top:1px solid #dde2e9}h3 small{font-weight:400;color:#6b7280;font-size:15.5px}h4{font-size:17px;margin:22px 0 4px}p{margin:8px 0}li{margin:5px 0}ul,ol{padding-left:22px}
+.g{color:#6b7280;font-size:15px;font-weight:400}.red{color:#B5523B}.nv{color:#2F4B6B}
+.sc{overflow-x:auto;margin:10px 0}table{border-collapse:collapse;width:100%;font-size:16px}th{border-bottom:2px solid #2F4B6B;color:#2F4B6B;padding:7px 9px;text-align:center}td{border-bottom:1px solid #e3e7ec;padding:7px 9px;text-align:center;vertical-align:top}.l{text-align:left}tr.hl td{background:#FBF0EB;font-weight:700}
+.ex,.pr{background:#F3F6FA;border-radius:10px;padding:14px 18px;margin:12px 0}.so{background:#FCF6CF;border-radius:10px;padding:14px 18px;margin:18px 0;font-size:18px}.note{border-left:4px solid #9DB0C6;padding:4px 0 4px 14px;margin:14px 0;font-size:16px}
+.tl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.tl i{font-style:normal;color:#6b7280;font-size:15px}.chip{background:#DFE7F0;color:#2F4B6B;border-radius:7px;padding:3px 10px;font-weight:700}.chip.r{background:#F5E1D9;color:#B5523B}.chip.k{background:#2F4B6B;color:#fff}
+.flow{display:flex;gap:8px;align-items:stretch;margin:12px 0}.box{flex:1;min-width:0;background:#DFE7F0;border-radius:8px;padding:9px 6px;text-align:center;line-height:1.45;border:1.5px solid transparent}.box b{display:block;color:#2F4B6B;font-size:16px}.box span{font-size:14.5px;color:#555}.w{background:#fff;border-color:#9DB0C6}.o{background:#F5E1D9}.o b{color:#B5523B}.ar{align-self:center;color:#8a94a0;font-size:20px}
+figure{margin:14px 0}figure svg{display:block;max-width:100%;height:auto;margin:auto}figcaption{color:#6b7280;font-size:15px;text-align:center}
+@media(max-width:600px){.flow{flex-direction:column}.ar{transform:rotate(90deg)}td,th{white-space:nowrap}#add td{white-space:normal;min-width:180px}}
+@page{size:A4;margin:14mm 12mm}@media print{main{padding:0;max-width:none}body{font-size:15px}h2{margin-top:34px}h2,h3,h4,.q1{break-after:avoid}.sc,.ex,.pr,.so,.note,figure,.flow,li{break-inside:avoid}nav{display:none}}'''
+nav="".join(f'<a href="#{i}">{x}</a>' for i,x,_ in B)
+open(out,"w").write(f'<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GRUT 논문 설명</title><style>{css2}</style></head><body><main><h1>GRUT는 어떻게 동작하나</h1><p class="meta">Enhancing Time Awareness in Generative Recommendation · Sunkyung Lee et al. · EMNLP 2025 Findings</p><nav>{nav}</nav>{"".join(b for *_,b in B)}</main></body></html>')

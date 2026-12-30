@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:900,height:900}});await p.goto('file:///home/user/SID_Project/reports/GRUT_논문설명_최종.html');
+const r=await p.evaluate(()=>{const h=[...document.querySelectorAll('h4')];const a=h.find(x=>x.textContent.startsWith('r_i'));const z=h.find(x=>x.textContent.startsWith('max_j'));return [a.getBoundingClientRect().top+scrollY,z.getBoundingClientRect().top+scrollY]});
+await p.screenshot({path:'tb.png',fullPage:true,clip:{x:0,y:r[0]-10,width:900,height:r[1]-r[0]+20}});await b.close()})()
