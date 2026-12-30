@@ -215,7 +215,7 @@ def report(only: dict, r: pd.DataFrame, models: list[str]) -> list[dict]:
         for x in warn:
             print(x)
     e = r[r.edge]
-    print(f"\n고른 λ 가 후보표 끝에 걸린 경우: {len(e)}개 / {(r.way == "+인기도").sum()}개" + ("" if e.empty else " → " + ", ".join(f"{x.model} s{x.seed}" for _, x in e.iterrows())))
+    print(f"\n고른 λ 가 후보표 끝에 걸린 경우: {len(e)}개 / {(r.way == '+인기도').sum()}개" + ("" if e.empty else " → " + ", ".join(f"{x.model} s{x.seed}" for _, x in e.iterrows())))
     return summ
 
 
