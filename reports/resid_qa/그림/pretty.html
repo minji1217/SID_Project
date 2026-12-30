@@ -1,0 +1,49 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Head tail 그림</title>
+<style>
+@font-face{font-family:NSK;font-weight:400;src:url(font/nsk400.woff2)}
+@font-face{font-family:NSK;font-weight:500;src:url(font/nsk500.woff2)}
+@font-face{font-family:NSK;font-weight:700;src:url(font/nsk700.woff2)}
+@font-face{font-family:NSK;font-weight:800;src:url(font/nsk800.woff2)}
+body{margin:0;background:#fff}
+svg text{font-family:NSK}
+</style></head><body>
+<svg id="s" width="800" height="450" viewBox="0 0 800 450">
+<defs>
+ <linearGradient id="gh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b8ef0"/><stop offset="1" stop-color="#1b64be"/></linearGradient>
+ <linearGradient id="gt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a4c"/><stop offset="1" stop-color="#e2611f"/></linearGradient>
+ <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f5f7fb"/></linearGradient>
+</defs>
+<rect width="800" height="450" fill="#ffffff"/>
+<g id="g"></g>
+</svg>
+<script>
+const NS="http://www.w3.org/2000/svg",G=document.getElementById('g');
+function el(t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;G.appendChild(e);return e;}
+const v=[60,46,37,31,27,24,21,19,17,15,14,13, 11,10,10,9,9,8,8,7, 6,6,6,5,5,5,4,4,4,4,3,3,3,3,3,2,2,2,2,2,2,1,1,1,1,1,1,1];
+const g=v.map(x=>x>=12?'h':x>=7?'m':'t');
+const L=56,R=744,B=310,H=230,bw=(R-L)/v.length,gap=3.2,y=x=>Math.max(x/60*H,4);
+const fill={h:'url(#gh)',m:'#dfe3ea',t:'url(#gt)'};
+v.forEach((x,i)=>{const w=bw-gap,X=L+i*bw+gap/2,h=y(x),r=Math.min(4,w/2,h);
+ el('path',{d:`M${X} ${B}V${B-h+r}Q${X} ${B-h} ${X+r} ${B-h}H${X+w-r}Q${X+w} ${B-h} ${X+w} ${B-h+r}V${B}Z`,fill:fill[g[i]]});});
+[[12,'12번 이상','#1b64be'],[6,'1~6번','#d4561a']].forEach(([n,t,c])=>{const yy=B-y(n);
+ el('line',{x1:L-6,x2:R+6,y1:yy,y2:yy,stroke:c,'stroke-width':1.6,'stroke-dasharray':'6 5','stroke-opacity':.9});
+ el('text',{x:R+6,y:yy-6,'text-anchor':'end','font-size':14,'font-weight':700,fill:c},t);});
+el('line',{x1:L-6,x2:R+6,y1:B+.5,y2:B+.5,stroke:'#c7ccd6','stroke-width':1.5});
+const idx=k=>[g.indexOf(k),g.lastIndexOf(k)+1];const [h0,h1]=idx('h'),[t0,t1]=idx('t');
+// titles
+el('text',{x:L+3*bw+6,y:110,'font-size':34,'font-weight':800,fill:'#1b64be','letter-spacing':'-0.5'},'Head');
+el('text',{x:L+3*bw+8,y:136,'font-size':15,'font-weight':500,fill:'#3a5f8f'},'자주 학습된 인기 상품');
+const tc=L+(t0+t1)/2*bw;
+el('text',{x:tc,y:212,'text-anchor':'middle','font-size':34,'font-weight':800,fill:'#d4561a','letter-spacing':'-0.5'},'Tail');
+el('text',{x:tc,y:238,'text-anchor':'middle','font-size':15,'font-weight':500,fill:'#9a5a3a'},'거의 학습되지 않은 드문 상품');
+// pills
+function pill(cx,cy,col,bgc,a,b){const w=236,h=42;el('rect',{x:cx-w/2,y:cy-h/2,width:w,height:h,rx:21,fill:bgc});
+ [[a,cx-56],[b,cx+56]].forEach(([q,x])=>{const t=el('text',{x:x,y:cy+7,'text-anchor':'middle',fill:col});
+  const s1=document.createElementNS(NS,'tspan');s1.setAttribute('font-size',15);s1.setAttribute('font-weight',500);s1.textContent=q[0]+' ';t.appendChild(s1);
+  const s2=document.createElementNS(NS,'tspan');s2.setAttribute('font-size',20);s2.setAttribute('font-weight',800);s2.textContent=q[1];t.appendChild(s2);});
+ el('line',{x1:cx,x2:cx,y1:cy-11,y2:cy+11,stroke:col,'stroke-opacity':.3,'stroke-width':1.5});}
+const hc=L+(h0+h1)/2*bw;
+pill(Math.max(hc,L+118),352,'#1b64be','#e6f0fc',['상품','23%'],['학습','63%']);
+pill(tc,352,'#c4521c','#fdece3',['상품','54%'],['학습','20%']);
+el('text',{x:400,y:420,'text-anchor':'middle','font-size':12.5,fill:'#8a92a0'},'상품을 학습 횟수 순으로 정렬 · Office 데이터 (ReSID 표 4)');
+</script></body></html>

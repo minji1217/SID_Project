@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Head tail 간단</title>
+<style>body{margin:0;background:#fff}svg text{font-family:"WenQuanYi Zen Hei",sans-serif}</style></head><body>
+<svg id="s" width="800" height="420" style="background:#fff"></svg>
+<script>
+const NS="http://www.w3.org/2000/svg";
+function el(t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;document.getElementById('s').appendChild(e);return e;}
+const v=[60,45,36,30,26,23,20,18,16,14,13,12, 11,10,9,9,8,8,7,7, 6,6,5,5,5,4,4,4,3,3,3,3,2,2,2,2,2,2,1,1,1,1,1,1,1,1];
+const g=v.map(x=>x>=12?'h':x>=7?'m':'t');
+const L=40,R=770,B=300,H=250,bw=(R-L)/v.length,y=x=>x/62*H;
+const c={h:'#257de0',m:'#d0d0d0',t:'#f47230'};
+v.forEach((x,i)=>el('rect',{x:L+i*bw+1.5,y:B-Math.max(y(x),3),width:bw-3,height:Math.max(y(x),3),fill:c[g[i]],rx:3}));
+el('line',{x1:L,x2:R,y1:B,y2:B,stroke:'#999','stroke-width':1.5});
+const idx=k=>[g.indexOf(k),g.lastIndexOf(k)+1];
+const [h0,h1]=idx('h'),[t0,t1]=idx('t');
+// labels
+el('text',{x:L+3*bw+8,y:88,'text-anchor':'start','font-size':30,'font-weight':'bold',fill:'#1b64be'},'Head');
+el('text',{x:L+3*bw+10,y:116,'text-anchor':'start','font-size':17,fill:'#1b64be'},'자주 학습된 인기 상품');
+el('text',{x:L+(t0+t1)/2*bw,y:200,'text-anchor':'middle','font-size':30,'font-weight':'bold',fill:'#c4521c'},'Tail');
+el('text',{x:L+(t0+t1)/2*bw,y:230,'text-anchor':'middle','font-size':17,fill:'#c4521c'},'거의 학습되지 않은 드문 상품');
+// bottom brackets with numbers
+[[h0,h1,'#1b64be','상품 23%  ·  학습 63%'],[t0,t1,'#c4521c','상품 54%  ·  학습 20%']].forEach(([a,b,col,t])=>{
+ const x1=L+a*bw+2,x2=L+b*bw-2;el('path',{d:`M${x1} ${B+12}v8H${x2}v-8`,fill:'none',stroke:col,'stroke-width':2});
+ el('text',{x:(x1+x2)/2,y:B+46,'text-anchor':'middle','font-size':18,'font-weight':'bold',fill:col},t);});
+el('text',{x:(L+R)/2,y:B+90,'text-anchor':'middle','font-size':15,fill:'#666'},'상품을 학습 횟수 순으로 정렬  (Office 데이터, ReSID 표 4)');
+</script></body></html>

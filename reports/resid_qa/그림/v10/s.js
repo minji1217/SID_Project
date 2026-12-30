@@ -1,0 +1,1 @@
+const{chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1180,height:300},deviceScaleFactor:2});for(const[f,o]of[['a','매칭그래프_5_6이_적은_이유_v2'],['b','후보풀_BeamSearch와_매칭_v2']]){await p.goto('file://'+__dirname+'/'+f+'.html');await p.screenshot({path:o+'.png',fullPage:true})}await b.close()})()

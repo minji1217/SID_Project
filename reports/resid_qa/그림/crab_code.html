@@ -1,0 +1,41 @@
+<!doctype html><html><head><meta charset="utf-8"><title>CRAB 예시</title>
+<style>
+@font-face{font-family:NSK;font-weight:400;src:url(font/k400.woff2)}
+@font-face{font-family:NSK;font-weight:500;src:url(font/k500.woff2)}
+@font-face{font-family:NSK;font-weight:700;src:url(font/k700.woff2)}
+@font-face{font-family:NSK;font-weight:800;src:url(font/k800.woff2)}
+body{margin:0;background:#fff} svg text{font-family:NSK}
+</style></head><body>
+<svg width="800" height="330" viewBox="0 0 800 330"><rect width="800" height="330" fill="#fff"/><g id="g"></g></svg>
+<script>
+const NS="http://www.w3.org/2000/svg",G=document.getElementById('g');
+function el(t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;G.appendChild(e);return e;}
+const BLUE='#1b64be',BLUEBG='#e6f0fc',OR='#d4561a',ORBG='#fdece3',GR='#6b7280',GRBG='#f1f3f6',INK='#1f2937';
+function node(x,y,label,p,bg,col,w=96){el('rect',{x:x-w/2,y:y-22,width:w,height:44,rx:12,fill:bg});
+ el('text',{x:x,y:y-2,'text-anchor':'middle','font-size':16,'font-weight':800,fill:col},label);
+ el('text',{x:x,y:y+15,'text-anchor':'middle','font-size':13,'font-weight':500,fill:col},p);}
+function edge(x1,y1,x2,y2){el('path',{d:`M${x1} ${y1+22}C${x1} ${(y1+y2)/2} ${x2} ${(y1+y2)/2} ${x2} ${y2-22}`,fill:'none',stroke:'#c7ccd6','stroke-width':2});}
+// titles
+el('text',{x:200,y:34,'text-anchor':'middle','font-size':18,'font-weight':700,fill:INK},'쪼개기 전');
+el('text',{x:600,y:34,'text-anchor':'middle','font-size':18,'font-weight':700,fill:INK},'CRAB으로 쪼갠 후');
+el('line',{x1:400,x2:400,y1:20,y2:300,stroke:'#e5e7eb','stroke-width':1.5});
+// before
+node(200,90,'A','.30',GRBG,INK);
+edge(200,90,120,190);edge(200,90,280,190);
+node(120,190,'B1','.83',BLUEBG,BLUE);node(280,190,'B3','.013',ORBG,OR);
+el('text',{x:200,y:186,'text-anchor':'middle','font-size':13,fill:GR},'경쟁');
+// after
+node(510,90,'A1','.15',GRBG,INK);node(690,90,'A2','.15',GRBG,INK);
+edge(510,90,510,190);edge(690,90,690,190);
+node(510,190,'B1','1.0',BLUEBG,BLUE);node(690,190,'B3','.08',ORBG,OR);
+function tag(x,t,c){el('text',{x:x,y:228,'text-anchor':'middle','font-size':12,'font-weight':700,fill:c},t);}
+tag(120,'head 코드',BLUE);tag(280,'tail 코드',OR);tag(510,'head 코드',BLUE);tag(690,'tail 코드',OR);
+// results
+function res(x,expr,val,extra){el('text',{x:x,y:262,'text-anchor':'middle','font-size':14,'font-weight':500,fill:GR},x<400?'A · B3 경로':'A2 · B3 경로');
+ const t=el('text',{x:x,y:292,'text-anchor':'middle',fill:OR});
+ const a=document.createElementNS(NS,'tspan');a.setAttribute('font-size',16);a.setAttribute('font-weight',500);a.textContent=expr+' = ';t.appendChild(a);
+ const b=document.createElementNS(NS,'tspan');b.setAttribute('font-size',22);b.setAttribute('font-weight',800);b.textContent=val;t.appendChild(b);
+ if(extra){const c=document.createElementNS(NS,'tspan');c.setAttribute('font-size',15);c.setAttribute('font-weight',700);c.setAttribute('dx',8);c.textContent=extra;t.appendChild(c);}}
+res(200,'.30 × .013','.004');res(600,'.15 × .08','.012','(3배)');
+el('text',{x:792,y:322,'text-anchor':'end','font-size':11,fill:'#9ca3af'},'설명용 예시');
+</script></body></html>

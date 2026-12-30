@@ -1,0 +1,94 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Head와 tail 정의</title>
+<style>
+body{margin:0;background:#f9f9f9;font-family:"WenQuanYi Zen Hei",sans-serif;color:#191919}
+.wrap{width:960px;padding:28px 32px;background:#fff}
+h1{font-size:24px;margin:0 0 4px}
+.sub{color:#666;font-size:14px;margin:0 0 18px}
+h2{font-size:17px;margin:22px 0 4px}
+.note{color:#666;font-size:13px;margin:0 0 6px}
+svg text{font-family:"WenQuanYi Zen Hei",sans-serif}
+.legend{display:flex;gap:18px;font-size:13px;color:#444;margin:6px 0 0}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+.foot{font-size:12px;color:#666;margin-top:16px;border-top:1px solid #eee;padding-top:10px}
+</style></head><body><div class="wrap">
+<h1>ReSID의 head와 tail 정의</h1>
+<p class="sub">기준은 모두 <b>학습(train) 데이터에서 정답으로 나온 횟수</b>이고, 평가 동안 고정해요.</p>
+
+<h2>① 공개 데이터 (Industrial, Office): 횟수로 자르기</h2>
+<p class="note">상품을 학습 정답 횟수 순으로 정렬한 모양 (막대 높이는 설명용 분포)</p>
+<div class="legend">
+ <span><i class="sw" style="background:#257de0"></i>head: 12번 이상</span>
+ <span><i class="sw" style="background:#c9c9c9"></i>중간: 7~11번 (어느 쪽에도 안 넣음)</span>
+ <span><i class="sw" style="background:#f47230"></i>tail: 1~6번</span>
+ <span><i class="sw" style="background:#fff;border:1.5px dashed #999"></i>0번(콜드 스타트): tail에 넣지 않음</span>
+</div>
+<svg id="a" width="896" height="300"></svg>
+
+<h2>② 같은 구분을 비율로 보면 (Office, 논문 부록 표 4의 실제 값)</h2>
+<p class="note">tail 상품은 절반이 넘는데, 학습 데이터는 5분의 1만 받아요</p>
+<svg id="b" width="896" height="150"></svg>
+
+<h2>③ 사내 데이터 (In-house): 누적 클릭 80%로 자르기</h2>
+<p class="note">클릭 많은 순으로 쌓아서 80%를 처음 넘는 지점까지가 head, 나머지가 tail (곡선 모양은 설명용, 비율은 논문 값)</p>
+<svg id="c" width="896" height="270"></svg>
+
+<div class="foot">출처: ReSID (arXiv 2611.16404v1) 5.1.1절, 부록 B.1 표 4. 공개 데이터에서 중간 그룹(7~11번)은 head·tail 어느 쪽 평가에도 들어가지 않아요. 평가의 Tail 열은 "정답이 tail 상품인 요청"만 모은 결과예요.</div>
+</div>
+<script>
+const NS="http://www.w3.org/2000/svg";
+function el(p,t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;p.appendChild(e);return e;}
+// ---------- A ----------
+const head=[60,45,36,30,26,23,20,18,16,15,14,13,12];
+const mid=[11,11,10,10,9,9,9,8,8,8,7,7,7];
+const tail=[6,6,6,5,5,5,5,4,4,4,4,4,3,3,3,3,3,3,2,2,2,2,2,2,2,1,1,1,1,1,1,1];
+const cold=[0,0,0];
+const all=[...head.map(v=>[v,'h']),...mid.map(v=>[v,'m']),...tail.map(v=>[v,'t']),...cold.map(v=>[v,'c'])];
+{const s=document.getElementById('a');const L=48,R=880,T=20,B=240,H=B-T,max=62;
+ const n=all.length,bw=(R-L)/n;const y=v=>B-v/max*H;
+ [0,6,12,30,60].forEach(v=>{el(s,'line',{x1:L,x2:R,y1:y(v),y2:y(v),stroke:v==0?'#999':'#eee','stroke-width':1});el(s,'text',{x:L-8,y:y(v)+4,'text-anchor':'end','font-size':12,fill:'#666'},v);});
+ el(s,'text',{x:14,y:T+H/2,'font-size':12,fill:'#666',transform:`rotate(-90 14 ${T+H/2})`,'text-anchor':'middle'},'학습 정답 횟수');
+ const col={h:'#257de0',m:'#c9c9c9',t:'#f47230'};
+ all.forEach(([v,g],i)=>{const x=L+i*bw+1;
+   if(g==='c'){el(s,'rect',{x:x,y:B-6,width:bw-2,height:6,fill:'#fff',stroke:'#999','stroke-dasharray':'2 2',rx:1});}
+   else{const h=Math.max(B-y(v),2);el(s,'rect',{x:x,y:B-h,width:bw-2,height:h,fill:col[g],rx:Math.min(3,(bw-2)/2)});}
+ });
+ // threshold lines
+ [[12,'12번 = head 시작','#1b64be'],[6,'6번 = tail 끝','#c4521c']].forEach(([v,t,c])=>{el(s,'line',{x1:L,x2:R,y1:y(v),y2:y(v),stroke:c,'stroke-width':1.5,'stroke-dasharray':'5 4'});el(s,'text',{x:R,y:y(v)-5,'text-anchor':'end','font-size':12,fill:c},t);});
+ // brackets
+ const grp=[['head',0,head.length,'#1b64be'],['중간',head.length,head.length+mid.length,'#666'],['tail',head.length+mid.length,head.length+mid.length+tail.length,'#c4521c'],['콜드',n-3,n,'#666']];
+ grp.forEach(([t,a,b,c])=>{const x1=L+a*bw+1,x2=L+b*bw-1;el(s,'path',{d:`M${x1} ${B+10}v6H${x2}v-6`,fill:'none',stroke:c,'stroke-width':1.5});el(s,'text',{x:(x1+x2)/2,y:B+34,'text-anchor':'middle','font-size':13,fill:c,'font-weight':'bold'},t);});
+ el(s,'text',{x:(L+R)/2,y:B+56,'text-anchor':'middle','font-size':12,fill:'#666'},'상품 (학습 정답 횟수가 많은 순서로 정렬)');
+}
+// ---------- B ----------
+{const s=document.getElementById('b');const L=150,R=860,W=R-L;
+ const rows=[['상품 수 비율',[22.67,23.12,54.21]],['학습 상호작용 비율',[62.54,17.26,20.20]]];
+ const col=['#257de0','#c9c9c9','#f47230'],ink=['#fff','#191919','#fff'],nm=['head','중간','tail'];
+ rows.forEach(([lab,vals],r)=>{const yy=18+r*58;el(s,'text',{x:L-12,y:yy+24,'text-anchor':'end','font-size':14,fill:'#191919'},lab);
+  let x=L;vals.forEach((v,i)=>{const w=v/100*W;el(s,'rect',{x:x+1,y:yy,width:w-2,height:38,fill:col[i],rx:4});
+   el(s,'text',{x:x+w/2,y:yy+24,'text-anchor':'middle','font-size':13,fill:ink[i],'font-weight':i!=1?'bold':'normal'},`${nm[i]} ${v.toFixed(1)}%`);x+=w;});
+ });
+ el(s,'text',{x:L,y:140,'font-size':12,fill:'#666'},'중간 그룹 값은 100%에서 head와 tail을 뺀 값이에요. 상품 하나당 학습량은 head가 tail의 약 7.4배예요.');
+}
+// ---------- C ----------
+{const s=document.getElementById('c');const L=60,R=860,T=16,B=210,W=R-L,H=B-T;
+ const hx=0.1151; // head item share
+ // curve: cumulative share F(x)=1-(1-x)^k with F(hx)=0.8
+ const k=Math.log(0.2)/Math.log(1-hx);const F=x=>1-Math.pow(1-x,k);
+ const X=x=>L+x*W,Y=v=>B-v*H;
+ [0,0.5,0.8,1].forEach(v=>{el(s,'line',{x1:L,x2:R,y1:Y(v),y2:Y(v),stroke:v==0?'#999':'#eee'});el(s,'text',{x:L-8,y:Y(v)+4,'text-anchor':'end','font-size':12,fill:'#666'},Math.round(v*100)+'%');});
+ el(s,'text',{x:14,y:T+H/2,'font-size':12,fill:'#666',transform:`rotate(-90 14 ${T+H/2})`,'text-anchor':'middle'},'누적 클릭 비율');
+ el(s,'rect',{x:X(0),y:T,width:X(hx)-X(0),height:H,fill:'#257de0','fill-opacity':0.10});
+ el(s,'rect',{x:X(hx),y:T,width:R-X(hx),height:H,fill:'#f47230','fill-opacity':0.07});
+ let d='';for(let i=0;i<=200;i++){const x=i/200;d+=(i?'L':'M')+X(x).toFixed(1)+' '+Y(F(x)).toFixed(1);}
+ el(s,'path',{d,fill:'none',stroke:'#191919','stroke-width':2});
+ el(s,'line',{x1:L,x2:X(hx),y1:Y(0.8),y2:Y(0.8),stroke:'#1b64be','stroke-dasharray':'5 4','stroke-width':1.5});
+ el(s,'line',{x1:X(hx),x2:X(hx),y1:Y(0.8),y2:B,stroke:'#1b64be','stroke-dasharray':'5 4','stroke-width':1.5});
+ el(s,'circle',{cx:X(hx),cy:Y(0.8),r:5,fill:'#257de0',stroke:'#fff','stroke-width':2});
+ el(s,'text',{x:X(hx)+10,y:Y(0.8)+18,'font-size':13,fill:'#1b64be'},'누적 80%를 처음 넘는 지점 = head와 tail의 경계');
+ el(s,'text',{x:(X(0)+X(hx))/2,y:B-12,'text-anchor':'middle','font-size':13,fill:'#1b64be','font-weight':'bold'},'head');
+ el(s,'text',{x:(X(0)+X(hx))/2,y:B+18,'text-anchor':'middle','font-size':12,fill:'#1b64be'},'상품 11.5%');
+ el(s,'text',{x:(X(hx)+R)/2,y:B-12,'text-anchor':'middle','font-size':13,fill:'#c4521c','font-weight':'bold'},'tail: 학습에 나온 나머지 전부 (중간 그룹 없음)');
+ el(s,'text',{x:(X(hx)+R)/2,y:B+18,'text-anchor':'middle','font-size':12,fill:'#c4521c'},'상품 88.5%, 평가 요청의 37.6%가 tail 정답');
+ el(s,'text',{x:(L+R)/2,y:B+44,'text-anchor':'middle','font-size':12,fill:'#666'},'상품 (클릭 많은 순서로 정렬, 전체 4,171,776개)');
+}
+</script></body></html>

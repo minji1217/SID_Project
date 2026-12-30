@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Ghost 예시</title>
+<style>
+@font-face{font-family:NSK;font-weight:400;src:url(font/g400.woff2)}
+@font-face{font-family:NSK;font-weight:500;src:url(font/g500.woff2)}
+@font-face{font-family:NSK;font-weight:700;src:url(font/g700.woff2)}
+@font-face{font-family:NSK;font-weight:800;src:url(font/g800.woff2)}
+body{margin:0;background:#fff} svg text{font-family:NSK}
+</style></head><body>
+<svg width="800" height="330" viewBox="0 0 800 330"><rect width="800" height="330" fill="#fff"/><g id="g"></g></svg>
+<script>
+const NS="http://www.w3.org/2000/svg",G=document.getElementById('g');
+function el(t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;G.appendChild(e);return e;}
+const BLUE='#1b64be',BLUEBG='#e6f0fc',OR='#d4561a',ORBG='#fdece3',GR='#6b7280',INK='#1f2937',INH='#dbe7f8';
+el('text',{x:200,y:34,'text-anchor':'middle','font-size':18,'font-weight':700,fill:INK},'① head를 뼈대로 SID 만들기');
+el('text',{x:600,y:34,'text-anchor':'middle','font-size':18,'font-weight':700,fill:INK},'② 헷갈리는 head를 직접 낮추기');
+el('line',{x1:400,x2:400,y1:20,y2:300,stroke:'#e5e7eb','stroke-width':1.5});
+// ---- left: SKT
+function tok(x,y,t,bg,col,w=46){el('rect',{x:x,y:y,width:w,height:40,rx:9,fill:bg});el('text',{x:x+w/2,y:y+26,'text-anchor':'middle','font-size':16,'font-weight':800,fill:col},t);}
+const X0=118,W=50;
+el('text',{x:X0-12,y:104,'text-anchor':'end','font-size':15,'font-weight':700,fill:BLUE},'head');
+['255','211','133'].forEach((t,i)=>tok(X0+i*W,78,t,BLUEBG,BLUE));
+el('text',{x:X0-12,y:174,'text-anchor':'end','font-size':15,'font-weight':700,fill:OR},'tail');
+['255','211','133'].forEach((t,i)=>tok(X0+i*W,148,t,INH,BLUE));
+['7','2'].forEach((t,i)=>tok(X0+(3+i)*W,148,t,ORBG,OR));
+// brackets
+el('path',{d:`M${X0} 198v6H${X0+3*W-4}v-6`,fill:'none',stroke:BLUE,'stroke-width':1.5});
+el('text',{x:X0+(3*W-4)/2,y:222,'text-anchor':'middle','font-size':13,'font-weight':500,fill:BLUE},'가장 비슷한 head에게서 물려받음');
+el('path',{d:`M${X0+3*W} 198v6H${X0+5*W-4}v-6`,fill:'none',stroke:OR,'stroke-width':1.5});
+el('text',{x:X0+3*W+(2*W-4)/2,y:242,'text-anchor':'middle','font-size':13,'font-weight':500,fill:OR},'tail만의 차이를 추가');
+el('text',{x:200,y:290,'text-anchor':'middle','font-size':15,'font-weight':700,fill:INK},'head와 갈라지는 자리가 한 곳으로 고정');
+// ---- right: AUO
+const bx=470,bw=230;
+function bar(y,label,col,bg,p0,p1,up){el('text',{x:bx,y:y-8,'font-size':14,'font-weight':700,fill:col},label);
+ el('rect',{x:bx,y:y,width:bw,height:22,rx:6,fill:'#f1f3f6'});
+ el('rect',{x:bx,y:y,width:bw*p0,height:22,rx:6,fill:bg});
+ el('rect',{x:bx,y:y,width:bw*p1,height:22,rx:6,fill:col});
+ el('text',{x:bx+bw+12,y:y+16,'font-size':15,'font-weight':800,fill:col},(p0.toFixed(2)).replace('0.','.')+' → '+(p1.toFixed(2)).replace('0.','.'));
+ // arrow
+ const ax=bx-22,ay=y+11;el('path',{d:up?`M${ax} ${ay+9}V${ay-7}M${ax-6} ${ay-1}L${ax} ${ay-8}L${ax+6} ${ay-1}`:`M${ax} ${ay-9}V${ay+7}M${ax-6} ${ay+1}L${ax} ${ay+8}L${ax+6} ${ay+1}`,stroke:col,'stroke-width':2.5,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'});}
+el('text',{x:600,y:72,'text-anchor':'middle','font-size':13,'font-weight':500,fill:GR},'정답이 tail일 때, 갈림길에서');
+bar(112,'tail 쪽 (정답)',OR,ORBG,0.10,0.30,true);
+bar(182,'비슷한 head 쪽 (헷갈리는 오답)',BLUE,BLUEBG,0.90,0.70,false);
+el('text',{x:600,y:250,'text-anchor':'middle','font-size':14,'font-weight':500,fill:GR},'오답 head 확률 P에 벌점');
+el('text',{x:600,y:276,'text-anchor':'middle','font-size':16,'font-weight':800,fill:INK},'− log(1 − P)');
+el('text',{x:792,y:322,'text-anchor':'end','font-size':11,fill:'#9ca3af'},'설명용 예시');
+</script></body></html>

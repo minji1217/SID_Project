@@ -1,0 +1,22 @@
+<meta charset=utf-8><style>
+@font-face{font-family:K;font-weight:400;src:url(p74.woff2)}@font-face{font-family:K;font-weight:700;src:url(p77.woff2)}
+*{box-sizing:border-box;margin:0}body{font-family:K;background:#fff;width:1560px;padding:26px 30px;color:#333}
+.top{font-size:21px;margin-bottom:18px}.top b{letter-spacing:1px}
+.w{display:grid;grid-template-columns:1fr 1fr;gap:24px}.panel{border:2px solid #dfe3ea;border-radius:12px;padding:20px 24px}
+h2{font-size:24px;color:#2f4d6b}.q{font-size:20px;margin:6px 0 18px}h4{font-size:16px;color:#6b6b6b;font-weight:400;margin-bottom:8px}
+.row{display:grid;grid-template-columns:190px 30px 170px 30px 1fr;gap:10px;align-items:center;min-height:180px}
+.ar{font-size:26px;color:#7388a0;text-align:center}
+.f,.p{font-size:20px;border-radius:7px;padding:7px 12px;margin-bottom:7px;border:1.5px solid #dfe3ea;background:#f3f4f6}
+.f{background:#fff;border:2px solid #2f4d6b;color:#2f4d6b;font-weight:700}.f small{font-weight:400;font-size:15px;color:#6b6b6b;margin-left:8px}
+.on{background:#d6e0ea;border:2px solid #2f4d6b;color:#2f4d6b;font-weight:700}
+.v{color:#fff;font-weight:700;font-size:20px;border-radius:9px;text-align:center;padding:16px 6px;line-height:1.4}
+.all{border-top:2px solid #dfe3ea;margin-top:18px;padding-top:16px}.sqs{display:flex;gap:9px}i{width:44px;height:44px;border-radius:7px}
+.n{font-size:20px;margin-top:12px}.n b{font-size:30px;color:#b4553b}.ft{font-size:15px;color:#6b6b6b;margin-top:14px}
+</style><div class="top">4번째 자리까지 생성한 순간 &nbsp;·&nbsp; 정답 <b style="color:#b4553b">1-2-3-4</b>-5-6 &nbsp;·&nbsp; 정답과 2자리만 다른 아이폰 <b style="color:#2f4d6b">1-3-2-4</b>-5-6</div><div class="w">
+<div class="panel"><h2>(a) 정답 경로 탈락률</h2><div class="q">정답으로 가는 경로가 남아 있나?</div>
+<div class="row"><div><h4>찾는 경로</h4><div class="f">1-2-3-4<small>정답</small></div></div><div class="ar">→</div><div><h4>Beam에 남은 경로</h4><div class="p ">5-1-4-2</div><div class="p ">1-3-2-4</div><div class="p ">8-4-7-1</div></div><div class="ar">→</div><div class="v" style="background:#b4553b">없음<br>→ 탈락</div></div>
+<div class="all"><h4>이렇게 Tail 요청을 모두 확인하면 (4단계)</h4><div class="sqs"><i style="background:#b4553b"></i><i style="background:#b4553b"></i><i style="background:#b4553b"></i><i style="background:#b4553b"></i><i style="background:#b4553b"></i><i style="background:#b4553b"></i><i style="background:#b4553b"></i><i style="background:#b4553b"></i><i style="background:#d6e0ea"></i><i style="background:#d6e0ea"></i></div><div class="n"><b>84.1%</b> 가 정답 경로를 잃음 (10개 중 약 8개)</div></div></div>
+<div class="panel"><h2>(b) 부분 매칭으로도 복구 불가능한 비율</h2><div class="q">정답이나 비슷한 아이템으로 가는 경로가 남아 있나?</div>
+<div class="row"><div><h4>찾는 경로</h4><div class="f">1-2-3-4<small>정답</small></div><div class="f">1-3-2-4<small>아이폰</small></div></div><div class="ar">→</div><div><h4>Beam에 남은 경로</h4><div class="p ">5-1-4-2</div><div class="p on">1-3-2-4</div><div class="p ">8-4-7-1</div></div><div class="ar">→</div><div class="v" style="background:#2f4d6b">있음<br>→ 복구 가능</div></div>
+<div class="all"><h4>이렇게 Tail 요청을 모두 확인하면 (4단계)</h4><div class="sqs"><i style="background:#b4553b"></i><i style="background:#b4553b"></i><i style="background:#b4553b"></i><i style="background:#b4553b"></i><i style="background:#b4553b"></i><i style="background:#d6e0ea"></i><i style="background:#d6e0ea"></i><i style="background:#d6e0ea"></i><i style="background:#d6e0ea"></i><i style="background:#d6e0ea"></i></div><div class="n"><b>50.4%</b> 는 비슷한 경로조차 없음 (10개 중 약 5개)</div></div></div>
+</div><div class="ft">위쪽 SID와 경로는 설명용 예시 (Beam 3개만 표시, 실제 20개) · 비슷한 아이템 = 정답과 3자리 이내로 다른 아이템 · 84.1%, 50.4%는 논문 Fig. 4의 Tail 값 (Industrial)</div>
