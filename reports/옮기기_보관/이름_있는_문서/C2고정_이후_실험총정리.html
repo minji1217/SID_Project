@@ -1,0 +1,299 @@
+<title>C2 고정 이후 실험 총정리</title>
+<meta name="claude:search" content="EB-NeRD 뉴스 추천에서 SID 두 번째 자리(C2)를 카테고리 안 사건 묶음으로 고정한 뒤 진행한 실험을 팀 미팅용으로 한눈에 정리한 문서. 맨 위에 실험 순서별 test Top-1 그래프와 판정(채택 · 그대로 · 효과 없음 · 보류)이 있고, SID 구조 그림, 실험 카드 6개, 모델 비교, 다음 결정이 이어진다. 실험 요약, 결과 한 장 정리라고도 부른다.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* VOICE work: 팀 미팅에서 화면에 띄워 설명하는 한 장
+   IDEA 실험 여정 지도: 출발점 → 오른 것 → 안 오른 것, 판정 도장
+   PICTURE 실험 순서별 test Top-1 꺾은선 + NAML 목표선 + 흔들림 띠 + 판정 꼬리표
+   COLOUR 흰 바탕, 짙은 남색 하나(우리), 초록 = 채택, 주황 = 효과 없음, 황토 = 보류, 회색 = 기존 · 비교
+   TYPE IBM Plex Sans KR
+   LAYOUT 노트북: 제목 + 한 줄 결론 + 큰 그래프, SID 그림, 카드 2열, 비교 + 다음. 폰: 한 줄로 쌓기 */
+:root{color-scheme:light;--fg:#1d2430;--muted:#5b6577;--line:#e3e6ec;--soft:#f5f6f9;--navy:#24497a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--fg);font-family:'IBM Plex Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:16px;line-height:1.65;
+  word-break:keep-all;overflow-wrap:break-word;overflow-x:clip;
+  padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));padding-block:36px 72px}
+main{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:48px}
+h1{font-size:clamp(30px,4.4vw,42px);line-height:1.15;letter-spacing:-.02em;margin:6px 0 0;text-wrap:balance}
+h2{font-size:23px;line-height:1.35;margin:0 0 14px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:18px;margin:0;line-height:1.35}
+p{margin:0;text-wrap:pretty}
+.meta{color:var(--muted);font-size:14px}
+.lead{font-size:20px;line-height:1.55;margin-top:14px;max-width:46em;text-wrap:pretty}
+.lead b{color:var(--navy)}
+.fig{border:1px solid var(--line);border-radius:14px;padding:16px 16px 8px;margin-top:20px;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:700px;height:auto;font-family:inherit}
+.cap{color:var(--muted);font-size:13.5px;margin-top:8px}
+/* SID 그림 */
+.sid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sl{border-radius:12px;padding:14px 16px;background:var(--soft)}
+.sl .t{font-size:26px;font-weight:700;letter-spacing:-.01em}
+.sl .n{font-weight:700;margin-top:2px}
+.sl .e{font-size:14px;color:var(--muted);margin-top:4px;line-height:1.5}
+.sl.c2{background:var(--navy);color:#fff} .sl.c2 .e{color:#dbe4f1}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.ba > div{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.ba .h{font-weight:700;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.chip{background:#eef2f8;border-radius:99px;padding:3px 12px;font-size:14px}
+.arrow{color:var(--muted);font-weight:700}
+.chip.c2{background:var(--navy);color:#fff;font-weight:700}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px;font-size:14.5px}
+.flow span.s{background:var(--soft);border-radius:8px;padding:6px 12px}
+.flow span.s.on{background:var(--navy);color:#fff;font-weight:700}
+/* 카드 */
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.ch{display:flex;align-items:center;gap:10px}
+.no{flex:none;width:28px;height:28px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--navy)}
+.ch h3{flex:1}
+.vd{flex:none;font-weight:700;font-size:14px;padding:3px 12px;border-radius:99px;white-space:nowrap}
+.rsn{font-size:15px;background:#f6f8fb;border-radius:8px;padding:8px 12px;color:#2b3240} .rsn b{display:block;font-size:13px;color:var(--navy);margin-bottom:2px}
+.chg{font-size:15px;color:#2b3240} .chg b{color:var(--muted);font-weight:500;margin-right:6px}
+.res{display:flex;flex-direction:column}
+.bn{font-size:28px;font-weight:700;letter-spacing:-.01em;line-height:1.25;font-variant-numeric:tabular-nums}
+.bs{font-size:14.5px;color:var(--muted)}
+.kg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kg div{background:var(--soft);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column}
+.kl{font-size:13.5px;color:var(--muted)} .kv{font-size:17px;font-variant-numeric:tabular-nums}
+.mini svg{display:block;width:100%;height:auto;font-family:inherit}
+.mini .lg{display:flex;gap:14px;font-size:13px;color:var(--muted);margin-bottom:6px;flex-wrap:wrap}
+.mini .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.why{font-size:15px;border-top:1px solid var(--line);padding-top:10px;color:#2b3240}
+/* 아래 */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.panel{border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.panel svg{display:block;width:100%;height:auto;font-family:inherit}
+.take{display:flex;flex-direction:column;gap:12px;counter-reset:t}
+.take div{display:flex;gap:12px}
+.take div::before{counter-increment:t;content:counter(t);flex:none;width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700}
+.take p{font-size:16.5px}
+.next{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
+.next div{border:1.5px dashed #c8cfda;border-radius:12px;padding:12px 14px;font-size:15px}
+.next b{display:block;font-size:16px}
+.note{font-size:14px;color:var(--muted);margin-top:12px}
+@media(max-width:820px){.cards,.two,.ba{grid-template-columns:1fr}.next{grid-template-columns:1fr}}
+@media(max-width:560px){.sid{grid-template-columns:repeat(2,minmax(0,1fr))}.lead{font-size:18px}.bn{font-size:24px}.kg{grid-template-columns:1fr}}
+</style>
+
+<main>
+<header>
+  <p class="meta">EB-NeRD 뉴스 추천 · 히스토리 50 · 12.05 ~ 12.13 · 팀 미팅 · 정민지</p>
+  <h1>C2 고정 이후 실험 한눈에 보기</h1>
+  <p class="lead"><b>C2를 "사건 묶음"으로 고정한 것만 확실히 올랐다 (27.67 → 28.87%).</b> 그 뒤에 바꿔 본 것들은 오르기도 내리기도 했지만, SID를 다시 만들기만 해도 생기는 흔들림과 구분되지 않는다.</p>
+  <div class="fig"><svg viewBox="0 0 1100 400" role="img" aria-label="실험 순서별 test Top-1">
+<rect x="70" y="110.8" width="990" height="52.1" fill="#eef2f8"/>
+<line x1="70" y1="279.6" x2="1060" y2="279.6" stroke="#e3e6ec"/>
+<text x="60" y="283.6" font-size="12.5" text-anchor="end" fill="#5b6577">27.5%</text>
+<line x1="70" y1="227.5" x2="1060" y2="227.5" stroke="#e3e6ec"/>
+<text x="60" y="231.5" font-size="12.5" text-anchor="end" fill="#5b6577">28.0%</text>
+<line x1="70" y1="175.4" x2="1060" y2="175.4" stroke="#e3e6ec"/>
+<text x="60" y="179.4" font-size="12.5" text-anchor="end" fill="#5b6577">28.5%</text>
+<line x1="70" y1="123.3" x2="1060" y2="123.3" stroke="#e3e6ec"/>
+<text x="60" y="127.3" font-size="12.5" text-anchor="end" fill="#5b6577">29.0%</text>
+<line x1="70" y1="71.3" x2="1060" y2="71.3" stroke="#e3e6ec"/>
+<text x="60" y="75.3" font-size="12.5" text-anchor="end" fill="#5b6577">29.5%</text>
+<line x1="70" y1="84.8" x2="1060" y2="84.8" stroke="#b0562c" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="76" y="77.8" font-size="13" font-weight="700" fill="#b0562c">NAML 29.37% (글자를 읽는 모델, 넘고 싶은 선)</text>
+<line x1="70" y1="136.9" x2="1060" y2="136.9" stroke="#24497a" stroke-width="1" stroke-dasharray="2 4"/>
+<line x1="152.5" y1="261.9" x2="317.5" y2="136.9" stroke="#2f7a4c" stroke-width="3"/>
+<line x1="482.5" y1="136.9" x2="482.5" y2="141.0" stroke="#5b6577" stroke-width="3"/>
+<line x1="647.5" y1="136.9" x2="647.5" y2="200.4" stroke="#b0562c" stroke-width="3"/>
+<line x1="812.5" y1="136.9" x2="812.5" y2="218.1" stroke="#a07a12" stroke-width="3"/>
+<line x1="977.5" y1="136.9" x2="977.5" y2="72.3" stroke="#a07a12" stroke-width="3"/>
+<circle cx="152.5" cy="261.9" r="8" fill="#5b6577" stroke="#fff" stroke-width="3"/>
+<text x="152.5" y="243.9" font-size="16" font-weight="700" text-anchor="middle" fill="#1d2430" paint-order="stroke" stroke="#fff" stroke-width="5">27.67%</text>
+<text x="152.5" y="322" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1d2430">기존 SID H</text>
+<text x="152.5" y="342" font-size="13" text-anchor="middle" fill="#5b6577">c2를 학습으로</text>
+<rect x="129.2" y="354" width="46.5" height="26" rx="13" fill="#5b6577" opacity=".14"/>
+<text x="152.5" y="372" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1d2430">출발점</text>
+<circle cx="317.5" cy="136.9" r="11" fill="#2f7a4c" stroke="#fff" stroke-width="3"/>
+<text x="317.5" y="118.9" font-size="19" font-weight="700" text-anchor="middle" fill="#1d2430" paint-order="stroke" stroke="#fff" stroke-width="5">28.87%</text>
+<text x="317.5" y="322" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1d2430">C2 고정</text>
+<text x="317.5" y="342" font-size="13" text-anchor="middle" fill="#5b6577">c2 = 사건 묶음</text>
+<rect x="265.5" y="354" width="104.0" height="26" rx="13" fill="#2f7a4c" opacity=".14"/>
+<text x="317.5" y="372" font-size="13.5" font-weight="700" text-anchor="middle" fill="#2f7a4c">채택 +1.20</text>
+<circle cx="482.5" cy="141.0" r="8" fill="#5b6577" stroke="#fff" stroke-width="3"/>
+<text x="482.5" y="169.0" font-size="16" font-weight="700" text-anchor="middle" fill="#1d2430" paint-order="stroke" stroke="#fff" stroke-width="5">28.83%</text>
+<text x="482.5" y="322" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1d2430">튜닝</text>
+<text x="482.5" y="342" font-size="13" text-anchor="middle" fill="#5b6577">설정 21개 더 비교</text>
+<rect x="424.8" y="354" width="115.5" height="26" rx="13" fill="#5b6577" opacity=".14"/>
+<text x="482.5" y="372" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1d2430">그대로 −0.04</text>
+<circle cx="647.5" cy="200.4" r="8" fill="#b0562c" stroke="#fff" stroke-width="3"/>
+<text x="647.5" y="228.4" font-size="16" font-weight="700" text-anchor="middle" fill="#1d2430" paint-order="stroke" stroke="#fff" stroke-width="5">28.26%</text>
+<text x="647.5" y="322" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1d2430">LLM 개체</text>
+<text x="647.5" y="342" font-size="13" text-anchor="middle" fill="#5b6577">빈 개체 채우기</text>
+<rect x="578.2" y="354" width="138.5" height="26" rx="13" fill="#b0562c" opacity=".14"/>
+<text x="647.5" y="372" font-size="13.5" font-weight="700" text-anchor="middle" fill="#b0562c">효과 없음 −0.61</text>
+<circle cx="812.5" cy="218.1" r="8" fill="#a07a12" stroke="#fff" stroke-width="3"/>
+<text x="812.5" y="246.1" font-size="16" font-weight="700" text-anchor="middle" fill="#1d2430" paint-order="stroke" stroke="#fff" stroke-width="5">28.09%</text>
+<text x="812.5" y="322" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1d2430">K = 3</text>
+<text x="812.5" y="342" font-size="13" text-anchor="middle" fill="#5b6577">카테고리당 C2 3개</text>
+<rect x="760.5" y="354" width="104.0" height="26" rx="13" fill="#a07a12" opacity=".14"/>
+<text x="812.5" y="372" font-size="13.5" font-weight="700" text-anchor="middle" fill="#a07a12">보류 −0.78</text>
+<circle cx="977.5" cy="72.3" r="8" fill="#a07a12" stroke="#fff" stroke-width="3"/>
+<text x="977.5" y="54.3" font-size="16" font-weight="700" text-anchor="middle" fill="#1d2430" paint-order="stroke" stroke="#fff" stroke-width="5">29.49%</text>
+<text x="977.5" y="322" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1d2430">K = 5</text>
+<text x="977.5" y="342" font-size="13" text-anchor="middle" fill="#5b6577">카테고리당 C2 5개</text>
+<rect x="925.5" y="354" width="104.0" height="26" rx="13" fill="#a07a12" opacity=".14"/>
+<text x="977.5" y="372" font-size="13.5" font-weight="700" text-anchor="middle" fill="#a07a12">보류 +0.62</text>
+<line x1="400.0" y1="40" x2="400.0" y2="380" stroke="#e3e6ec" stroke-width="2"/>
+<text x="730.0" y="26" font-size="13" text-anchor="middle" fill="#5b6577" font-weight="700">C2 고정(28.87%)에서 하나씩 바꿔 봄</text>
+</svg></div>
+  <p class="cap">test Top-1 = 후보 5개(정답 1 + 오답 4) 중 정답을 1등으로 고른 비율. 점 = Transformer seed 3개(42 · 123 · 2026) 평균. <b>옅은 파란 띠 = 기준 ± 0.25%</b>: SID를 seed만 바꿔 다시 만들어도 이만큼 움직이므로, 띠 근처의 차이는 "같다"로 본다. 세로축은 27.4%부터. 오른쪽 네 개는 C2 고정에서 한 가지씩만 바꾼 것이라, 기준 높이에서 위아래로 뻗게 그렸다.</p>
+</header>
+
+<section>
+  <h2>SID와 C2 고정: 무엇을 바꿨나</h2>
+  <div class="sid">
+    <div class="sl"><div class="t">c1</div><div class="n">카테고리</div><div class="e">sport, nyheder 같은 분야 (25개)</div></div>
+    <div class="sl c2"><div class="t">c2</div><div class="n">사건 묶음 ← 여기를 바꿈</div><div class="e">카테고리 안에서 같은 이야기 기사끼리 (128개)</div></div>
+    <div class="sl"><div class="t">c3</div><div class="n">세부 내용</div><div class="e">RQ-VAE가 학습 (512개)</div></div>
+    <div class="sl"><div class="t">c4</div><div class="n">구분 번호</div><div class="e">앞 세 자리가 같은 기사끼리</div></div>
+  </div>
+  <div class="ba">
+    <div><div class="h">전 (H · R): c2를 RQ-VAE가 학습하며 정함</div><p>무엇끼리 묶였는지 설명하기 어렵다. 같은 이야기 기사도 다른 c2를 받을 수 있다.</p></div>
+    <div><div class="h">후 (C2 고정): 같은 사건이면 같은 c2</div>
+      <div class="chips"><span class="chip">감세안 발표</span><span class="chip">감세안 반대</span><span class="chip">감세안 국회 통과</span><span class="arrow">→</span><span class="chip c2">같은 c2</span></div>
+      <p class="note" style="margin-top:6px">설명용 예시. 개체(사람 · 장소 · 기관 이름)가 겹치고 72시간 안이면 같은 사건으로 묶는다.</p></div>
+  </div>
+  <div class="flow"><span class="s">기사 e5</span><span class="arrow">→</span><span class="s">사건 묶기</span><span class="arrow">→</span><span class="s on">C2 고정 (KMeans)</span><span class="arrow">→</span><span class="s on">RQ-VAE: c3만 학습</span><span class="arrow">→</span><span class="s">후보 5개</span><span class="arrow">→</span><span class="s">Transformer (V1 그대로)</span></div>
+  <p class="note">남색 두 칸만 바꿨다. 평가는 Validation 주간의 앞 절반으로 설정을 고르고, 뒤 절반(test)은 마지막에 한 번만 본다.</p>
+</section>
+
+<section>
+  <h2>실험 6개: 왜 했나 · 바꾼 것 · 결과</h2>
+  <div class="cards"><article class="card">
+  <div class="ch"><span class="no">1</span><h3>C2 고정</h3><span class="vd" style="color:#2f7a4c;background:color-mix(in srgb,#2f7a4c 13%,#fff)">채택</span></div>
+  <p class="rsn"><b>왜 했나</b>기존 c2는 RQ-VAE가 학습하며 정해서 무엇끼리 묶였는지 설명하기 어려웠다. 같은 사건 기사가 같은 c2를 받으면 Transformer가 '다음엔 이 사건 쪽'을 배우기 쉬울 것이라고 봤다.</p>
+  <p class="chg"><b>바꾼 것</b> c2를 RQ-VAE가 학습하는 대신, 학습 전에 <b>카테고리 안 사건 묶음</b>으로 정해 둠</p>
+  <div class="res"><span class="bn" style="color:#2f7a4c">27.67 → 28.87%</span><span class="bs">test Top-1, 기존 H보다 +1.20%</span></div>
+  
+  <p class="why">같은 Transformer에 SID만 바꿨는데 올랐다. seed 3개 모두 기존 SID의 어느 seed보다 높다.</p>
+</article>
+<article class="card">
+  <div class="ch"><span class="no">2</span><h3>튜닝</h3><span class="vd" style="color:#5b6577;background:color-mix(in srgb,#5b6577 13%,#fff)">그대로</span></div>
+  <p class="rsn"><b>왜 했나</b>C2 설정을 4개 중에서만 골랐고 Transformer는 V1 값 그대로였다. 범위를 넓혀 다시 고르면 더 오르는지 확인하려고.</p>
+  <p class="chg"><b>바꾼 것</b> C2 설정 9개(α · γ · C2 개수) + Transformer lr × dropout 12개를 더 비교</p>
+  <div class="res"><span class="bn" style="color:#1d2430">28.87 → 28.83%</span><span class="bs">−0.04%, 같은 C2 설정이 다시 1등</span></div>
+  
+  <p class="why">설정을 더 넓혀 골라도 거의 같다. 비교에는 튜닝 전 값(28.87%)을 쓴다.</p>
+</article>
+<article class="card">
+  <div class="ch"><span class="no">3</span><h3>LLM으로 빈 개체 채우기</h3><span class="vd" style="color:#b0562c;background:color-mix(in srgb,#b0562c 13%,#fff)">효과 없음</span></div>
+  <p class="rsn"><b>왜 했나</b>개체가 없는 기사(23%)는 사건 비교를 못 해 늘 혼자 사건이 된다. 개체를 채우면 사건에 묶이고 C2가 좋아질지 보려고 (12.10 랩미팅 TODO1).</p>
+  <p class="chg"><b>바꾼 것</b> 개체가 없어 혼자 사건이 되던 기사 3,050개(23%)에 LLM(Haiku)으로 개체를 붙이고 전처리부터 다시</p>
+  <div class="res"><span class="bn" style="color:#b0562c">28.87 → 28.26%</span><span class="bs">−0.61% (SID seed 7로 다시 해도 −0.28%)</span></div>
+  <div class="mini"><svg viewBox="0 0 520 132" role="img" aria-label="LLM 개체 채움 결과">
+<text x="0" y="24" font-size="14" fill="#1d2430">개체가 없던 기사</text>
+<rect x="200" y="6" width="320.0" height="26" rx="3" fill="#b9c1cd"/>
+<text x="512.0" y="24" font-size="13.5" text-anchor="end" fill="#1d2430" font-weight="700">3,050개</text>
+<text x="0" y="66" font-size="14" fill="#1d2430">LLM이 개체를 채움</text>
+<rect x="200" y="48" width="313.4" height="26" rx="3" fill="#9db2cf"/>
+<text x="505.4" y="66" font-size="13.5" text-anchor="end" fill="#1d2430" font-weight="700">2,987개</text>
+<text x="0" y="108" font-size="14" fill="#1d2430">다른 기사와 같은 사건이 됨</text>
+<rect x="200" y="90" width="21.8" height="26" rx="3" fill="#24497a"/>
+<text x="229.8" y="108" font-size="13.5" fill="#1d2430" font-weight="700">208개</text>
+</svg></div>
+  <p class="why">개체는 거의 다 채웠지만, 72시간 안에 짝이 되는 기사가 없어 실제로 사건이 생긴 건 208개뿐이다.</p>
+</article>
+<article class="card">
+  <div class="ch"><span class="no">4</span><h3>카테고리별 C2 개수 고정 (K)</h3><span class="vd" style="color:#a07a12;background:color-mix(in srgb,#a07a12 13%,#fff)">판단 보류</span></div>
+  <p class="rsn"><b>왜 했나</b>지금은 큰 4개 카테고리가 C2 128개 중 95개를 받고, 작은 14개 카테고리는 1개씩이라 그 안의 사건이 모두 한 C2에 섞인다. 모든 카테고리에 같은 개수를 주면 어떤지 보려고 (교수님 요청).</p>
+  <p class="chg"><b>바꾼 것</b> C2를 클릭 수요에 비례해 나누던 것을, 모든 카테고리에 똑같이 K = 3개 · 5개로</p>
+  <div class="res"><div class="kg"><div><span class="kl">원래 개체</span><span class="kv">K=3 <b style="color:#b0562c">−0.78</b> · K=5 <b style="color:#2f7a4c">+0.62</b></span></div><div><span class="kl">LLM 채운 개체</span><span class="kv">K=3 <b style="color:#2f7a4c">+0.41</b> · K=5 <b style="color:#b0562c">−0.61</b></span></div></div></div>
+  <div class="mini"><svg viewBox="0 0 520 150" role="img" aria-label="카테고리 크기별 C2 개수">
+<text x="0" y="31" font-size="14" fill="#1d2430" font-weight="700">K 비례 (기존)</text>
+<rect x="120.0" y="14" width="257.8" height="24" rx="3" fill="#24497a"/>
+<text x="248.9" y="31" font-size="12.5" text-anchor="middle" fill="#fff" font-weight="700">95</text>
+<rect x="379.8" y="14" width="50.0" height="24" rx="3" fill="#9db2cf"/>
+<text x="404.7" y="31" font-size="12.5" text-anchor="middle" fill="#1d2430" font-weight="700">19</text>
+<rect x="431.7" y="14" width="36.3" height="24" rx="3" fill="#e0b85a"/>
+<text x="449.9" y="31" font-size="12.5" text-anchor="middle" fill="#1d2430" font-weight="700">14</text>
+<text x="478.0" y="31" font-size="13" fill="#5b6577">합 128</text>
+<text x="0" y="75" font-size="14" fill="#1d2430" font-weight="700">K = 5</text>
+<rect x="120.0" y="58" width="52.7" height="24" rx="3" fill="#24497a"/>
+<text x="146.3" y="75" font-size="12.5" text-anchor="middle" fill="#fff" font-weight="700">20</text>
+<rect x="174.7" y="58" width="80.0" height="24" rx="3" fill="#9db2cf"/>
+<text x="214.7" y="75" font-size="12.5" text-anchor="middle" fill="#1d2430" font-weight="700">30</text>
+<rect x="256.7" y="58" width="159.3" height="24" rx="3" fill="#e0b85a"/>
+<text x="336.4" y="75" font-size="12.5" text-anchor="middle" fill="#1d2430" font-weight="700">59</text>
+<text x="426.0" y="75" font-size="13" fill="#5b6577">합 109</text>
+<text x="0" y="119" font-size="14" fill="#1d2430" font-weight="700">K = 3</text>
+<rect x="120.0" y="102" width="30.8" height="24" rx="3" fill="#24497a"/>
+<text x="135.4" y="119" font-size="12.5" text-anchor="middle" fill="#fff" font-weight="700">12</text>
+<rect x="152.8" y="102" width="47.2" height="24" rx="3" fill="#9db2cf"/>
+<text x="176.4" y="119" font-size="12.5" text-anchor="middle" fill="#1d2430" font-weight="700">18</text>
+<rect x="202.0" y="102" width="107.4" height="24" rx="3" fill="#e0b85a"/>
+<text x="255.7" y="119" font-size="12.5" text-anchor="middle" fill="#1d2430" font-weight="700">40</text>
+<text x="319.4" y="119" font-size="13" fill="#5b6577">합 70</text>
+</svg></div>
+  <p class="why">두 버전에서 방향이 정반대라, K 자체의 효과라기보다 SID를 새로 만들 때 생기는 흔들림으로 본다 (해석).</p>
+</article>
+<article class="card">
+  <div class="ch"><span class="no">5</span><h3>다시 돌리기 흔들림 재기</h3><span class="vd" style="color:#24497a;background:color-mix(in srgb,#24497a 13%,#fff)">기준 확인</span></div>
+  <p class="rsn"><b>왜 했나</b>LLM 채움의 −0.61%가 LLM 개체 탓인지, SID를 새로 만들면 원래 생기는 차이인지 나누려고.</p>
+  <p class="chg"><b>바꾼 것</b> 아무것도 안 바꾸고 C2 · RQ-VAE seed만 42 → 7로 바꿔 SID를 다시 만듦</p>
+  <div class="res"><span class="bn" style="color:#24497a">28.87 → 28.62%</span><span class="bs">−0.25%: 이만큼은 '차이 없음'으로 봐야 한다</span></div>
+  
+  <p class="why">그래서 0.5% 안팎의 차이는 SID를 seed 몇 개로 다시 만들어 봐야 확정할 수 있다.</p>
+</article>
+<article class="card">
+  <div class="ch"><span class="no">6</span><h3>TIGER 공개 원본 (TODO2)</h3><span class="vd" style="color:#5b6577;background:color-mix(in srgb,#5b6577 13%,#fff)">참고</span></div>
+  <p class="rsn"><b>왜 했나</b>카테고리 · 사건 정보 없이 e5만으로 만든 SID에서는 TIGER가 얼마나 하는지, 우리 SID와 비교하려고 (12.10 랩미팅 TODO2).</p>
+  <p class="chg"><b>바꾼 것</b> RQ-VAE부터 공개 TIGER 코드로 (카테고리 · 사건 정보 없이), 설정은 우리 것</p>
+  <div class="res"><span class="bn" style="color:#1d2430">20.27%</span><span class="bs">무작위(20%) 수준, C2 고정 SID의 TIGER 21.53%보다 −1.26%</span></div>
+  
+  <p class="why">TIGER는 정답 SID를 '생성'하도록 배워서, SID를 바꿔도 20 ~ 21.5%에 머문다.</p>
+</article></div>
+  <p class="note">K 카드 막대: <span style="color:#24497a;font-weight:700">■</span> 큰 4개 카테고리 · <span style="color:#9db2cf;font-weight:700">■</span> 중간 6개 · <span style="color:#c99a2e;font-weight:700">■</span> 작은 14개가 받는 C2 개수. 기존 방식은 큰 카테고리에 몰아주고, K 고정은 작은 카테고리에 더 준다.</p>
+</section>
+
+<section class="two">
+  <div class="panel">
+    <h2>같은 문제에서 다른 모델과 비교</h2>
+    <svg viewBox="0 0 520 232" role="img" aria-label="모델별 test Top-1">
+<line x1="250.0" y1="0" x2="250.0" y2="214" stroke="#b0562c" stroke-dasharray="3 4"/>
+<text x="250.0" y="228" font-size="12" text-anchor="middle" fill="#b0562c">무작위 20%</text>
+<text x="140" y="22" font-size="14" text-anchor="end" fill="#1d2430" font-weight="400">NAML</text>
+<rect x="150" y="6" width="287.4" height="22" rx="3" fill="#b9c1cd"/>
+<text x="445.4" y="22" font-size="14" fill="#1d2430" font-weight="400">29.37</text>
+<text x="140" y="56" font-size="14" text-anchor="end" fill="#1d2430" font-weight="700">우리 (C2 고정)</text>
+<rect x="150" y="40" width="277.4" height="22" rx="3" fill="#24497a"/>
+<text x="435.4" y="56" font-size="14" fill="#1d2430" font-weight="700">28.87</text>
+<text x="140" y="90" font-size="14" text-anchor="end" fill="#1d2430" font-weight="400">NRMS 제목+부제목</text>
+<rect x="150" y="74" width="224.8" height="22" rx="3" fill="#b9c1cd"/>
+<text x="382.8" y="90" font-size="14" fill="#1d2430" font-weight="400">26.24</text>
+<text x="140" y="124" font-size="14" text-anchor="end" fill="#1d2430" font-weight="400">NRMS 제목</text>
+<rect x="150" y="108" width="194.2" height="22" rx="3" fill="#b9c1cd"/>
+<text x="352.2" y="124" font-size="14" fill="#1d2430" font-weight="400">24.71</text>
+<text x="140" y="158" font-size="14" text-anchor="end" fill="#1d2430" font-weight="400">TIGER</text>
+<rect x="150" y="142" width="130.6" height="22" rx="3" fill="#b9c1cd"/>
+<text x="288.6" y="158" font-size="14" fill="#1d2430" font-weight="400">21.53</text>
+<text x="140" y="192" font-size="14" text-anchor="end" fill="#1d2430" font-weight="400">TIGER 공개 원본</text>
+<rect x="150" y="176" width="105.4" height="22" rx="3" fill="#b9c1cd"/>
+<text x="263.4" y="192" font-size="14" fill="#1d2430" font-weight="400">20.27</text>
+</svg>
+    <p class="note">같은 test 122,524행, seed 3개 평균 (TIGER 공개 원본만 후보를 새로 만듦). NAML · NRMS는 SID 없이 기사 글자를 읽는다. 우리가 NAML 다음 2등, 차이 0.50%.</p>
+  </div>
+  <div class="panel">
+    <h2>정리하면</h2>
+    <div class="take">
+      <div><p><b>C2를 뜻 있는 묶음(사건)으로 두면 오른다.</b> SID가 기사마다 덜 달라졌는데도(겹침 8.5% → 62.7%) +1.20%.</p></div>
+      <div><p><b>그 뒤 변형은 흔들림 수준이다.</b> SID를 다시 만들기만 해도 0.25% 움직이고, K 효과는 버전마다 반대.</p></div>
+      <div><p><b>개체를 채워도 사건은 잘 안 생긴다.</b> 짝이 없는 단독 기사가 많다 (새 기사도 96%가 혼자 사건).</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>다음에 정할 것</h2>
+  <div class="next">
+    <div><b>개체를 어떻게 뽑을까</b>덴마크어 NER 모델(DaCy)로 전체 · LLM(NorNE 지침)으로 전체 · 지금 개체 유지</div>
+    <div><b>흔들림부터 잴까</b>좋아 보이는 설정(예: K = 5)만 SID seed 2개 더 → 설정 하나에 약 3시간 (어림)</div>
+    <div><b>새 기사 문제를 다룰까</b>새 기사 96%가 기존 사건에 못 붙고, 내용이 가장 가까운 C2를 받는다</div>
+  </div>
+  <p class="note">한계: SID(C2 · RQ-VAE)는 seed 42로 한 번만 만들고 Transformer만 seed 3개로 돌렸다. NAML · NRMS는 C2 고정 후보에서 다시 튜닝하지 않았다. 자세한 숫자와 진단은 SID 연구일지와 교수님 보고서들에 있다.</p>
+</section>
+</main>

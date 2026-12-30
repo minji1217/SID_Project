@@ -1,0 +1,298 @@
+<title>팀미팅 C2 고정 · 소프트 타깃</title>
+<meta name="claude:search" content="EB-NeRD 뉴스 추천에서 SID 두 번째 자리(C2)를 사건 묶음으로 고정한 구조와 그 뒤 실험 결과, 그리고 교수님이 제안한 소프트 타깃 보조 로스 실험의 방법 · Validation 결과 · 현재 상태를 한 장으로 압축한 팀 미팅 자료. 실험 순서 그래프, SID 구조 표, 실험 결과 표, 소프트 타깃 결과 막대와 진행 중인 실험 목록이 있다.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* VOICE work: 팀 미팅 화면 공유용 한 장
+   IDEA 지금까지의 여정: 구조 → 실험 → 소프트 타깃 → 지금 상태
+   PICTURE 실험 순서별 test Top-1 꺾은선 (기존 자료 그대로)
+   COLOUR 흰 바탕, 남색 = 우리, 초록 = 채택, 주황 = 효과 없음/낮아짐, 황토 = 보류
+   TYPE IBM Plex Sans KR
+   LAYOUT 노트북: 제목 + 결론 + 큰 그래프, 표와 2열 패널. 폰: 한 줄로 쌓기 */
+
+
+:root{color-scheme:light;--fg:#1d2430;--muted:#5b6577;--line:#e3e6ec;--soft:#f5f6f9;--navy:#24497a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--fg);font-family:'IBM Plex Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:16px;line-height:1.65;
+  word-break:keep-all;overflow-wrap:break-word;overflow-x:clip;
+  padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));padding-block:36px 72px}
+main{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:48px}
+h1{font-size:clamp(30px,4.4vw,42px);line-height:1.15;letter-spacing:-.02em;margin:6px 0 0;text-wrap:balance}
+h2{font-size:23px;line-height:1.35;margin:0 0 14px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:18px;margin:0;line-height:1.35}
+p{margin:0;text-wrap:pretty}
+.meta{color:var(--muted);font-size:14px}
+.lead{font-size:20px;line-height:1.55;margin-top:14px;max-width:46em;text-wrap:pretty}
+.lead b{color:var(--navy)}
+.fig{border:1px solid var(--line);border-radius:14px;padding:16px 16px 8px;margin-top:20px;overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:700px;height:auto;font-family:inherit}
+.cap{color:var(--muted);font-size:13.5px;margin-top:8px}
+/* SID 그림 */
+.sid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sl{border-radius:12px;padding:14px 16px;background:var(--soft)}
+.sl .t{font-size:26px;font-weight:700;letter-spacing:-.01em}
+.sl .n{font-weight:700;margin-top:2px}
+.sl .e{font-size:14px;color:var(--muted);margin-top:4px;line-height:1.5}
+.sl.c2{background:var(--navy);color:#fff} .sl.c2 .e{color:#dbe4f1}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+.ba > div{border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.ba .h{font-weight:700;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.chip{background:#eef2f8;border-radius:99px;padding:3px 12px;font-size:14px}
+.arrow{color:var(--muted);font-weight:700}
+.chip.c2{background:var(--navy);color:#fff;font-weight:700}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:14px;font-size:14.5px}
+.flow span.s{background:var(--soft);border-radius:8px;padding:6px 12px}
+.flow span.s.on{background:var(--navy);color:#fff;font-weight:700}
+/* 카드 */
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.ch{display:flex;align-items:center;gap:10px}
+.no{flex:none;width:28px;height:28px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--navy)}
+.ch h3{flex:1}
+.vd{flex:none;font-weight:700;font-size:14px;padding:3px 12px;border-radius:99px;white-space:nowrap}
+.rsn{font-size:15px;background:#f6f8fb;border-radius:8px;padding:8px 12px;color:#2b3240} .rsn b{display:block;font-size:13px;color:var(--navy);margin-bottom:2px}
+.chg{font-size:15px;color:#2b3240} .chg b{color:var(--muted);font-weight:500;margin-right:6px}
+.res{display:flex;flex-direction:column}
+.bn{font-size:28px;font-weight:700;letter-spacing:-.01em;line-height:1.25;font-variant-numeric:tabular-nums}
+.bs{font-size:14.5px;color:var(--muted)}
+.kg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kg div{background:var(--soft);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column}
+.kl{font-size:13.5px;color:var(--muted)} .kv{font-size:17px;font-variant-numeric:tabular-nums}
+.mini svg{display:block;width:100%;height:auto;font-family:inherit}
+.mini .lg{display:flex;gap:14px;font-size:13px;color:var(--muted);margin-bottom:6px;flex-wrap:wrap}
+.mini .lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.why{font-size:15px;border-top:1px solid var(--line);padding-top:10px;color:#2b3240}
+/* 아래 */
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.panel{border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.panel svg{display:block;width:100%;height:auto;font-family:inherit}
+.take{display:flex;flex-direction:column;gap:12px;counter-reset:t}
+.take div{display:flex;gap:12px}
+.take div::before{counter-increment:t;content:counter(t);flex:none;width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700}
+.take p{font-size:16.5px}
+.next{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
+.next div{border:1.5px dashed #c8cfda;border-radius:12px;padding:12px 14px;font-size:15px}
+.next b{display:block;font-size:16px}
+.note{font-size:14px;color:var(--muted);margin-top:12px}
+@media(max-width:820px){.cards,.two,.ba{grid-template-columns:1fr}.next{grid-template-columns:1fr}}
+@media(max-width:560px){.sid{grid-template-columns:repeat(2,minmax(0,1fr))}.lead{font-size:18px}.bn{font-size:24px}.kg{grid-template-columns:1fr}}
+
+.tw{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:13.5px;white-space:nowrap}
+td.n{text-align:right;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+.kpi{background:var(--soft);border-radius:12px;padding:12px 14px}
+.kpi .v{font-size:26px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.kpi .l{font-size:13.5px;color:var(--muted)}
+.sec-no{color:var(--navy);margin-right:8px}
+.box{border-left:4px solid var(--navy);background:#f6f8fb;border-radius:0 10px 10px 0;padding:12px 16px;font-size:15.5px;margin-top:12px}
+.box.warn{border-color:#b0562c;background:#fbf4ef}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.steps > div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14.5px}
+.steps > div > b{display:block;font-size:16px;margin-bottom:4px}
+.steps .t{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+.steps ol{margin:0;padding-left:18px}
+.formula{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--soft);border-radius:8px;padding:10px 14px;font-size:15px;margin-top:10px;overflow-x:auto;white-space:nowrap}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 8px;border-radius:99px;background:#eef2f8;color:var(--navy);vertical-align:1px}
+.tag.o{background:#fbf0e9;color:#b0562c} .tag.g{background:#eaf4ee;color:#2f7a4c} .tag.y{background:#f7f0dc;color:#8a6a10}
+ul.tight{margin:8px 0 0;padding-left:20px} ul.tight li{margin:3px 0}
+@media(max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:1fr}}
+</style>
+
+<main>
+<header>
+  <p class="meta">EB-NeRD 뉴스 추천 · 히스토리 50 · 12.05 ~ 12.15 · 팀 미팅 · 정민지</p>
+  <h1>C2 고정 이후 실험과 소프트 타깃 실험, 한 장 정리</h1>
+  <p class="lead"><b>C2를 "카테고리 안 사건 묶음"으로 고정한 것만 확실히 올랐다 (27.67 → 28.87%).</b> 그 뒤 변형들은 흔들림 수준이었다. 교수님이 제안하신 <b>소프트 타깃 보조 로스</b>는 Validation에서 오히려 낮아졌고(27.94 → 24.33%), 원인을 가르는 실험 12개를 돌리는 중이다. test는 아직 안 돌렸다.</p>
+  <div class="kpis">
+    <div class="kpi"><div class="v" style="color:#2f7a4c">28.87%</div><div class="l">C2 고정 test Top-1 (기존 H 27.67%보다 +1.20%)</div></div>
+    <div class="kpi"><div class="v">29.37%</div><div class="l">NAML, 같은 test 행. 우리와 차이 0.50%</div></div>
+    <div class="kpi"><div class="v">±0.25%</div><div class="l">SID를 seed만 바꿔 다시 만들어도 생기는 흔들림</div></div>
+    <div class="kpi"><div class="v" style="color:#b0562c">24.33%</div><div class="l">소프트 타깃 최고(λ 0.1), Validation. 기준 27.94%</div></div>
+  </div>
+  <div class="fig"><svg viewBox="0 0 1100 400" role="img" aria-label="실험 순서별 test Top-1">
+<rect x="70" y="110.8" width="990" height="52.1" fill="#eef2f8"/>
+<line x1="70" y1="279.6" x2="1060" y2="279.6" stroke="#e3e6ec"/>
+<text x="60" y="283.6" font-size="12.5" text-anchor="end" fill="#5b6577">27.5%</text>
+<line x1="70" y1="227.5" x2="1060" y2="227.5" stroke="#e3e6ec"/>
+<text x="60" y="231.5" font-size="12.5" text-anchor="end" fill="#5b6577">28.0%</text>
+<line x1="70" y1="175.4" x2="1060" y2="175.4" stroke="#e3e6ec"/>
+<text x="60" y="179.4" font-size="12.5" text-anchor="end" fill="#5b6577">28.5%</text>
+<line x1="70" y1="123.3" x2="1060" y2="123.3" stroke="#e3e6ec"/>
+<text x="60" y="127.3" font-size="12.5" text-anchor="end" fill="#5b6577">29.0%</text>
+<line x1="70" y1="71.3" x2="1060" y2="71.3" stroke="#e3e6ec"/>
+<text x="60" y="75.3" font-size="12.5" text-anchor="end" fill="#5b6577">29.5%</text>
+<line x1="70" y1="84.8" x2="1060" y2="84.8" stroke="#b0562c" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="76" y="77.8" font-size="13" font-weight="700" fill="#b0562c">NAML 29.37% (글자를 읽는 모델, 넘고 싶은 선)</text>
+<line x1="70" y1="136.9" x2="1060" y2="136.9" stroke="#24497a" stroke-width="1" stroke-dasharray="2 4"/>
+<line x1="152.5" y1="261.9" x2="317.5" y2="136.9" stroke="#2f7a4c" stroke-width="3"/>
+<line x1="482.5" y1="136.9" x2="482.5" y2="141.0" stroke="#5b6577" stroke-width="3"/>
+<line x1="647.5" y1="136.9" x2="647.5" y2="200.4" stroke="#b0562c" stroke-width="3"/>
+<line x1="812.5" y1="136.9" x2="812.5" y2="218.1" stroke="#a07a12" stroke-width="3"/>
+<line x1="977.5" y1="136.9" x2="977.5" y2="72.3" stroke="#a07a12" stroke-width="3"/>
+<circle cx="152.5" cy="261.9" r="8" fill="#5b6577" stroke="#fff" stroke-width="3"/>
+<text x="152.5" y="243.9" font-size="16" font-weight="700" text-anchor="middle" fill="#1d2430" paint-order="stroke" stroke="#fff" stroke-width="5">27.67%</text>
+<text x="152.5" y="322" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1d2430">기존 SID H</text>
+<text x="152.5" y="342" font-size="13" text-anchor="middle" fill="#5b6577">c2를 학습으로</text>
+<rect x="129.2" y="354" width="46.5" height="26" rx="13" fill="#5b6577" opacity=".14"/>
+<text x="152.5" y="372" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1d2430">출발점</text>
+<circle cx="317.5" cy="136.9" r="11" fill="#2f7a4c" stroke="#fff" stroke-width="3"/>
+<text x="317.5" y="118.9" font-size="19" font-weight="700" text-anchor="middle" fill="#1d2430" paint-order="stroke" stroke="#fff" stroke-width="5">28.87%</text>
+<text x="317.5" y="322" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1d2430">C2 고정</text>
+<text x="317.5" y="342" font-size="13" text-anchor="middle" fill="#5b6577">c2 = 사건 묶음</text>
+<rect x="265.5" y="354" width="104.0" height="26" rx="13" fill="#2f7a4c" opacity=".14"/>
+<text x="317.5" y="372" font-size="13.5" font-weight="700" text-anchor="middle" fill="#2f7a4c">채택 +1.20</text>
+<circle cx="482.5" cy="141.0" r="8" fill="#5b6577" stroke="#fff" stroke-width="3"/>
+<text x="482.5" y="169.0" font-size="16" font-weight="700" text-anchor="middle" fill="#1d2430" paint-order="stroke" stroke="#fff" stroke-width="5">28.83%</text>
+<text x="482.5" y="322" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1d2430">튜닝</text>
+<text x="482.5" y="342" font-size="13" text-anchor="middle" fill="#5b6577">설정 21개 더 비교</text>
+<rect x="424.8" y="354" width="115.5" height="26" rx="13" fill="#5b6577" opacity=".14"/>
+<text x="482.5" y="372" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1d2430">그대로 −0.04</text>
+<circle cx="647.5" cy="200.4" r="8" fill="#b0562c" stroke="#fff" stroke-width="3"/>
+<text x="647.5" y="228.4" font-size="16" font-weight="700" text-anchor="middle" fill="#1d2430" paint-order="stroke" stroke="#fff" stroke-width="5">28.26%</text>
+<text x="647.5" y="322" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1d2430">LLM 개체</text>
+<text x="647.5" y="342" font-size="13" text-anchor="middle" fill="#5b6577">빈 개체 채우기</text>
+<rect x="578.2" y="354" width="138.5" height="26" rx="13" fill="#b0562c" opacity=".14"/>
+<text x="647.5" y="372" font-size="13.5" font-weight="700" text-anchor="middle" fill="#b0562c">효과 없음 −0.61</text>
+<circle cx="812.5" cy="218.1" r="8" fill="#a07a12" stroke="#fff" stroke-width="3"/>
+<text x="812.5" y="246.1" font-size="16" font-weight="700" text-anchor="middle" fill="#1d2430" paint-order="stroke" stroke="#fff" stroke-width="5">28.09%</text>
+<text x="812.5" y="322" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1d2430">K = 3</text>
+<text x="812.5" y="342" font-size="13" text-anchor="middle" fill="#5b6577">카테고리당 C2 3개</text>
+<rect x="760.5" y="354" width="104.0" height="26" rx="13" fill="#a07a12" opacity=".14"/>
+<text x="812.5" y="372" font-size="13.5" font-weight="700" text-anchor="middle" fill="#a07a12">보류 −0.78</text>
+<circle cx="977.5" cy="72.3" r="8" fill="#a07a12" stroke="#fff" stroke-width="3"/>
+<text x="977.5" y="54.3" font-size="16" font-weight="700" text-anchor="middle" fill="#1d2430" paint-order="stroke" stroke="#fff" stroke-width="5">29.49%</text>
+<text x="977.5" y="322" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1d2430">K = 5</text>
+<text x="977.5" y="342" font-size="13" text-anchor="middle" fill="#5b6577">카테고리당 C2 5개</text>
+<rect x="925.5" y="354" width="104.0" height="26" rx="13" fill="#a07a12" opacity=".14"/>
+<text x="977.5" y="372" font-size="13.5" font-weight="700" text-anchor="middle" fill="#a07a12">보류 +0.62</text>
+<line x1="400.0" y1="40" x2="400.0" y2="380" stroke="#e3e6ec" stroke-width="2"/>
+<text x="730.0" y="26" font-size="13" text-anchor="middle" fill="#5b6577" font-weight="700">C2 고정(28.87%)에서 하나씩 바꿔 봄</text>
+</svg></div>
+  <p class="cap">test Top-1 = 후보 5개(정답 1 + 오답 4) 중 정답을 1등으로 고른 비율, 무작위면 20%. 점 = Transformer seed 3개(42 · 123 · 2026) 평균. <b>옅은 파란 띠 = 기준 ± 0.25%</b>: 이 안의 차이는 "같다"로 본다. 오른쪽 네 개는 C2 고정에서 한 가지씩만 바꾼 것.</p>
+</header>
+
+<section>
+  <h2><span class="sec-no">1</span>C2 고정은 어떤 구조인가</h2>
+  <p>SID는 기사 하나를 숫자 네 자리로 나타내고, Transformer는 다음 기사의 SID를 c1 → c2 → c3 순서로 점수 매겨 후보 5개 중 1등을 고른다. <b>바꾼 건 c2 하나</b>다.</p>
+  <div class="tw"><table>
+    <tr><th>자리</th><th>기존 (V1 · H · R)</th><th>C2 고정</th></tr>
+    <tr><td><b>c1</b></td><td>카테고리 (25칸)</td><td>같음</td></tr>
+    <tr><td><b>c2</b></td><td>RQ-VAE가 학습하며 정함 → 무엇끼리 묶였는지 설명 어려움</td><td><b>학습 전에 고정</b>: 같은 카테고리 안 사건들을 클릭 무게로 묶은 번호 (128칸)</td></tr>
+    <tr><td><b>c3</b></td><td>RQ-VAE가 학습</td><td>RQ-VAE가 학습, 단 <b>e5 − C2 중심</b>(잔차)만 보고 (512칸)</td></tr>
+    <tr><td><b>c4</b></td><td>앞 세 자리가 같은 기사끼리 구분 번호</td><td>같음</td></tr>
+  </table></div>
+  <div class="steps">
+    <div><span class="t">A. 전처리 · 학습 없음 · CPU 몇 분</span><b>C2 정하기</b><ol>
+      <li><b>사건 묶기</b>: 같은 카테고리 + 개체 유사도(IDF 가중 Jaccard) ≥ 0.3 + 72시간 이내면 잇고, 이어진 덩어리 = 사건. Train 10,419개 → 9,794 사건</li>
+      <li><b>사건 벡터 · 무게</b>: z = 기사 e5 평균, W = Σ(1 + 클릭)<sup>α</sup></li>
+      <li><b>카테고리별 C2 칸 수</b>: k ∝ (수요)<sup>γ</sup>, 합 128</li>
+      <li><b>카테고리마다 가중 KMeans</b> → C2 번호 · 중심 고정 (끝까지 안 바뀜)</li></ol></div>
+    <div><span class="t">B. RQ-VAE · GPU 약 8 ~ 9분</span><b>C3만 학습</b><ol>
+      <li>잔차 r = e5 − C2 중심</li>
+      <li>인코더 → 가장 가까운 C3 코드(512개)</li>
+      <li>복원 = C2 중심 + 디코더 출력</li>
+      <li>손실 · 설정은 V1 그대로, C3 한 단계에만</li></ol></div>
+    <div><span class="t">C. Transformer · GPU 약 1시간</span><b>V1 그대로</b><ol>
+      <li>후보 5개(정답 1 + 오답 4, (c1, c2, c3) 모두 다름)</li>
+      <li>히스토리 50 → 후보 점수 = c1 + c2 + c3 자리 점수 합</li>
+      <li>seed 42로 설정 고르기 → 고른 것만 seed 3개 → test 한 번</li></ol></div>
+  </div>
+  <div class="box"><b>설명용 예시</b> "감세안 발표 → 감세안 반대 → 국회 통과"는 개체가 겹치고 72시간 안이라 한 사건 → 같은 c2. 흔한 개체(Train 기사 1% 이상에 나오는 48개, 예: danmark)는 유사도 계산에서 뺀다.</div>
+  <div class="box warn"><b>새 기사 문제</b> Validation · test에 처음 나온 기사 2,741개 중 <b>96.1%가 Train 사건에 못 붙고</b> 새 사건이 됐다 (개체가 거의 안 겹침 65% · 개체 없음 30% · 시간 때문 10%). 그래서 새 기사의 c2는 사건보다 "카테고리 안에서 e5가 가장 가까운 C2 중심"이 정한다.</div>
+  <p class="note">평가: Validation 주간을 시간 순으로 반 나눠 앞 절반(Validation)으로 설정 · epoch을 고르고, 뒤 절반(test 122,524행)은 마지막에 한 번만 본다.</p>
+</section>
+
+<section>
+  <h2><span class="sec-no">2</span>C2 고정 이후 실험과 결과</h2>
+  <div class="tw"><table>
+    <tr><th>실험</th><th>왜</th><th>바꾼 것</th><th>test Top-1</th><th>판정</th></tr>
+    <tr><td><b>C2 고정</b></td><td>C2를 뜻 있는 묶음으로</td><td>c2 = 카테고리 안 사건 묶음 (α 0.5 · γ 1 · 128칸이 4개 중 1등)</td><td class="n">27.67 → <b>28.87%</b></td><td><span class="tag g">채택 +1.20</span></td></tr>
+    <tr><td><b>튜닝</b></td><td>범위를 넓히면 더 오르나</td><td>C2 설정 9개 + Transformer lr × dropout 12개</td><td class="n">28.83%</td><td><span class="tag">그대로 −0.04</span></td></tr>
+    <tr><td><b>LLM 개체 채우기</b></td><td>개체 없는 기사 23%도 사건에 묶이게</td><td>3,050개에 LLM으로 개체를 붙이고 다시 만듦 → 실제로 사건이 생긴 건 208개</td><td class="n">28.26%</td><td><span class="tag o">효과 없음 −0.61</span></td></tr>
+    <tr><td><b>C2 개수 고정 K</b></td><td>작은 카테고리도 여러 C2</td><td>모든 카테고리에 C2 K = 3 · 5개</td><td class="n">28.09 / 29.49%</td><td><span class="tag y">보류</span> 버전마다 방향 반대</td></tr>
+    <tr><td><b>흔들림 재기</b></td><td>위 차이가 진짜인지</td><td>아무것도 안 바꾸고 SID seed만 42 → 7</td><td class="n">28.62%</td><td><span class="tag">기준 확인 −0.25</span></td></tr>
+    <tr><td><b>TIGER 공개 원본</b></td><td>카테고리 · 사건 없이 e5만이면</td><td>공개 TIGER 코드로 RQ-VAE부터</td><td class="n">20.27%</td><td><span class="tag">참고</span> 무작위 수준</td></tr>
+  </table></div>
+  <div class="two" style="margin-top:16px">
+    <div class="panel"><h3 style="margin-bottom:10px">같은 test 행에서 다른 모델과</h3><svg viewBox="0 0 520 232" role="img" aria-label="모델별 test Top-1">
+<line x1="250.0" y1="0" x2="250.0" y2="214" stroke="#b0562c" stroke-dasharray="3 4"/>
+<text x="250.0" y="228" font-size="12" text-anchor="middle" fill="#b0562c">무작위 20%</text>
+<text x="140" y="22" font-size="14" text-anchor="end" fill="#1d2430" font-weight="400">NAML</text>
+<rect x="150" y="6" width="287.4" height="22" rx="3" fill="#b9c1cd"/>
+<text x="445.4" y="22" font-size="14" fill="#1d2430" font-weight="400">29.37</text>
+<text x="140" y="56" font-size="14" text-anchor="end" fill="#1d2430" font-weight="700">우리 (C2 고정)</text>
+<rect x="150" y="40" width="277.4" height="22" rx="3" fill="#24497a"/>
+<text x="435.4" y="56" font-size="14" fill="#1d2430" font-weight="700">28.87</text>
+<text x="140" y="90" font-size="14" text-anchor="end" fill="#1d2430" font-weight="400">NRMS 제목+부제목</text>
+<rect x="150" y="74" width="224.8" height="22" rx="3" fill="#b9c1cd"/>
+<text x="382.8" y="90" font-size="14" fill="#1d2430" font-weight="400">26.24</text>
+<text x="140" y="124" font-size="14" text-anchor="end" fill="#1d2430" font-weight="400">NRMS 제목</text>
+<rect x="150" y="108" width="194.2" height="22" rx="3" fill="#b9c1cd"/>
+<text x="352.2" y="124" font-size="14" fill="#1d2430" font-weight="400">24.71</text>
+<text x="140" y="158" font-size="14" text-anchor="end" fill="#1d2430" font-weight="400">TIGER</text>
+<rect x="150" y="142" width="130.6" height="22" rx="3" fill="#b9c1cd"/>
+<text x="288.6" y="158" font-size="14" fill="#1d2430" font-weight="400">21.53</text>
+<text x="140" y="192" font-size="14" text-anchor="end" fill="#1d2430" font-weight="400">TIGER 공개 원본</text>
+<rect x="150" y="176" width="105.4" height="22" rx="3" fill="#b9c1cd"/>
+<text x="263.4" y="192" font-size="14" fill="#1d2430" font-weight="400">20.27</text>
+</svg>
+      <p class="note">NAML · NRMS는 SID 없이 기사 글자를 읽는다. 우리가 NAML 다음 2등.</p></div>
+    <div class="panel"><h3 style="margin-bottom:10px">정리하면</h3><div class="take">
+      <div><p><b>C2를 사건 묶음으로 두면 오른다.</b> SID 겹침이 8.5% → 62.7%로 늘었는데도 +1.20%.</p></div>
+      <div><p><b>그 뒤 변형은 흔들림(±0.25%) 수준.</b> K 효과는 버전마다 반대.</p></div>
+      <div><p><b>개체를 채워도 사건은 잘 안 생긴다.</b> 72시간 안에 짝이 없는 단독 기사가 많다.</p></div>
+    </div></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="sec-no">3</span>소프트 타깃 실험 (교수님 제안): 무엇이고 왜</h2>
+  <p><b>출발점은 진단</b>이다. C2 고정 모델(test 28.87%)이 어떤 기사를 못 맞히는지 test에서 쟀다.</p>
+  <ul class="tight">
+    <li>정답 기사의 C3가 Train에서 정답으로 <b>100회 미만</b> 나온 번호면 Top-1이 <b>8.9 ~ 14.3%</b>. 무작위(20%)보다 낮고, 이런 행이 test의 25.4%.</li>
+    <li>모델은 Train에서 자주 정답이던 C3를 가진 후보를 <b>34.8%</b> 골랐다. 그 후보가 실제 정답인 비율은 22.5%. C2에는 이런 쏠림이 없었다.</li>
+    <li>진단용으로 C3 점수를 빼고 C1 + C2 점수만으로 고르면 드문 C3 행이 27 ~ 29%로 올랐다 → <b>쏠림은 C3 점수에서 나온다</b> (해석).</li>
+  </ul>
+  <p style="margin-top:12px"><b>아이디어</b>: 정답 번호 하나만 1로 두지 말고, <b>정답과 가까운 번호에도 확률을 조금 나눠 주는</b> 보조 로스를 더하면 드문 C3도 살아날 것이라고 기대했다.</p>
+  <div class="formula">L = L_rank + λ × (CE₁ + CE₂ + CE₃)</div>
+  <ul class="tight">
+    <li><b>L_rank</b>: 기존 로스(후보 5개 중 정답 고르기). <b>CE</b>: 정답 후보 1개의 C1 · C2 · C3 번호를 그 자리 전체 번호 중에서 맞히기.</li>
+    <li><b>정답지 q</b>는 학습 전에 한 번 계산: 정답 번호에 1 − ε(= 0.9), 나머지 ε(= 0.1)를 코드북 거리 d에 따라 exp(−d / τ) 비율로 나눔. τ = 거리 중앙값.
+      C1은 one-hot, C2는 같은 C1 안의 C2끼리만, C3는 512개 전체.</li>
+    <li>RQ-VAE · SID · Transformer 설정은 기준과 같다. 로스 한 항만 더했다.</li>
+  </ul>
+  <div class="box"><b>설명용 예시</b> 정답 C3가 40번이면 q = 40번 0.900, 가까운 51번 0.051, 60번 0.031, 먼 33번 0.0006 … (합 1). 모델이 40번에 0.20을 주면 one-hot CE는 −log 0.20 = 1.61, 소프트 CE는 1.66.</div>
+</section>
+
+<section>
+  <h2><span class="sec-no">4</span>소프트 타깃: 지금까지 결과 (Validation만)</h2>
+  <div class="two">
+    <div class="panel"><h3 style="margin-bottom:10px">Validation Top-1 (ε 0.1, seed 3개 평균)</h3><svg viewBox="0 0 520 146" role="img"><text x="140" y="22" font-size="14" text-anchor="end" fill="#1d2430" font-weight="700">기준 (보조 로스 없음)</text><rect x="150" y="6" width="264.7" height="22" rx="3" fill="#24497a"/><text x="422.7" y="22" font-size="14" fill="#1d2430" font-weight="700">27.94%</text><text x="140" y="56" font-size="14" text-anchor="end" fill="#1d2430" font-weight="400">λ 0.1</text><rect x="150" y="40" width="144.3" height="22" rx="3" fill="#b0562c"/><text x="302.3" y="56" font-size="14" fill="#1d2430" font-weight="400">24.33%</text><text x="140" y="90" font-size="14" text-anchor="end" fill="#1d2430" font-weight="400">λ 0.3</text><rect x="150" y="74" width="87.0" height="22" rx="3" fill="#b0562c"/><text x="245.0" y="90" font-size="14" fill="#1d2430" font-weight="400">22.61%</text><text x="140" y="124" font-size="14" text-anchor="end" fill="#1d2430" font-weight="400">λ 0.5</text><rect x="150" y="108" width="59.3" height="22" rx="3" fill="#b0562c"/><text x="217.3" y="124" font-size="14" fill="#1d2430" font-weight="400">21.78%</text></svg>
+      <p class="note">세 λ 모두, 세 seed 모두 기준보다 낮다. λ가 클수록 더 낮다. 9개 실험 모두 epoch 1이 최고였다. λ 0.1에서도 보조 로스가 랭킹 로스의 62 ~ 71% 크기.</p></div>
+    <div class="panel"><h3 style="margin-bottom:10px">쏠림은 오히려 커졌다 (기준 vs λ 0.1)</h3><svg viewBox="0 0 520 112" role="img"><text x="140" y="22" font-size="14" text-anchor="end" fill="#1d2430" font-weight="700">기준</text><rect x="150" y="6" width="231.5" height="22" rx="3" fill="#24497a"/><text x="389.5" y="22" font-size="14" fill="#1d2430" font-weight="700">34.29%</text><text x="140" y="56" font-size="14" text-anchor="end" fill="#1d2430" font-weight="400">λ 0.1</text><rect x="150" y="40" width="274.9" height="22" rx="3" fill="#b0562c"/><text x="432.9" y="56" font-size="14" fill="#1d2430" font-weight="400">37.91%</text><text x="140" y="90" font-size="14" text-anchor="end" fill="#1d2430" font-weight="400">실제 정답 비율</text><rect x="150" y="74" width="76.8" height="22" rx="3" fill="#b9c1cd"/><text x="234.8" y="90" font-size="14" fill="#1d2430" font-weight="400">21.40%</text></svg>
+      <p class="note" style="margin-top:4px">"가장 흔한 C3 후보"(Train에서 정답으로 가장 많이 나온 C3)를 1등으로 고른 비율.</p>
+      <ul class="tight" style="font-size:15px">
+        <li>정답 C3가 Train 100회 미만인 행 Top-1: 12.52 → <b>8.25%</b>, 0회 행은 12.58 → 0.62%</li>
+        <li>가장 흔한 (C1, C2) 후보 고른 비율: 18.06 → <b>33.11%</b> (실제 22.19%)</li>
+      </ul></div>
+  </div>
+  <div class="box warn"><b>해석</b> 보조 CE는 정답 C3를 512개 중에서 맞히도록 배우므로, Train에서 자주 정답인 C3일수록 확률이 더 올라간다. 후보 점수가 이 확률을 그대로 쓰니 쏠림이 커졌을 수 있다. ε 0.1을 511개에 나누면 번호 하나당 몫은 작아서 드문 C3를 살리는 효과는 약하다.</div>
+</section>
+
+<section>
+  <h2><span class="sec-no">5</span>지금 상태와 교수님께 여쭌 것</h2>
+  <div class="tw"><table>
+    <tr><th>무엇</th><th>상태</th></tr>
+    <tr><td>ε 0.1 · λ 0.1 / 0.3 / 0.5 (9개)</td><td><span class="tag o">끝남</span> 모두 기준보다 낮음 (위 결과)</td></tr>
+    <tr><td>더 작은 λ 0.05 · 0.01 · 0.001 (ε 0.1, seed 3개씩)</td><td><span class="tag y">돌리는 중</span> 보조 로스가 너무 세서 떨어졌는지 확인</td></tr>
+    <tr><td>ε 0 (one-hot) · λ 0.1 (seed 3개)</td><td><span class="tag y">돌리는 중</span> 정답 번호만 1인 보조 CE. 원인이 "보조 CE를 더한 것 자체"인지, "거리 기반으로 이웃에 나눈 것"인지 가르기</td></tr>
+    <tr><td>test</td><td><span class="tag">아직 안 함</span> Validation으로 최종 (λ, ε)를 정한 뒤 한 번만</td></tr>
+  </table></div>
+  <div class="box"><b>교수님께 여쭌 것 (결과 자료 2개와 함께 보고)</b> Validation에서 모두 기준보다 낮아 test 대신 위 추가 실험을 진행 중인데, <b>이대로 계속해도 될지, 아니면 다른 실험이 필요할지</b>. 답을 기다리는 중.</div>
+  <p class="note">읽는 법: one-hot도 기준과 비슷하게 떨어지면 → 보조 CE 자체가 원인. one-hot은 괜찮고 소프트만 떨어지면 → 거리 기반 나눔이 원인 (해석). 숫자는 따로 적지 않으면 seed 3개 평균이다.</p>
+</section>
+</main>
