@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NRMS · NAML 그림 해설</title>
+<style>
+:root { --bg:#fff; --text:#14181f; --muted:#5b6577; --line:#e3e6eb; --surface:#f8f9fb; --hl:#eef4ff; --hl-line:#9fb8ec; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Pretendard","Segoe UI",sans-serif; font-size:15.5px; line-height:1.75; word-break:keep-all; }
+main { max-width:900px; margin:0 auto; padding:32px 16px 80px; }
+h1 { font-size:26px; margin:0 0 4px; } .sub { color:var(--muted); margin:0 0 20px; font-size:14px; }
+h2 { font-size:20.5px; margin:52px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--line); }
+h3 { font-size:16.5px; margin:28px 0 6px; }
+.box1 { border:1.5px solid var(--hl-line); background:var(--hl); border-radius:12px; padding:14px 18px; margin:12px 0; }
+.fig { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px; margin:14px 0; }
+.chart { width:100%; height:auto; display:block; }
+.cap { color:var(--muted); font-size:13.5px; margin:6px 2px 0; } .cap b { color:var(--text); }
+.tbl { overflow-x:auto; border:1px solid var(--line); border-radius:10px; margin:10px 0; }
+table { width:100%; border-collapse:collapse; font-size:14.5px; }
+th, td { padding:7px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+tr:last-child td { border-bottom:none; }
+th { background:#f3f4f7; font-weight:600; color:var(--muted); }
+tr.hl td { background:var(--hl); }
+.note { border-left:4px solid #e9c27a; background:#fff6e6; border-radius:0 8px 8px 0; padding:10px 14px; margin:12px 0; font-size:14.5px; }
+.interp { border-left:4px solid #9fb8ec; background:#f5f8ff; border-radius:0 8px 8px 0; padding:10px 14px; margin:12px 0; font-size:14.5px; }
+.tag { display:inline-block; font-size:12px; font-weight:700; border-radius:6px; padding:0 7px; margin-right:4px; background:#dfe9fb; color:#1f5fb0; }
+.tag.o { background:#fde8d6; color:#a4520f; }
+code { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; background:#f3f4f7; padding:1px 5px; border-radius:4px; overflow-wrap:anywhere; }
+ul, ol { padding-left:22px; margin:6px 0; } li { margin:3px 0; }
+details { border:1px solid var(--line); border-radius:10px; padding:8px 14px; margin:8px 0; background:#fff; }
+details summary { cursor:pointer; font-weight:600; }
+.toc { columns:2; column-gap:28px; font-size:14.5px; margin:8px 0; padding-left:20px; }
+@media (max-width:640px){ .toc { columns:1; } }
+svg text { font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Pretendard",sans-serif; }
+.head { font-size:15px; font-weight:700; fill:#14181f; } .lbl { font-size:13.5px; fill:#14181f; } .sm { font-size:12px; fill:#14181f; } .xs { font-size:11px; fill:#14181f; }
+.m { fill:#5b6577; } .b { font-weight:700; } .w { fill:#fff; } .bl { fill:#1f5fb0; } .or { fill:#a4520f; } .gr { fill:#1d7a4c; }
+.box { fill:#fff; stroke:#cfd5de; stroke-width:1.2; }
+.enc { fill:#eaf1ff; stroke:#9fb8ec; stroke-width:1.2; } .usr { fill:#fff1e4; stroke:#e7b17f; stroke-width:1.2; }
+.cat { fill:#e3f5ea; stroke:#56b886; stroke-width:1.2; } .att { fill:#f3ecff; stroke:#a98be0; stroke-width:1.2; }
+.off { fill:#f3f4f7; stroke:#d7dbe2; stroke-width:1; stroke-dasharray:4 3; }
+.arr { stroke:#5b6577; stroke-width:1.8; fill:none; }
+.arrb { stroke:#2a78d6; stroke-width:2; fill:none; }
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#5b6577"/></marker>
+<marker id="ahb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#2a78d6"/></marker>
+</defs></svg>
+<main>
+<h1>NRMS · NAML을 그림으로 이해하기</h1>
+<p class="sub">NAML 입력은 교수님 12/4 결정 (A) 기준 · 제목 · 부제목 · 본문 · 카테고리가 모델 안에서 어떤 모양으로 들어가서, 어떻게 점수가 되는가 · 두 논문 원문(NRMS EMNLP 2019, NAML IJCAI 2019)과 우리가 돌리는 공개 코드(Microsoft Recommenders) 설정 기준 · 2026-12-04</p>
+
+<div class="box1"><b>결론부터.</b> 두 모델은 뼈대가 같다. <b>① 기사 하나를 숫자 400개(벡터)로 바꾸고</b>, <b>② 읽은 기사 50개의 벡터를 모아 사용자 벡터 하나를 만들고</b>, <b>③ 사용자 벡터와 후보 기사 벡터를 곱해 더한 값(내적)을 점수로 쓴다.</b> 다른 곳은 ①과 ②의 안쪽이다.
+<ul>
+<li><b>NRMS</b>는 <b>제목 한 줄만</b> 읽고(원 논문), 단어끼리 <b>서로 전부 참고</b>하게 한다(self-attention). 읽은 기사끼리도 서로 참고한다.</li>
+<li><b>NAML</b>은 <b>제목 · 본문 · 카테고리 · 하위 카테고리를 따로</b> 읽고(네 관점), 기사마다 어느 관점을 믿을지 비중을 정해 합친다. 단어는 <b>바로 옆 단어만</b> 참고한다(CNN). 읽은 기사끼리는 참고하지 않는다.</li>
+</ul>
+<b>원문과 우리 실행의 구분.</b> 원 논문 NRMS는 <b>제목만</b> 읽는다. 부제목을 넣는 것은 교수님 TODO ①로 <b>우리가 추가한 실험</b>이다. NAML 원 논문은 제목 칸에 제목, 본문 칸에 <b>진짜 본문</b>을 넣는다. 우리 NAML은 교수님 결정(12/4, A 방식)대로 <b>제목 칸 = 제목 + 부제목, 본문 칸 = 본문</b>이다. 자세한 구분은 2-1절 표에 있다.</div>
+
+<div class="note"><b>읽는 법.</b> 그림 속 숫자는 모두 <span class="tag">설명용</span>이다(계산 방법은 실제와 같고, 값만 작게 만든 것). 실제 크기는 각 절 끝의 "실제 크기" 표에 있다. 추측은 <span class="tag o">해석</span>으로 표시했다.</div>
+
+<ol class="toc">
+<li>뼈대: 두 모델이 같은 곳, 다른 곳</li>
+<li>기사 한 건은 어떻게 생겼고, 누가 무엇을 읽나</li>
+<li>글자가 숫자가 되기까지 (공통)</li>
+<li>칸 채우기: 제목 · 부제목 · 본문이 몇 칸에 어떻게</li>
+<li>NRMS 기사 인코더: 단어끼리 서로 참고</li>
+<li>NAML 기사 인코더: 네 관점을 따로 읽고 합치기</li>
+<li>사용자 인코더: 읽은 기사 50개 → 사용자 벡터</li>
+<li>점수 · 확률 · 학습</li>
+<li>한 batch가 들어가서 나오기까지 (모양)</li>
+<li>나란히 비교와 논문이 보여 준 것</li>
+<li>확인 문제 · 용어</li>
+</ol>
+
+<!-- ============ 1 ============ -->
+<h2>1. 뼈대: 두 모델이 같은 곳, 다른 곳</h2>
+<p>문제는 하나다. <b>"이 사람이 지금 뜬 기사 5개 중 무엇을 누를까?"</b> 우리 1pos4neg 한 행이 이 문제 하나이고, 5개 중 1개는 실제로 누른 기사(정답), 4개는 보고도 안 누른 기사(오답)이다.</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 860 330" role="img" aria-label="두 모델의 공통 뼈대">
+<text x="16" y="24" class="head">공통 뼈대 (NRMS · NAML 모두)</text>
+<!-- history -->
+<text x="20" y="58" class="lbl b m">읽은 기사 최근 50개</text>
+<g class="xs" text-anchor="middle">
+<rect x="20" y="68" width="50" height="30" rx="5" class="box"/><text x="45" y="88">기사1</text>
+<rect x="76" y="68" width="50" height="30" rx="5" class="box"/><text x="101" y="88">기사2</text>
+<text x="146" y="88" class="m">…</text>
+<rect x="166" y="68" width="56" height="30" rx="5" class="box"/><text x="194" y="88">기사50</text>
+</g>
+<path d="M121 100 L121 120" class="arr" marker-end="url(#ah)"/>
+<rect x="20" y="124" width="202" height="46" rx="9" fill="#dce8fb" stroke="#2a78d6" stroke-width="2.2"/>
+<text x="121" y="144" class="lbl b" text-anchor="middle">① 기사 인코더</text>
+<text x="121" y="162" class="xs m" text-anchor="middle">기사 하나 → 숫자 400개</text>
+<path d="M121 172 L121 190" class="arr" marker-end="url(#ah)"/>
+<g><rect x="30" y="194" width="182" height="12" rx="3" fill="#9fb8ec"/><rect x="30" y="209" width="182" height="12" rx="3" fill="#9fb8ec"/><text x="121" y="236" class="xs m" text-anchor="middle">⋮ 기사 벡터 50개</text></g>
+<path d="M121 242 L121 256" class="arr" marker-end="url(#ah)"/>
+<rect x="20" y="260" width="202" height="46" rx="9" fill="#ffe9d6" stroke="#d9792b" stroke-width="2.2"/>
+<text x="121" y="280" class="lbl b" text-anchor="middle">② 사용자 인코더</text>
+<text x="121" y="298" class="xs m" text-anchor="middle">벡터 50개 → 사용자 벡터 1개</text>
+<path d="M224 283 L370 283" class="arr" marker-end="url(#ah)"/>
+<rect x="374" y="266" width="120" height="34" rx="8" fill="#d9792b"/><text x="434" y="288" class="lbl b w" text-anchor="middle">사용자 u</text>
+<!-- candidates -->
+<text x="610" y="58" class="lbl b m">후보 5개 (정답 1 + 오답 4)</text>
+<g class="xs" text-anchor="middle">
+<rect x="610" y="68" width="40" height="30" rx="5" class="cat"/><text x="630" y="88">정답</text>
+<rect x="656" y="68" width="40" height="30" rx="5" class="box"/><text x="676" y="88">오답</text>
+<rect x="702" y="68" width="40" height="30" rx="5" class="box"/><text x="722" y="88">오답</text>
+<rect x="748" y="68" width="40" height="30" rx="5" class="box"/><text x="768" y="88">오답</text>
+<rect x="794" y="68" width="40" height="30" rx="5" class="box"/><text x="814" y="88">오답</text>
+</g>
+<path d="M722 100 L722 120" class="arr" marker-end="url(#ah)"/>
+<rect x="621" y="124" width="202" height="46" rx="9" fill="#dce8fb" stroke="#2a78d6" stroke-width="2.2"/>
+<text x="722" y="144" class="lbl b" text-anchor="middle">① 같은 기사 인코더</text>
+<text x="722" y="162" class="xs m" text-anchor="middle">왼쪽과 가중치까지 같은 것</text>
+<path d="M722 172 L722 190" class="arr" marker-end="url(#ah)"/>
+<g><rect x="631" y="194" width="182" height="10" rx="3" fill="#9fb8ec"/><rect x="631" y="207" width="182" height="10" rx="3" fill="#9fb8ec"/><rect x="631" y="220" width="182" height="10" rx="3" fill="#9fb8ec"/><text x="722" y="246" class="xs m" text-anchor="middle">후보 벡터 5개</text></g>
+<path d="M722 252 Q722 283 498 283" class="arr" marker-end="url(#ah)"/>
+<rect x="520" y="296" width="300" height="28" rx="7" class="box"/>
+<text x="670" y="315" class="sm" text-anchor="middle">③ 내적 → 점수 5개 → softmax → 1등 고르기</text>
+<!-- legend -->
+<rect x="300" y="128" width="250" height="78" rx="10" fill="#fff" stroke="#cfd5de"/>
+<text x="425" y="150" class="sm b" text-anchor="middle">두 모델이 다른 곳은 굵은 테두리</text>
+<rect x="316" y="162" width="16" height="12" fill="#dce8fb" stroke="#2a78d6" stroke-width="2"/><text x="340" y="173" class="xs">① 기사 인코더: 무엇을, 어떻게 읽나</text>
+<rect x="316" y="182" width="16" height="12" fill="#ffe9d6" stroke="#d9792b" stroke-width="2"/><text x="340" y="193" class="xs">② 사용자 인코더: 기사끼리 참고하나</text>
+</svg>
+<p class="cap"><b>그림 1.</b> 기사 인코더는 <b>하나</b>다. 읽은 기사 50개에도, 후보 5개에도 똑같은 기계를 쓴다. 그래서 처음 보는 새 기사도 글(과 카테고리)만 있으면 벡터를 만들 수 있다. ③ 점수 부분은 두 모델이 완전히 같다.</p>
+</div>
+<div class="interp"><span class="tag o">해석</span>"벡터 = 의미 지도 위의 위치"라고 생각하면 쉽다. 축구 기사를 많이 읽은 사람의 u는 지도의 축구 쪽에 놓이고, 축구 기사 후보와 내적이 크다(같은 방향일수록 내적이 크다).</div>
+
+<!-- ============ 2 ============ -->
+<h2>2. 기사 한 건은 어떻게 생겼고, 누가 무엇을 읽나</h2>
+<p>EB-NeRD 기사 한 건에는 글 세 칸(제목, 부제목, 본문)과 번호 두 칸(카테고리, 하위 카테고리 목록)이 있다. 두 모델은 이 중 읽는 칸이 다르다.</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 860 400" role="img" aria-label="기사 칸과 모델 입력">
+<text x="16" y="24" class="head">EB-NeRD 기사 한 건 → 모델이 읽는 칸</text>
+<!-- article card -->
+<rect x="16" y="40" width="330" height="344" rx="12" fill="#fff" stroke="#cfd5de"/>
+<text x="30" y="64" class="sm b m">기사 카드 <tspan class="xs" font-weight="400">(설명용 예)</tspan></text>
+<rect x="30" y="76" width="302" height="46" rx="7" fill="#2a78d6"/>
+<text x="42" y="95" class="xs w b">제목 · 평균 7단어</text><text x="42" y="113" class="sm w">Brand i Aarhus havn</text>
+<rect x="30" y="130" width="302" height="56" rx="7" fill="#7fa8e6"/>
+<text x="42" y="149" class="xs w b">부제목 · 평균 20단어</text><text x="42" y="167" class="xs w">Store flammer ved containerterminalen</text><text x="42" y="180" class="xs w">natten til søndag …</text>
+<rect x="30" y="194" width="302" height="84" rx="7" fill="#b9cff3"/>
+<text x="42" y="213" class="xs b">본문 · 평균 450단어</text><text x="42" y="231" class="xs">Brandvæsenet rykkede ud kl. 02 efter</text><text x="42" y="245" class="xs">anmeldelse om røg fra en container …</text><text x="42" y="263" class="xs m">(아주 길다)</text>
+<rect x="30" y="286" width="146" height="44" rx="7" fill="#56b886"/>
+<text x="42" y="304" class="xs w b">카테고리 (25종)</text><text x="42" y="321" class="sm w">nyheder → 3번</text>
+<rect x="186" y="286" width="146" height="44" rx="7" fill="#8fd1ad"/>
+<text x="198" y="304" class="xs w b">하위 카테고리 목록</text><text x="198" y="321" class="sm w">[krimi, …] → 첫 값</text>
+<text x="30" y="352" class="xs m">뜻: 제목 "오르후스 항구 화재", 부제목 "일요일 밤 컨테이너</text>
+<text x="30" y="367" class="xs m">터미널에서 큰 불길", 본문 "소방대가 새벽 2시에 출동…"</text>
+<!-- NRMS panel -->
+<rect x="400" y="40" width="444" height="138" rx="12" fill="#fff" stroke="#9fb8ec" stroke-width="1.5"/>
+<text x="416" y="64" class="lbl b bl">NRMS가 읽는 것</text>
+<rect x="416" y="76" width="150" height="34" rx="6" fill="#2a78d6"/><text x="491" y="98" class="sm b w" text-anchor="middle">제목 칸 30단어</text>
+<text x="580" y="90" class="xs"><tspan class="b">원 논문 · 지난번 실행:</tspan> 제목만</text>
+<text x="580" y="105" class="xs or"><tspan class="b">TODO ① (우리 추가):</tspan> 제목 + 부제목</text>
+<g class="xs m" text-anchor="middle">
+<rect x="416" y="122" width="130" height="40" rx="6" class="off"/><text x="481" y="146">본문 안 읽음</text>
+<rect x="556" y="122" width="130" height="40" rx="6" class="off"/><text x="621" y="146">카테고리 안 읽음</text>
+<rect x="696" y="122" width="134" height="40" rx="6" class="off"/><text x="763" y="146">하위 카테고리 안 읽음</text>
+</g>
+<!-- NAML panel -->
+<rect x="400" y="196" width="444" height="188" rx="12" fill="#fff" stroke="#56b886" stroke-width="1.5"/>
+<text x="416" y="220" class="lbl b gr">NAML이 읽는 것 (네 관점)</text>
+<g class="sm b w" text-anchor="middle">
+<rect x="416" y="234" width="200" height="34" rx="6" fill="#2a78d6"/><text x="516" y="256">① 제목 칸 30단어</text>
+<rect x="416" y="276" width="200" height="34" rx="6" fill="#7fa8e6"/><text x="516" y="298">② 본문 칸 50단어</text>
+<rect x="416" y="318" width="200" height="26" rx="6" fill="#56b886"/><text x="516" y="336">③ 카테고리 번호 1개</text>
+<rect x="416" y="350" width="200" height="26" rx="6" fill="#8fd1ad"/><text x="516" y="368">④ 하위 카테고리 번호 1개</text>
+</g>
+<text x="628" y="250" class="xs"><tspan class="b">원 논문: 제목</tspan></text><text x="628" y="264" class="xs or">우리 (A): 제목 + 부제목</text>
+<text x="628" y="292" class="xs"><tspan class="b">원 논문 · 우리 (A): 본문</tspan></text>
+<text x="628" y="306" class="xs m">→ 50단어에서 자름</text>
+<text x="628" y="336" class="xs">25종 중 하나</text>
+<text x="628" y="368" class="xs">목록의 첫 값 (비면 0번)</text>
+<!-- arrows -->
+<path d="M334 99 L412 93" class="arrb" marker-end="url(#ahb)"/>
+<path d="M334 158 L412 100" class="arrb" stroke-dasharray="5 4" marker-end="url(#ahb)"/>
+<path d="M334 104 L412 251" class="arr" marker-end="url(#ah)"/>
+<path d="M334 162 L412 256" class="arr" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<path d="M334 236 L412 296" class="arr" marker-end="url(#ah)"/>
+<path d="M178 330 Q300 340 412 331" class="arr" marker-end="url(#ah)"/>
+<path d="M334 318 L412 362" class="arr" marker-end="url(#ah)"/>
+</svg>
+<p class="cap"><b>그림 2.</b> 파란 화살표가 NRMS, 회색 화살표가 NAML이다. 점선은 <b>부제목이 들어가는 길</b>로, 원 논문에는 없고 우리가 더한 것이다(NRMS는 TODO ①, NAML은 A 방식). 우리 NAML은 부제목을 <b>제목 칸</b>에 붙이고, 본문 칸에는 본문만 넣는다.</p>
+</div>
+
+<!-- ============ 3 ============ -->
+<h3>2-1. 원 논문 · 공개 코드 · 우리 실행은 각각 무엇을 읽나</h3>
+<p>같은 "NRMS", "NAML"이라도 <b>원 논문</b>, 우리가 쓰는 <b>공개 코드의 MIND 예제</b>, <b>우리 EB-NeRD 실행</b>이 읽는 글이 조금씩 다르다. 주황색이 원문에 없고 우리가 정한 부분이다.</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 860 330" role="img" aria-label="원 논문, 공개 코드, 우리 실행의 입력 비교">
+<text x="16" y="24" class="head">기사에서 읽는 글: 원 논문 → 공개 코드(MIND) → 우리(EB-NeRD)</text>
+<g class="sm b" text-anchor="middle">
+<rect x="170" y="40" width="210" height="30" rx="6" fill="#eef0f3"/><text x="275" y="60">원 논문 (MSN 데이터)</text>
+<rect x="392" y="40" width="210" height="30" rx="6" fill="#eef0f3"/><text x="497" y="60">공개 코드 MIND 예제</text>
+<rect x="614" y="40" width="230" height="30" rx="6" fill="#fde8d6"/><text x="729" y="60" class="or">우리 EB-NeRD 실행</text>
+</g>
+<!-- NRMS -->
+<text x="16" y="104" class="lbl b bl">NRMS</text><text x="16" y="120" class="xs m">글 칸 1개</text>
+<g class="xs" text-anchor="middle">
+<rect x="170" y="86" width="210" height="44" rx="6" fill="#2a78d6"/><text x="275" y="105" class="b w">제목만</text><text x="275" y="121" class="w">("news titles", 2.1절)</text>
+<rect x="392" y="86" width="210" height="44" rx="6" fill="#2a78d6"/><text x="497" y="105" class="b w">제목만</text><text x="497" y="121" class="w">(제목 칸 30)</text>
+<rect x="614" y="80" width="230" height="26" rx="6" fill="#2a78d6"/><text x="729" y="97" class="b w">지난번: 제목만 (30칸)</text>
+<rect x="614" y="110" width="230" height="26" rx="6" fill="#fff" stroke="#d9792b" stroke-width="2"/><text x="729" y="127" class="b or">TODO ①: 제목 + 부제목 (30칸)</text>
+</g>
+<!-- NAML title -->
+<text x="16" y="172" class="lbl b gr">NAML</text><text x="16" y="188" class="xs m">글 칸 2개</text><text x="16" y="202" class="xs m">+ 번호 칸 2개</text>
+<g class="xs" text-anchor="middle">
+<rect x="170" y="152" width="210" height="30" rx="6" fill="#2a78d6"/><text x="275" y="172" class="b w">제목</text>
+<rect x="392" y="152" width="210" height="30" rx="6" fill="#2a78d6"/><text x="497" y="172" class="b w">제목 (30칸)</text>
+<rect x="614" y="152" width="230" height="30" rx="6" fill="#fff" stroke="#d9792b" stroke-width="2"/><text x="729" y="172" class="b or">(A) 제목 + 부제목 (30칸)</text>
+<rect x="170" y="188" width="210" height="44" rx="6" fill="#b9cff3"/><text x="275" y="207" class="b">진짜 본문 (평균 730단어)</text><text x="275" y="223" class="m">자른 길이는 논문에 없음</text>
+<rect x="392" y="188" width="210" height="44" rx="6" fill="#7fa8e6"/><text x="497" y="207" class="b w">요약(abstract) (50칸)</text><text x="497" y="223" class="w">MIND에 본문이 없어서</text>
+<rect x="614" y="188" width="230" height="44" rx="6" fill="#b9cff3"/><text x="729" y="207" class="b">본문 (50칸)</text><text x="729" y="223" class="m">원 논문처럼 진짜 본문</text>
+<rect x="170" y="238" width="210" height="30" rx="6" fill="#56b886"/><text x="275" y="258" class="b w">카테고리 · 하위 카테고리</text>
+<rect x="392" y="238" width="210" height="30" rx="6" fill="#56b886"/><text x="497" y="258" class="b w">카테고리 · 하위 카테고리</text>
+<rect x="614" y="238" width="230" height="30" rx="6" fill="#56b886"/><text x="729" y="258" class="b w">category · subcategory 첫 값</text>
+</g>
+<text x="170" y="296" class="xs m">글자를 숫자로 바꾸는 사전: 원 논문 GloVe(영어) → 공개 코드 MIND 예제 GloVe → 우리 fastText(덴마크어).</text>
+<text x="170" y="314" class="xs m">모델 구조(self-attention, CNN, 관점 비중, 내적)는 세 경우 모두 같다. 바뀌는 것은 칸에 넣는 글뿐이다.</text>
+</svg>
+<p class="cap"><b>그림 2-1.</b> EB-NeRD 기사에는 제목 · 부제목(subtitle) · 본문(body)이 모두 있다. 원 논문은 NRMS · NAML 모두 부제목을 쓰지 않는다. 부제목을 <b>제목 칸에 이어 붙이는 것</b>은 우리가 정한 것이고(NRMS TODO ①, NAML A 방식), 그래서 두 모델의 제목 칸 입력이 똑같다. 본문 칸은 원 논문처럼 진짜 본문이다.</p>
+</div>
+<div class="tbl"><table>
+<tr><th style="width:22%"></th><th>원 논문</th><th>공개 코드 MIND 예제</th><th>우리 EB-NeRD 실행</th></tr>
+<tr><td>NRMS 글 칸</td><td>제목만</td><td>제목만 (30칸)</td><td>지난번: 제목만 · <span class="tag o">우리 추가</span>TODO ①: 제목 + 부제목 (30칸, 넘치면 부제목 끝을 자름)</td></tr>
+<tr><td>NAML 제목 칸</td><td>제목</td><td>제목 (30칸)</td><td><span class="tag o">우리 (A)</span>제목 + 부제목 (30칸, NRMS TODO ①과 같음)</td></tr>
+<tr><td>NAML 본문 칸</td><td>본문 (평균 730.72단어, 자른 길이 미기재 · 저자 코드 300)</td><td>abstract (50칸)</td><td>본문 (50칸) · 평균 447.9단어라 90.9%가 잘림 · 본문이 빈 기사 7.4%</td></tr>
+<tr><td>NAML 번호 칸</td><td>카테고리 · 하위 카테고리</td><td>카테고리 · 하위 카테고리</td><td>category · subcategory 목록의 첫 값 (빈 목록 30.7%는 0번)</td></tr>
+</table></div>
+<div class="note"><b>왜 A인가 (교수님 결정, 12/4).</b> NAML 공개 코드는 글 칸이 제목 칸 · 본문 칸 두 개뿐이다. 공개 코드는 MIND에 본문이 없어 본문 칸에 abstract를 넣지만, 원 논문은 진짜 본문을 넣었다. EB-NeRD는 본문이 있으므로 본문 칸에는 본문을 넣고, 부제목은 NRMS TODO ①과 똑같이 제목 칸에 붙였다. 이전 안(B: 제목 칸 = 제목, 본문 칸 = 부제목 → 본문)은 참고용으로만 남아 있다. MIND는 본문이 없어서 공개 코드 그대로(제목 / abstract) 둔다.</div>
+
+<h2>3. 글자가 숫자가 되기까지 (두 모델 공통)</h2>
+<p>컴퓨터는 글자를 계산하지 못한다. 그래서 제목 · 부제목 · 본문 같은 <b>글 칸은 모두 같은 4단계</b>를 거친다. NRMS와 NAML이 똑같다.</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 860 470" role="img" aria-label="글자에서 벡터까지 4단계">
+<text x="16" y="24" class="head">제목 "Brand i Aarhus havn"이 숫자 표가 되기까지</text>
+<!-- step 1 -->
+<circle cx="30" cy="56" r="12" fill="#2a78d6"/><text x="30" y="61" class="sm b w" text-anchor="middle">1</text>
+<text x="50" y="61" class="lbl b">소문자로 바꾸고 단어 · 문장부호 단위로 자른다</text>
+<rect x="50" y="72" width="210" height="32" rx="6" class="box"/><text x="155" y="93" class="sm" text-anchor="middle">"Brand i Aarhus havn"</text>
+<path d="M264 88 L300 88" class="arr" marker-end="url(#ah)"/>
+<g class="sm" text-anchor="middle">
+<rect x="304" y="72" width="70" height="32" rx="6" class="enc"/><text x="339" y="93">brand</text>
+<rect x="380" y="72" width="40" height="32" rx="6" class="enc"/><text x="400" y="93">i</text>
+<rect x="426" y="72" width="76" height="32" rx="6" class="enc"/><text x="464" y="93">aarhus</text>
+<rect x="508" y="72" width="62" height="32" rx="6" class="enc"/><text x="539" y="93">havn</text>
+</g>
+<text x="584" y="86" class="xs m">마침표 · 쉼표 · 느낌표 · 물음표 등도</text>
+<text x="584" y="100" class="xs m">한 단어로 센다</text>
+<!-- step 2 -->
+<circle cx="30" cy="140" r="12" fill="#2a78d6"/><text x="30" y="145" class="sm b w" text-anchor="middle">2</text>
+<text x="50" y="145" class="lbl b">단어 사전에서 번호를 찾는다</text>
+<rect x="50" y="156" width="200" height="118" rx="8" fill="#fff" stroke="#cfd5de"/>
+<text x="150" y="174" class="xs b m" text-anchor="middle">단어 사전 (설명용 번호)</text>
+<g class="xs"><text x="64" y="194">0</text><text x="110" y="194" class="m">빈칸 · 모르는 단어</text>
+<text x="64" y="212">5</text><text x="110" y="212">i</text>
+<text x="64" y="230">812</text><text x="110" y="230">brand</text>
+<text x="64" y="248">1043</text><text x="110" y="248">havn</text>
+<text x="64" y="266">2290</text><text x="110" y="266">aarhus</text></g>
+<path d="M254 214 L300 214" class="arr" marker-end="url(#ah)"/>
+<g class="sm b" text-anchor="middle">
+<rect x="304" y="198" width="70" height="32" rx="6" fill="#2a78d6"/><text x="339" y="219" class="w">812</text>
+<rect x="380" y="198" width="40" height="32" rx="6" fill="#2a78d6"/><text x="400" y="219" class="w">5</text>
+<rect x="426" y="198" width="76" height="32" rx="6" fill="#2a78d6"/><text x="464" y="219" class="w">2290</text>
+<rect x="508" y="198" width="62" height="32" rx="6" fill="#2a78d6"/><text x="539" y="219" class="w">1043</text>
+</g>
+<!-- step 3 -->
+<circle cx="600" cy="140" r="12" fill="#2a78d6"/><text x="600" y="145" class="sm b w" text-anchor="middle">3</text>
+<text x="620" y="145" class="lbl b">칸 수를 고정한다</text>
+<text x="620" y="166" class="xs">제목 칸은 30칸. 4단어면</text>
+<text x="620" y="182" class="xs">나머지 26칸을 0으로 채운다.</text>
+<text x="620" y="198" class="xs">30단어보다 길면 뒤를 자른다.</text>
+<g class="xs" text-anchor="middle">
+<rect x="620" y="210" width="34" height="22" rx="3" fill="#2a78d6"/><text x="637" y="225" class="w">812</text>
+<rect x="656" y="210" width="20" height="22" rx="3" fill="#2a78d6"/><text x="666" y="225" class="w">5</text>
+<rect x="678" y="210" width="34" height="22" rx="3" fill="#2a78d6"/><text x="695" y="225" class="w">2290</text>
+<rect x="714" y="210" width="34" height="22" rx="3" fill="#2a78d6"/><text x="731" y="225" class="w">1043</text>
+<rect x="750" y="210" width="18" height="22" rx="3" class="off"/><text x="759" y="225" class="m">0</text>
+<rect x="770" y="210" width="18" height="22" rx="3" class="off"/><text x="779" y="225" class="m">0</text>
+<text x="800" y="225" class="m">…0</text>
+</g>
+<text x="620" y="252" class="xs m">→ 정수 30개 한 줄</text>
+<!-- step 4 -->
+<circle cx="30" cy="310" r="12" fill="#2a78d6"/><text x="30" y="315" class="sm b w" text-anchor="middle">4</text>
+<text x="50" y="315" class="lbl b">번호마다 단어 벡터 표에서 한 줄(숫자 300개)을 꺼낸다</text>
+<!-- embedding table -->
+<rect x="50" y="330" width="250" height="122" rx="8" fill="#fff" stroke="#cfd5de"/>
+<text x="175" y="347" class="xs b m" text-anchor="middle">단어 벡터 표 (단어 수 × 300)</text>
+<g class="xs">
+<rect x="62" y="354" width="226" height="16" fill="#eef0f3"/><text x="66" y="366">0번</text><text x="110" y="366" class="m">[0.00, 0.00, …]</text>
+<rect x="62" y="372" width="226" height="16" fill="#dce8fb"/><text x="66" y="384">5번</text><text x="110" y="384">[−0.03, 0.21, …]</text>
+<rect x="62" y="390" width="226" height="16" fill="#dce8fb"/><text x="66" y="402">812번</text><text x="110" y="402">[0.12, −0.40, …]</text>
+<rect x="62" y="408" width="226" height="16" fill="#dce8fb"/><text x="66" y="420">1043번</text><text x="110" y="420">[0.31, 0.02, …]</text>
+<rect x="62" y="426" width="226" height="16" fill="#dce8fb"/><text x="66" y="438">2290번</text><text x="110" y="438">[0.08, 0.17, …]</text>
+</g>
+<path d="M304 392 L360 392" class="arr" marker-end="url(#ah)"/>
+<!-- result matrix -->
+<text x="370" y="342" class="xs b m">결과: 30 × 300 숫자 표</text>
+<g>
+<rect x="370" y="350" width="300" height="14" rx="2" fill="#2a78d6"/>
+<rect x="370" y="366" width="300" height="14" rx="2" fill="#2a78d6"/>
+<rect x="370" y="382" width="300" height="14" rx="2" fill="#2a78d6"/>
+<rect x="370" y="398" width="300" height="14" rx="2" fill="#2a78d6"/>
+<rect x="370" y="414" width="300" height="10" rx="2" fill="#e3e6eb"/>
+<rect x="370" y="426" width="300" height="10" rx="2" fill="#e3e6eb"/>
+<text x="520" y="450" class="xs m" text-anchor="middle">⋮ 빈칸 26줄 (0번 벡터)</text>
+</g>
+<g class="xs"><text x="680" y="361">brand</text><text x="680" y="377">i</text><text x="680" y="393">aarhus</text><text x="680" y="409">havn</text><text x="680" y="430" class="m">빈칸</text></g>
+<text x="740" y="380" class="xs m">한 줄 = 단어 하나</text>
+<text x="740" y="396" class="xs m">한 칸 = 숫자 하나</text>
+</svg>
+<p class="cap"><b>그림 3.</b> 단어 벡터 표는 <b>덴마크어 fastText</b>로 채운다(원 논문은 영어라 GloVe). 이것은 출발점일 뿐이고, 학습하면서 뉴스 추천에 맞게 같이 바뀐다. 0번(빈칸)도 학습되는 한 줄이다. 기사 인코더가 실제로 받는 것은 이 30 × 300 표다.</p>
+</div>
+<div class="tbl"><table>
+<tr><th style="width:30%">자주 헷갈리는 것</th><th>답</th></tr>
+<tr><td>"숫자 300개" = ?</td><td>300차원 벡터. <code>[0.12, −0.40, 0.05, …]</code>처럼 숫자 300개가 한 줄로 나열된 것.</td></tr>
+<tr><td>단어 사전은 어떤 단어로 만드나</td><td>모델이 실제로 읽는 칸(제목 · 본문 칸)에 나온 단어 중 fastText에 있는 것 + train 기사에만 있는 단어(0 벡터에서 시작해 학습). 그 밖은 0번.</td></tr>
+<tr><td>제목과 본문이 다른 사전을 쓰나</td><td>아니다. NAML에서도 <b>단어 벡터 표 하나를 같이</b> 쓴다. 그 뒤의 읽는 기계(CNN 등)만 따로다.</td></tr>
+<tr><td>카테고리도 이 과정을 거치나</td><td>아니다. 카테고리는 글이 아니라 번호라서 1단계(자르기)가 없다. 번호로 <b>카테고리 표</b>에서 바로 한 줄을 꺼낸다(6-4절).</td></tr>
+</table></div>
+
+<!-- ============ 4 ============ -->
+<h2>4. 칸 채우기: 제목 · 부제목 · 본문이 몇 칸에 어떻게</h2>
+<p>모델은 입력 칸 수가 고정되어 있다. 글 길이가 기사마다 달라도 <b>정해진 칸에 채우고, 남으면 0, 넘치면 자른다.</b> 세 가지 실험이 칸을 이렇게 채운다.</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 860 330" role="img" aria-label="세 실험의 칸 채우기">
+<text x="16" y="24" class="head">기사 한 건이 들어가는 칸 (한 칸 = 단어 번호 하나)</text>
+<!-- row 1 -->
+<text x="16" y="62" class="lbl b">NRMS 지난번</text><text x="16" y="78" class="xs m">제목만 · 원문과 같음</text>
+<rect x="150" y="48" width="56" height="30" rx="5" fill="#2a78d6"/><text x="178" y="68" class="xs b w" text-anchor="middle">제목 7</text>
+<rect x="206" y="48" width="184" height="30" rx="5" class="off"/><text x="298" y="68" class="xs m" text-anchor="middle">빈칸 23 (0번)</text>
+<line x1="390" y1="40" x2="390" y2="86" stroke="#14181f" stroke-width="1.4"/><text x="394" y="96" class="xs m">30</text>
+<!-- row 2 -->
+<text x="16" y="128" class="lbl b or">NRMS TODO ①</text><text x="16" y="144" class="xs m">제목 + 부제목 · 우리 추가</text>
+<rect x="150" y="114" width="56" height="30" rx="5" fill="#2a78d6"/><text x="178" y="134" class="xs b w" text-anchor="middle">제목 7</text>
+<rect x="206" y="114" width="184" height="30" rx="5" fill="#7fa8e6"/><text x="298" y="134" class="xs b w" text-anchor="middle">부제목 (23칸까지)</text>
+<rect x="390" y="114" width="60" height="30" rx="5" fill="none" stroke="#d9792b" stroke-dasharray="4 3"/><text x="420" y="134" class="xs or" text-anchor="middle">잘림</text>
+<line x1="390" y1="106" x2="390" y2="152" stroke="#14181f" stroke-width="1.4"/>
+<text x="470" y="126" class="xs">평균 26.7단어 → 기사 32.1%는 부제목 끝이 잘린다.</text>
+<text x="470" y="142" class="xs">제목을 앞에 두므로 제목은 항상 남는다.</text>
+<!-- row 3 -->
+<text x="16" y="194" class="lbl b">NAML (A)</text><text x="16" y="210" class="xs m">네 부분 · 82칸</text>
+<rect x="150" y="180" width="56" height="30" rx="5" fill="#2a78d6"/><text x="178" y="200" class="xs b w" text-anchor="middle">제목 7</text>
+<rect x="206" y="180" width="184" height="30" rx="5" fill="#7fa8e6"/><text x="298" y="200" class="xs b w" text-anchor="middle">부제목 (23칸까지)</text>
+<line x1="390" y1="172" x2="390" y2="218" stroke="#14181f" stroke-width="1.4"/>
+<rect x="394" y="180" width="300" height="30" rx="5" fill="#b9cff3"/><text x="544" y="200" class="xs b" text-anchor="middle">본문 앞 50단어</text>
+<rect x="694" y="180" width="60" height="30" rx="5" fill="none" stroke="#d9792b" stroke-dasharray="4 3"/><text x="724" y="200" class="xs or" text-anchor="middle">잘림</text>
+<rect x="760" y="180" width="38" height="30" rx="5" fill="#56b886"/><text x="779" y="200" class="xs b w" text-anchor="middle">카</text>
+<rect x="802" y="180" width="38" height="30" rx="5" fill="#8fd1ad"/><text x="821" y="200" class="xs b w" text-anchor="middle">하위</text>
+<!-- brace labels -->
+<text x="270" y="232" class="xs m" text-anchor="middle">제목 칸 30 (NRMS TODO ①과 같음)</text>
+<text x="544" y="232" class="xs m" text-anchor="middle">본문 칸 50 (본문만)</text>
+<text x="800" y="232" class="xs m" text-anchor="middle">1 + 1</text>
+<rect x="150" y="250" width="694" height="64" rx="10" fill="#fff" stroke="#cfd5de"/>
+<text x="166" y="272" class="sm">• NAML 본문 칸: 본문은 평균 447.9단어(중앙값 343)라 <tspan class="b">90.9%가 50칸에서 잘린다</tspan>.</text>
+<text x="166" y="292" class="sm">  결국 <tspan class="b">본문 첫 50단어(첫 두세 문장)</tspan>를 읽는다. 본문이 빈 기사 7.4%는 칸이 빈다. (저자 코드는 300칸)</text>
+<text x="166" y="308" class="xs m">  공개 코드는 이 82칸을 한 줄로 이어 받고, 기사 인코더 안에서 다시 넷으로 자른다.</text>
+</svg>
+<p class="cap"><b>그림 4.</b> 칸 수(30, 50)는 공개 코드 MIND 예제 설정이다. 단어 수는 공개 코드 토크나이저 기준(문장부호도 한 단어)이고, 기사 20,738개 전체에서 센 것이다. NAML 제목 칸은 NRMS TODO ①과 <b>똑같이</b> 채운다. 그래서 NRMS ① → NAML에서 달라지는 입력은 본문 칸과 카테고리 칸뿐이다.</p>
+</div>
+
+<!-- ============ 5 ============ -->
+<h2>5. NRMS 기사 인코더: 단어끼리 서로 참고</h2>
+<p>3절에서 만든 <b>30 × 300 표</b>(단어 30개, 각 300차원)가 들어온다. NRMS는 이것을 두 단계로 줄여 <b>기사 벡터 400</b>을 만든다.</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 860 140" role="img" aria-label="NRMS 기사 인코더 순서">
+<text x="16" y="24" class="head">NRMS 기사 인코더 한눈에</text>
+<g class="sm" text-anchor="middle">
+<rect x="16" y="44" width="150" height="56" rx="8" class="box"/><text x="91" y="68" class="b">단어 벡터</text><text x="91" y="86" class="m">30 × 300</text>
+<rect x="196" y="44" width="200" height="56" rx="8" class="enc"/><text x="296" y="68" class="b">② 단어끼리 서로 참고</text><text x="296" y="86" class="m">self-attention · 30 × 400</text>
+<rect x="426" y="44" width="200" height="56" rx="8" class="att"/><text x="526" y="68" class="b">③ 중요한 단어에 비중</text><text x="526" y="86" class="m">additive attention</text>
+<rect x="656" y="50" width="150" height="44" rx="8" fill="#2a78d6"/><text x="731" y="77" class="b w">기사 벡터 400</text>
+</g>
+<path d="M168 72 L192 72" class="arr" marker-end="url(#ah)"/><path d="M398 72 L422 72" class="arr" marker-end="url(#ah)"/><path d="M628 72 L652 72" class="arr" marker-end="url(#ah)"/>
+<text x="16" y="128" class="xs m">dropout 0.2는 단어 벡터 뒤와 self-attention 뒤에 들어간다 (학습 때만 일부 숫자를 무작위로 0으로 만들어 외우기를 막음).</text>
+</svg>
+</div>
+
+<h3>5-1. self-attention: "이 단어를 이해하려면 다른 단어를 얼마나 봐야 하나"</h3>
+<p>단어마다 <b>다른 모든 단어</b>에 대해 "얼마나 참고할지" 비율을 정하고(한 줄의 합 = 1), 그 비율대로 다른 단어들의 벡터를 섞어 <b>문맥이 반영된 새 벡터</b>를 만든다.</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 860 330" role="img" aria-label="self-attention 비율 표">
+<text x="16" y="24" class="head">비율 표 (head 하나) <tspan class="sm m" font-weight="400">· 설명용 숫자 · 한 줄 합 = 1</tspan></text>
+<text x="200" y="54" class="xs m" text-anchor="middle">← 누구를 참고하나 →</text>
+<g class="sm b" text-anchor="middle"><text x="122" y="76">brand</text><text x="182" y="76">i</text><text x="242" y="76">aarhus</text><text x="302" y="76">havn</text></g>
+<g class="sm b" text-anchor="end"><text x="86" y="110">brand</text><text x="86" y="160">i</text><text x="86" y="210">aarhus</text><text x="86" y="260">havn</text></g>
+<text x="24" y="290" class="xs m">↑ 누가 보나</text>
+<!-- grid: cell 60x50 starting x=92,y=84 ; color by value -->
+<g class="sm" text-anchor="middle">
+<rect x="92" y="84" width="60" height="50" fill="#2a78d6"/><text x="122" y="114" class="w b">.40</text>
+<rect x="152" y="84" width="60" height="50" fill="#eef4ff"/><text x="182" y="114">.05</text>
+<rect x="212" y="84" width="60" height="50" fill="#8fb2ea"/><text x="242" y="114">.25</text>
+<rect x="272" y="84" width="60" height="50" fill="#6f98dd"/><text x="302" y="114" class="w">.30</text>
+<rect x="92" y="134" width="60" height="50" fill="#6f98dd"/><text x="122" y="164" class="w">.30</text>
+<rect x="152" y="134" width="60" height="50" fill="#b9cff3"/><text x="182" y="164">.20</text>
+<rect x="212" y="134" width="60" height="50" fill="#6f98dd"/><text x="242" y="164" class="w">.30</text>
+<rect x="272" y="134" width="60" height="50" fill="#b9cff3"/><text x="302" y="164">.20</text>
+<rect x="92" y="184" width="60" height="50" fill="#b9cff3"/><text x="122" y="214">.20</text>
+<rect x="152" y="184" width="60" height="50" fill="#eef4ff"/><text x="182" y="214">.05</text>
+<rect x="212" y="184" width="60" height="50" fill="#4f84d6"/><text x="242" y="214" class="w">.35</text>
+<rect x="272" y="184" width="60" height="50" fill="#2a78d6"/><text x="302" y="214" class="w b">.40</text>
+<rect x="92" y="234" width="60" height="50" fill="#4f84d6"/><text x="122" y="264" class="w">.35</text>
+<rect x="152" y="234" width="60" height="50" fill="#eef4ff"/><text x="182" y="264">.05</text>
+<rect x="212" y="234" width="60" height="50" fill="#4f84d6"/><text x="242" y="264" class="w">.35</text>
+<rect x="272" y="234" width="60" height="50" fill="#8fb2ea"/><text x="302" y="264">.25</text>
+</g>
+<rect x="92" y="184" width="240" height="50" fill="none" stroke="#d9792b" stroke-width="2.5"/>
+<!-- explanation -->
+<text x="370" y="96" class="lbl b">"aarhus" 줄 읽기</text>
+<text x="370" y="120" class="sm">새 aarhus = 0.20 × brand + 0.05 × i</text>
+<text x="370" y="140" class="sm">                 + 0.35 × aarhus + 0.40 × havn</text>
+<text x="370" y="166" class="sm">→ "aarhus"가 <tspan class="b">havn(항구)</tspan>을 많이 참고해</text>
+<text x="370" y="186" class="sm">   "도시 오르후스"보다 "오르후스 항구"라는 뜻에 가까워진다.</text>
+<text x="370" y="216" class="lbl b">비율은 어떻게 정하나</text>
+<text x="370" y="240" class="sm">단어 i와 j의 "궁합 점수" = (i를 바꾼 질문 벡터) · (j를 바꾼 열쇠 벡터)</text>
+<text x="370" y="260" class="sm">한 줄의 궁합 점수들에 softmax → 합이 1인 비율</text>
+<text x="370" y="284" class="xs m">"i(~에서)"는 누구에게도 중요하지 않아서 세로줄 값이 작다 (설명용).</text>
+<text x="370" y="300" class="xs m">거리가 멀어도 참고할 수 있다: 1번 단어가 30번 단어를 바로 본다.</text>
+</svg>
+<p class="cap"><b>그림 5.</b> 비율 표의 한 줄 = 한 단어가 다른 단어들을 참고하는 비율이다. 단어마다 세 가지로 바꾼 벡터를 쓴다: <b>질문(Q)</b> "나는 무엇을 찾나", <b>열쇠(K)</b> "나는 이런 단어다", <b>내용(V)</b> "참고되면 이것을 건넨다". 새 벡터 = 비율 × 내용(V)의 합이다. 위 식은 이해를 위해 V 대신 원래 단어로 썼다.</p>
+</div>
+
+<h3>5-2. multi-head: 비율 표를 20개 만들어 이어 붙이기</h3>
+<p>"무엇을 참고할지"는 관점마다 다르다(예: 장소끼리, 사건과 대상끼리). 그래서 NRMS는 이런 비율 표를 <b>여러 개(head)</b> 따로 만든다. 공개 코드 설정은 <b>head 20개 × 각 20차원</b>이고, 이어 붙이면 단어마다 <b>400차원</b>이 된다(원 논문은 16 × 16 = 256).</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 860 170" role="img" aria-label="multi-head 이어 붙이기">
+<text x="16" y="24" class="head">"aarhus" 한 단어의 새 벡터 = head 20개의 결과를 이어 붙인 것</text>
+<g class="xs" text-anchor="middle">
+<rect x="16" y="44" width="80" height="44" rx="6" class="enc"/><text x="56" y="62" class="b">head 1</text><text x="56" y="78" class="m">장소끼리?</text>
+<rect x="104" y="44" width="80" height="44" rx="6" class="enc"/><text x="144" y="62" class="b">head 2</text><text x="144" y="78" class="m">사건-대상?</text>
+<rect x="192" y="44" width="80" height="44" rx="6" class="enc"/><text x="232" y="62" class="b">head 3</text><text x="232" y="78" class="m">…</text>
+<text x="300" y="70" class="sm m">…</text>
+<rect x="320" y="44" width="80" height="44" rx="6" class="enc"/><text x="360" y="62" class="b">head 20</text><text x="360" y="78" class="m">…</text>
+</g>
+<g><path d="M56 90 L56 112" class="arr" marker-end="url(#ah)"/><path d="M144 90 L144 112" class="arr" marker-end="url(#ah)"/><path d="M232 90 L232 112" class="arr" marker-end="url(#ah)"/><path d="M360 90 L360 112" class="arr" marker-end="url(#ah)"/></g>
+<g class="xs b w" text-anchor="middle">
+<rect x="16" y="116" width="80" height="26" fill="#2a78d6"/><text x="56" y="133">20</text>
+<rect x="96" y="116" width="80" height="26" fill="#4f84d6"/><text x="136" y="133">20</text>
+<rect x="176" y="116" width="80" height="26" fill="#6f98dd"/><text x="216" y="133">20</text>
+<rect x="256" y="116" width="64" height="26" fill="#b9cff3"/><text x="288" y="133" class="m">…</text>
+<rect x="320" y="116" width="80" height="26" fill="#2a78d6"/><text x="360" y="133">20</text>
+</g>
+<text x="208" y="162" class="xs m" text-anchor="middle">이어 붙이면 400차원</text>
+<rect x="440" y="44" width="400" height="108" rx="10" fill="#fff" stroke="#cfd5de"/>
+<text x="456" y="66" class="sm b">head 하나가 하는 일</text>
+<text x="456" y="86" class="xs">① 단어 300차원을 질문 · 열쇠 · 내용(각 20차원)으로 바꾼다</text>
+<text x="456" y="104" class="xs">② 질문 · 열쇠 내적 ÷ √20 → softmax → 30 × 30 비율 표</text>
+<text x="456" y="122" class="xs">③ 비율대로 내용을 섞는다 → 단어마다 20차원</text>
+<text x="456" y="138" class="xs m">head마다 바꾸는 표(가중치)가 달라서 서로 다른 관계를 잡는다</text>
+</svg>
+<p class="cap"><b>그림 6.</b> head 이름("장소끼리?")은 이해를 돕는 상상이다. 실제로는 어떤 관계를 잡을지 사람이 정하지 않고 학습이 정한다. 결과 모양: 30단어 × 400.</p>
+</div>
+
+<h3>5-3. additive attention: 30개 단어 벡터를 하나로 줄이기</h3>
+<p>이제 단어마다 문맥이 반영된 400차원 벡터가 30개 있다. 기사 하나에는 벡터 <b>하나</b>가 필요하므로, 단어마다 <b>중요도 점수</b>를 매기고 softmax로 비중(합 1)을 만든 뒤 <b>가중 평균</b>한다.</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 860 250" role="img" aria-label="단어 중요도와 가중 평균">
+<text x="16" y="24" class="head">단어 비중 (합 1) <tspan class="sm m" font-weight="400">· 설명용 숫자</tspan></text>
+<g class="sm">
+<text x="16" y="60" class="b">brand</text><rect x="110" y="46" width="228" height="22" rx="4" fill="#7d5cc7"/><text x="346" y="62">0.38</text>
+<text x="16" y="92" class="b">i</text><rect x="110" y="78" width="24" height="22" rx="4" fill="#cdbdf0"/><text x="142" y="94">0.04</text>
+<text x="16" y="124" class="b">aarhus</text><rect x="110" y="110" width="132" height="22" rx="4" fill="#a98be0"/><text x="250" y="126">0.22</text>
+<text x="16" y="156" class="b">havn</text><rect x="110" y="142" width="168" height="22" rx="4" fill="#9677d9"/><text x="286" y="158">0.28</text>
+<text x="16" y="188" class="m">빈칸 26개 합</text><rect x="110" y="174" width="48" height="22" rx="4" fill="#e3e6eb"/><text x="166" y="190" class="m">0.08</text>
+</g>
+<rect x="430" y="44" width="410" height="150" rx="10" fill="#fff" stroke="#cfd5de"/>
+<text x="446" y="68" class="sm b">계산 (단어마다 같은 기계)</text>
+<text x="446" y="92" class="sm">점수 a = q · tanh(W × 단어벡터 + b)</text>
+<text x="446" y="114" class="sm">비중 α = softmax(a)   (30개 합 = 1)</text>
+<text x="446" y="136" class="sm">기사 벡터 = Σ α × 단어벡터   (400차원)</text>
+<text x="446" y="162" class="xs m">q는 "어떤 단어가 중요한가"를 묻는 질문 벡터(200차원).</text>
+<text x="446" y="180" class="xs m">W, b, q 모두 학습된다.</text>
+<text x="16" y="228" class="xs m">공개 코드는 빈칸을 가리지 않는다(마스크 없음). 빈칸도 비중을 조금 받으며, 모델이 빈칸 비중을 낮추는 법을 스스로 배운다.</text>
+</svg>
+<p class="cap"><b>그림 7.</b> "brand(화재)" · "havn(항구)"처럼 기사 주제를 말해 주는 단어가 크게, "i(~에서)" 같은 단어가 작게 반영된다. NRMS 논문 그림 1의 예: "NBA"가 "2018"보다 중요하다.</p>
+</div>
+<div class="tbl"><table>
+<tr><th>NRMS 기사 인코더 실제 크기 (공개 코드)</th><th>모양</th></tr>
+<tr><td>입력 (제목 칸 단어 번호)</td><td>30</td></tr>
+<tr><td>단어 벡터</td><td>30 × 300</td></tr>
+<tr><td>self-attention (head 20 × 20)</td><td>30 × 400</td></tr>
+<tr><td>additive attention (질문 200)</td><td>400 = 기사 벡터</td></tr>
+</table></div>
+
+<!-- ============ 6 ============ -->
+<h2>6. NAML 기사 인코더: 네 관점을 따로 읽고 합치기</h2>
+<p>NAML은 82칸을 받아 <b>넷으로 자르고</b>, 각각 다른 기계로 400차원을 만든 뒤, 기사마다 비중을 정해 합친다.</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 860 330" role="img" aria-label="NAML 기사 인코더 전체">
+<text x="16" y="24" class="head">NAML 기사 인코더 안</text>
+<rect x="16" y="38" width="828" height="30" rx="6" fill="#fff" stroke="#cfd5de"/>
+<g class="xs b" text-anchor="middle">
+<rect x="20" y="42" width="290" height="22" rx="4" fill="#2a78d6"/><text x="165" y="57" class="w">제목 칸 30</text>
+<rect x="312" y="42" width="430" height="22" rx="4" fill="#7fa8e6"/><text x="527" y="57" class="w">본문 칸 50</text>
+<rect x="744" y="42" width="46" height="22" rx="4" fill="#56b886"/><text x="767" y="57" class="w">카</text>
+<rect x="792" y="42" width="48" height="22" rx="4" fill="#8fd1ad"/><text x="816" y="57" class="w">하위</text>
+</g>
+<text x="430" y="86" class="xs m" text-anchor="middle">82칸을 네 부분으로 자른다</text>
+<g class="sm" text-anchor="middle">
+<rect x="16" y="96" width="196" height="96" rx="8" class="enc"/><text x="114" y="118" class="b">제목 인코더</text><text x="114" y="138">단어 벡터 30×300</text><text x="114" y="156">→ CNN 30×400</text><text x="114" y="174">→ 단어 비중 → 400</text>
+<rect x="224" y="96" width="196" height="96" rx="8" class="enc"/><text x="322" y="118" class="b">본문 인코더</text><text x="322" y="138">단어 벡터 50×300</text><text x="322" y="156">→ CNN 50×400</text><text x="322" y="174">→ 단어 비중 → 400</text>
+<rect x="432" y="96" width="196" height="96" rx="8" class="cat"/><text x="530" y="118" class="b">카테고리 인코더</text><text x="530" y="138">번호 → 표에서 100</text><text x="530" y="156">→ Dense(ReLU)</text><text x="530" y="174">→ 400</text>
+<rect x="640" y="96" width="204" height="96" rx="8" class="cat"/><text x="742" y="118" class="b">하위 카테고리 인코더</text><text x="742" y="138">번호 → 표에서 100</text><text x="742" y="156">→ Dense(ReLU)</text><text x="742" y="174">→ 400</text>
+</g>
+<g class="xs b w" text-anchor="middle">
+<rect x="64" y="210" width="100" height="24" rx="5" fill="#2a78d6"/><text x="114" y="226">r제목 400</text>
+<rect x="272" y="210" width="100" height="24" rx="5" fill="#7fa8e6"/><text x="322" y="226">r본문 400</text>
+<rect x="480" y="210" width="100" height="24" rx="5" fill="#56b886"/><text x="530" y="226">r카테 400</text>
+<rect x="692" y="210" width="100" height="24" rx="5" fill="#8fd1ad"/><text x="742" y="226">r하위 400</text>
+</g>
+<g class="arr"><path d="M114 194 L114 206" marker-end="url(#ah)"/><path d="M322 194 L322 206" marker-end="url(#ah)"/><path d="M530 194 L530 206" marker-end="url(#ah)"/><path d="M742 194 L742 206" marker-end="url(#ah)"/>
+<path d="M114 236 L360 256" marker-end="url(#ah)"/><path d="M322 236 L400 256" marker-end="url(#ah)"/><path d="M530 236 L460 256" marker-end="url(#ah)"/><path d="M742 236 L500 256" marker-end="url(#ah)"/></g>
+<rect x="280" y="260" width="300" height="30" rx="8" class="att"/><text x="430" y="280" class="sm b" text-anchor="middle">관점 비중 (기사마다 다름) → 가중 평균</text>
+<path d="M430 292 L430 300" class="arr" marker-end="url(#ah)"/>
+<rect x="355" y="302" width="150" height="24" rx="6" fill="#2a78d6"/><text x="430" y="319" class="sm b w" text-anchor="middle">기사 벡터 400</text>
+<text x="600" y="282" class="xs m">단어 벡터 표는 제목 · 본문이 같이 쓴다.</text>
+<text x="600" y="298" class="xs m">CNN과 단어 비중 기계는 따로 학습한다.</text>
+</svg>
+<p class="cap"><b>그림 8.</b> 네 관점을 모두 <b>400차원</b>으로 크기를 맞춘 것이 핵심이다. 크기가 같아야 가중 평균으로 합칠 수 있다. 논문 그림 2의 왼쪽 상자가 이 그림이다.</p>
+</div>
+
+<h3>6-1. CNN: 창 3칸을 한 칸씩 밀며 읽기</h3>
+<p>NRMS가 단어마다 <b>모든 단어</b>를 참고했다면, NAML은 단어마다 <b>자기와 바로 양옆 단어만</b> 본다. 창(window) 3칸을 한 칸씩 밀면서, 창 안의 단어 3개를 섞어 그 자리의 새 벡터를 만든다.</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 860 300" role="img" aria-label="CNN 창 밀기">
+<text x="16" y="24" class="head">창 3칸을 한 칸씩 민다 (양 끝은 0 벡터를 덧댐)</text>
+<g class="sm" text-anchor="middle">
+<rect x="40" y="44" width="110" height="36" rx="6" class="off"/><text x="95" y="67" class="m">덧댄 칸</text>
+<rect x="160" y="44" width="110" height="36" rx="6" class="box"/><text x="215" y="67" class="b">brand</text>
+<rect x="280" y="44" width="110" height="36" rx="6" class="box"/><text x="335" y="67" class="b">i</text>
+<rect x="400" y="44" width="110" height="36" rx="6" class="box"/><text x="455" y="67" class="b">aarhus</text>
+<rect x="520" y="44" width="110" height="36" rx="6" class="box"/><text x="575" y="67" class="b">havn</text>
+<rect x="640" y="44" width="110" height="36" rx="6" class="off"/><text x="695" y="67" class="m">덧댄 칸 · 빈칸</text>
+</g>
+<!-- windows -->
+<rect x="36" y="92" width="358" height="22" rx="6" fill="none" stroke="#2a78d6" stroke-width="2"/><text x="400" y="108" class="xs bl">창 ① → brand 자리</text>
+<rect x="156" y="122" width="358" height="22" rx="6" fill="none" stroke="#4f84d6" stroke-width="2"/><text x="520" y="138" class="xs bl">창 ② → i 자리</text>
+<rect x="276" y="152" width="358" height="22" rx="6" fill="none" stroke="#6f98dd" stroke-width="2"/><text x="640" y="168" class="xs bl">창 ③ → aarhus 자리</text>
+<rect x="396" y="182" width="358" height="22" rx="6" fill="none" stroke="#d9792b" stroke-width="2"/><text x="760" y="198" class="xs or">창 ④ → havn</text>
+<g class="xs b w" text-anchor="middle">
+<rect x="160" y="226" width="110" height="28" rx="5" fill="#2a78d6"/><text x="215" y="244">400</text>
+<rect x="280" y="226" width="110" height="28" rx="5" fill="#2a78d6"/><text x="335" y="244">400</text>
+<rect x="400" y="226" width="110" height="28" rx="5" fill="#2a78d6"/><text x="455" y="244">400</text>
+<rect x="520" y="226" width="110" height="28" rx="5" fill="#2a78d6"/><text x="575" y="244">400</text>
+</g>
+<text x="40" y="244" class="xs m">새 벡터</text>
+<text x="40" y="278" class="xs">"aarhus" 자리의 새 벡터는 <tspan class="b">i · aarhus · havn</tspan> 세 단어만 보고 만든다. "brand"는 창 밖이라 이 층에서는 못 본다.</text>
+<text x="40" y="294" class="xs m">반대로 "aarhus havn(오르후스 항구)"처럼 붙어 있는 짧은 구절은 아주 잘 잡는다.</text>
+</svg>
+<p class="cap"><b>그림 9.</b> 창이 한 칸씩 밀려 모든 자리에서 같은 계산을 한다. 단어 수(30 또는 50)는 그대로 유지된다. NAML 논문의 예: "Xbox One On Sale"에서 "One"은 옆의 "Xbox" · "On Sale"을 봐야 게임기 이름인 줄 안다.</p>
+</div>
+<div class="fig">
+<svg class="chart" viewBox="0 0 860 200" role="img" aria-label="필터 하나와 400개">
+<text x="16" y="24" class="head">필터 = "이런 3단어 묶음이 있나?"를 재는 자 · 400개</text>
+<!-- window block -->
+<g class="xs" text-anchor="middle">
+<rect x="20" y="46" width="200" height="22" fill="#b9cff3"/><text x="120" y="61">i (300)</text>
+<rect x="20" y="70" width="200" height="22" fill="#8fb2ea"/><text x="120" y="85">aarhus (300)</text>
+<rect x="20" y="94" width="200" height="22" fill="#b9cff3"/><text x="120" y="109">havn (300)</text>
+</g>
+<text x="120" y="134" class="xs m" text-anchor="middle">창 안의 숫자 3 × 300 = 900개</text>
+<text x="240" y="86" class="lbl">×</text>
+<g class="xs" text-anchor="middle">
+<rect x="262" y="46" width="130" height="70" rx="6" class="att"/><text x="327" y="72" class="b">필터 1개</text><text x="327" y="90">가중치 900개 + 1</text><text x="327" y="106" class="m">(학습됨)</text>
+</g>
+<path d="M396 82 L430 82" class="arr" marker-end="url(#ah)"/>
+<rect x="434" y="66" width="120" height="32" rx="6" fill="#fff" stroke="#cfd5de"/><text x="494" y="87" class="xs" text-anchor="middle">곱해 더함 → ReLU</text>
+<path d="M558 82 L590 82" class="arr" marker-end="url(#ah)"/>
+<rect x="594" y="68" width="40" height="28" rx="5" fill="#2a78d6"/><text x="614" y="87" class="sm b w" text-anchor="middle">1.0</text>
+<text x="646" y="80" class="xs">숫자 1개 (그 묶음이 있으면 크다)</text>
+<text x="646" y="96" class="xs m">ReLU: 음수는 0으로</text>
+<rect x="20" y="148" width="820" height="40" rx="8" fill="#fff" stroke="#cfd5de"/>
+<text x="36" y="166" class="sm">필터가 <tspan class="b">400개</tspan>면 자리마다 숫자 400개 → 그 자리의 새 벡터(400차원). 필터 하나하나는 처음엔 무작위이고,</text>
+<text x="36" y="182" class="sm">학습하면서 "장소 + 항구", "사람 이름 + 해고" 같은 쓸모 있는 묶음 패턴이 된다 <tspan class="m">(패턴 이름은 해석)</tspan>.</text>
+</svg>
+<p class="cap"><b>그림 10.</b> 논문 식 (1): c<sub>i</sub> = ReLU(F × [e<sub>i−1</sub>; e<sub>i</sub>; e<sub>i+1</sub>] + b). F가 필터 400개를 모은 표(400 × 900), b가 바이어스다.</p>
+</div>
+<p>CNN 다음은 NRMS 5-3절과 <b>똑같은 additive attention</b>으로 단어 30개(본문은 50개)를 하나로 줄인다. 그래서 <b>r<sub>제목</sub></b>(400)과 <b>r<sub>본문</sub></b>(400)이 나온다. 본문 인코더는 제목 인코더와 구조는 같고 가중치만 따로다(제목과 본문은 글투가 달라서).</p>
+
+<h3>6-2. NRMS self-attention과 NAML CNN 나란히</h3>
+<div class="fig">
+<svg class="chart" viewBox="0 0 860 210" role="img" aria-label="self-attention과 CNN의 참고 범위">
+<text x="16" y="24" class="head">"aarhus"가 참고하는 범위</text>
+<text x="20" y="58" class="lbl b bl">NRMS · self-attention</text>
+<g class="sm" text-anchor="middle">
+<rect x="20" y="72" width="80" height="32" rx="6" class="box"/><text x="60" y="93">brand</text>
+<rect x="110" y="72" width="50" height="32" rx="6" class="box"/><text x="135" y="93">i</text>
+<rect x="170" y="72" width="80" height="32" rx="6" fill="#dce8fb" stroke="#2a78d6" stroke-width="2"/><text x="210" y="93" class="b">aarhus</text>
+<rect x="260" y="72" width="70" height="32" rx="6" class="box"/><text x="295" y="93">havn</text>
+<rect x="340" y="72" width="60" height="32" rx="6" class="box"/><text x="370" y="93">…30번</text>
+</g>
+<path d="M200 106 Q130 150 60 106" class="arrb" marker-end="url(#ahb)"/>
+<path d="M205 106 Q170 135 135 106" class="arrb" marker-end="url(#ahb)"/>
+<path d="M220 106 Q258 135 295 106" class="arrb" marker-end="url(#ahb)"/>
+<path d="M225 106 Q300 160 370 106" class="arrb" marker-end="url(#ahb)"/>
+<text x="20" y="180" class="xs">모든 단어를 본다 (비율은 학습). 먼 단어 관계도 한 번에.</text>
+<text x="20" y="196" class="xs m">대신 계산량이 단어 수의 제곱으로 는다 (긴 본문에 부담).</text>
+<text x="450" y="58" class="lbl b gr">NAML · CNN (창 3)</text>
+<g class="sm" text-anchor="middle">
+<rect x="450" y="72" width="80" height="32" rx="6" class="off"/><text x="490" y="93" class="m">brand</text>
+<rect x="540" y="72" width="50" height="32" rx="6" fill="#e3f5ea" stroke="#56b886" stroke-width="2"/><text x="565" y="93">i</text>
+<rect x="600" y="72" width="80" height="32" rx="6" fill="#e3f5ea" stroke="#56b886" stroke-width="2"/><text x="640" y="93" class="b">aarhus</text>
+<rect x="690" y="72" width="70" height="32" rx="6" fill="#e3f5ea" stroke="#56b886" stroke-width="2"/><text x="725" y="93">havn</text>
+<rect x="770" y="72" width="60" height="32" rx="6" class="off"/><text x="800" y="93" class="m">…</text>
+</g>
+<rect x="536" y="66" width="228" height="44" rx="10" fill="none" stroke="#2f9e66" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="450" y="180" class="xs">바로 양옆만 본다 (창 3 고정). 짧은 구절에 강하다.</text>
+<text x="450" y="196" class="xs m">계산량이 단어 수에 비례 → 본문 같은 긴 글도 읽을 수 있다.</text>
+</svg>
+<p class="cap"><b>그림 11.</b> NRMS 논문은 "CNN은 먼 단어 관계를 못 잡는다"를, NAML 논문은 "단어의 주변 문맥이 중요하다"를 근거로 든다. NRMS 논문 4절은 앞으로 할 일로 "본문 같은 긴 글은 self-attention 효율에 부담"이라고 적었다.</p>
+</div>
+<div class="interp"><span class="tag o">해석</span>우리 제목은 평균 7단어로 짧다. 7단어 안에서는 "창 3칸"으로도 대부분의 이웃을 보고, self-attention의 "먼 단어" 장점이 크게 드러나기 어렵다. 그래서 EB-NeRD에서 두 모델의 차이는 <b>단어 읽는 방법</b>보다 <b>읽는 정보(본문 · 카테고리)</b>에서 더 많이 날 것으로 예상한다. 결과는 AWS 실행 후 확인한다.</div>
+
+<h3>6-3. 카테고리 · 하위 카테고리: 번호 → 벡터</h3>
+<div class="fig">
+<svg class="chart" viewBox="0 0 860 210" role="img" aria-label="카테고리 인코더">
+<text x="16" y="24" class="head">카테고리 인코더 (하위 카테고리도 같은 모양, 표는 따로)</text>
+<rect x="20" y="52" width="100" height="40" rx="8" fill="#56b886"/><text x="70" y="70" class="xs b w" text-anchor="middle">카테고리</text><text x="70" y="85" class="sm b w" text-anchor="middle">3번</text>
+<path d="M124 72 L160 72" class="arr" marker-end="url(#ah)"/>
+<rect x="164" y="40" width="250" height="124" rx="8" fill="#fff" stroke="#cfd5de"/>
+<text x="289" y="57" class="xs b m" text-anchor="middle">카테고리 표 (종류 수 × 100)</text>
+<g class="xs">
+<rect x="176" y="64" width="226" height="18" fill="#eef0f3"/><text x="180" y="77">0번 모름</text><text x="270" y="77" class="m">[…]</text>
+<rect x="176" y="84" width="226" height="18" fill="#eef0f3"/><text x="180" y="97">1번 sport</text><text x="270" y="97" class="m">[…]</text>
+<rect x="176" y="104" width="226" height="18" fill="#eef0f3"/><text x="180" y="117">2번 underholdning</text><text x="300" y="117" class="m">[…]</text>
+<rect x="176" y="124" width="226" height="18" fill="#c9ecd8" stroke="#2f9e66"/><text x="180" y="137" class="b">3번 nyheder</text><text x="270" y="137">[0.4, −0.1, …]</text>
+<text x="180" y="157" class="m">⋮ (25종 + 0번)</text>
+</g>
+<path d="M418 133 L452 133" class="arr" marker-end="url(#ah)"/>
+<rect x="456" y="118" width="70" height="30" rx="6" fill="#8fd1ad"/><text x="491" y="138" class="sm b w" text-anchor="middle">100</text>
+<path d="M530 133 L560 133" class="arr" marker-end="url(#ah)"/>
+<rect x="564" y="112" width="120" height="42" rx="8" class="cat"/><text x="624" y="130" class="sm b" text-anchor="middle">Dense (ReLU)</text><text x="624" y="146" class="xs m" text-anchor="middle">100 → 400</text>
+<path d="M688 133 L716 133" class="arr" marker-end="url(#ah)"/>
+<rect x="720" y="118" width="120" height="30" rx="6" fill="#56b886"/><text x="780" y="138" class="sm b w" text-anchor="middle">r카테 400</text>
+<text x="20" y="196" class="xs">하위 카테고리: EB-NeRD는 목록이라 <tspan class="b">첫 값</tspan>만 쓴다. 목록이 빈 기사(30.7%)는 0번(모름).</text>
+</svg>
+<p class="cap"><b>그림 12.</b> 논문 식 (4): r<sup>c</sup> = ReLU(V<sub>c</sub> × e<sup>c</sup> + v<sub>c</sub>). 입력이 번호 하나뿐이라, 결국 <b>카테고리마다 학습되는 400차원 벡터가 하나씩</b> 있는 것과 같다. 같은 카테고리 기사는 이 관점에서 모두 같은 벡터다. 우리 SID의 c1(카테고리)과 같은 정보다.</p>
+</div>
+
+<h3>6-4. 관점 비중: 기사마다 "무엇을 보고 판단할까"</h3>
+<p>네 관점 벡터(각 400)에 다시 additive attention을 쓴다. 관점마다 점수를 매기고 softmax로 비중(합 1)을 만든 뒤 가중 평균한다. <b>비중은 기사마다 다르게</b> 나온다. 이것이 이름의 "Attentive Multi-View"다.</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 860 250" role="img" aria-label="관점 비중 예">
+<text x="16" y="24" class="head">관점 비중 (합 1) <tspan class="sm m" font-weight="400">· 설명용 숫자</tspan></text>
+<text x="20" y="62" class="lbl b">제목이 구체적인 기사</text><text x="20" y="80" class="xs m">"오르후스 항구 화재"</text>
+<g class="xs b w" text-anchor="middle">
+<rect x="210" y="48" width="252" height="30" fill="#2a78d6"/><text x="336" y="68">제목 0.42</text>
+<rect x="462" y="48" width="168" height="30" fill="#7fa8e6"/><text x="546" y="68">본문 0.28</text>
+<rect x="630" y="48" width="108" height="30" fill="#56b886"/><text x="684" y="68">카테 0.18</text>
+<rect x="738" y="48" width="72" height="30" fill="#8fd1ad"/><text x="774" y="68">0.12</text>
+</g>
+<text x="20" y="128" class="lbl b">제목이 모호한 기사</text><text x="20" y="146" class="xs m">"어려운 시간" 같은 인터뷰 제목</text>
+<g class="xs b w" text-anchor="middle">
+<rect x="210" y="114" width="78" height="30" fill="#2a78d6"/><text x="249" y="134">0.13</text>
+<rect x="288" y="114" width="216" height="30" fill="#7fa8e6"/><text x="396" y="134">본문 0.36</text>
+<rect x="504" y="114" width="174" height="30" fill="#56b886"/><text x="591" y="134">카테 0.29</text>
+<rect x="678" y="114" width="132" height="30" fill="#8fd1ad"/><text x="744" y="134">하위 0.22</text>
+</g>
+<text x="20" y="188" class="sm">기사 벡터 = α<tspan font-size="9">제목</tspan> × r제목 + α<tspan font-size="9">본문</tspan> × r본문 + α<tspan font-size="9">카테</tspan> × r카테 + α<tspan font-size="9">하위</tspan> × r하위   (모두 400차원)</text>
+<text x="20" y="214" class="xs m">비중은 사람이 정하지 않는다. "정답을 잘 맞히려면 이 기사에서 무엇을 봐야 하나"를 학습한다.</text>
+<text x="20" y="232" class="xs m">논문 그림 4(a) 평균(그림에서 읽은 값): 카테고리 ≈ 하위 카테고리 ≈ 0.28 &gt; 본문 ≈ 0.23 &gt; 제목 ≈ 0.19.</text>
+</svg>
+<p class="cap"><b>그림 13.</b> NAML 논문 그림 1의 예: "Astros, 브랜틀리와 2년 계약"은 제목이 정확해서 제목 비중이 크고, "2018 최고의 게임"은 제목이 모호해서 본문 · 카테고리 비중이 커야 한다. 그림 4(b)에서는 제목 · 본문 비중이 작은 기사가 많았다.</p>
+</div>
+<div class="tbl"><table>
+<tr><th>NAML 기사 인코더 실제 크기 (공개 코드)</th><th>모양</th></tr>
+<tr><td>입력</td><td>82 (제목 30 + 본문 50 + 1 + 1)</td></tr>
+<tr><td>제목: 단어 벡터 → CNN(필터 400, 창 3) → 단어 비중</td><td>30 × 300 → 30 × 400 → 400</td></tr>
+<tr><td>본문: 단어 벡터 → CNN → 단어 비중</td><td>50 × 300 → 50 × 400 → 400</td></tr>
+<tr><td>카테고리 · 하위 카테고리: 표 → Dense</td><td>100 → 400 (각각)</td></tr>
+<tr><td>관점 4개 → 관점 비중</td><td>4 × 400 → 400 = 기사 벡터</td></tr>
+</table></div>
+
+<!-- ============ 7 ============ -->
+<h2>7. 사용자 인코더: 읽은 기사 50개 → 사용자 벡터</h2>
+<p>읽은 기사 50개를 <b>같은 기사 인코더</b>(5절 또는 6절)에 하나씩 넣어 400차원 벡터 50개를 만든다. 그다음이 두 모델에서 다르다.</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 860 360" role="img" aria-label="사용자 인코더 비교">
+<text x="16" y="24" class="head">사용자 인코더: NRMS는 두 단계, NAML은 한 단계</text>
+<!-- NRMS -->
+<rect x="16" y="38" width="410" height="306" rx="12" fill="#fff" stroke="#9fb8ec" stroke-width="1.5"/>
+<text x="221" y="62" class="lbl b bl" text-anchor="middle">NRMS</text>
+<g class="xs" text-anchor="middle">
+<rect x="36" y="76" width="60" height="26" rx="4" class="box"/><text x="66" y="93">축구 이적</text>
+<rect x="102" y="76" width="60" height="26" rx="4" class="box"/><text x="132" y="93">이적 마감</text>
+<rect x="168" y="76" width="60" height="26" rx="4" class="box"/><text x="198" y="93">감독 선임</text>
+<rect x="234" y="76" width="60" height="26" rx="4" class="box"/><text x="264" y="93">주말 비</text>
+<text x="314" y="93" class="m">… 50개</text>
+</g>
+<path d="M221 104 L221 120" class="arr" marker-end="url(#ah)"/>
+<rect x="56" y="124" width="330" height="70" rx="8" class="enc"/>
+<text x="221" y="144" class="sm b" text-anchor="middle">① 기사끼리 서로 참고 (self-attention)</text>
+<path d="M90 176 Q120 158 150 176" class="arrb" marker-end="url(#ahb)"/>
+<path d="M150 176 Q185 158 215 176" class="arrb" marker-end="url(#ahb)"/>
+<path d="M90 178 Q150 150 215 178" class="arrb" marker-end="url(#ahb)"/>
+<text x="290" y="176" class="xs m">축구 기사들이</text><text x="290" y="189" class="xs m">서로를 강화</text>
+<path d="M221 196 L221 212" class="arr" marker-end="url(#ah)"/>
+<rect x="56" y="216" width="330" height="42" rx="8" class="att"/>
+<text x="221" y="242" class="sm b" text-anchor="middle">② 중요한 기사에 비중 (additive attention)</text>
+<path d="M221 260 L221 276" class="arr" marker-end="url(#ah)"/>
+<rect x="146" y="280" width="150" height="30" rx="8" fill="#d9792b"/><text x="221" y="300" class="sm b w" text-anchor="middle">사용자 u (400)</text>
+<text x="36" y="332" class="xs m">head 20 × 20 · 기사끼리의 관계(같은 사건 기사 여러 개 등)를 잡는다</text>
+<!-- NAML -->
+<rect x="440" y="38" width="404" height="306" rx="12" fill="#fff" stroke="#56b886" stroke-width="1.5"/>
+<text x="642" y="62" class="lbl b gr" text-anchor="middle">NAML</text>
+<g class="xs" text-anchor="middle">
+<rect x="460" y="76" width="60" height="26" rx="4" class="box"/><text x="490" y="93">축구 이적</text>
+<rect x="526" y="76" width="60" height="26" rx="4" class="box"/><text x="556" y="93">이적 마감</text>
+<rect x="592" y="76" width="60" height="26" rx="4" class="box"/><text x="622" y="93">감독 선임</text>
+<rect x="658" y="76" width="60" height="26" rx="4" class="box"/><text x="688" y="93">주말 비</text>
+<text x="740" y="93" class="m">… 50개</text>
+</g>
+<path d="M642 104 L642 212" class="arr" marker-end="url(#ah)"/>
+<rect x="520" y="124" width="244" height="70" rx="8" class="off"/>
+<text x="642" y="155" class="sm m" text-anchor="middle">기사끼리 참고하는 단계 없음</text>
+<text x="642" y="173" class="xs m" text-anchor="middle">(기사 벡터를 그대로 쓴다)</text>
+<rect x="477" y="216" width="330" height="42" rx="8" class="att"/>
+<text x="642" y="242" class="sm b" text-anchor="middle">중요한 기사에 비중 (additive attention)</text>
+<path d="M642 260 L642 276" class="arr" marker-end="url(#ah)"/>
+<rect x="567" y="280" width="150" height="30" rx="8" fill="#d9792b"/><text x="642" y="300" class="sm b w" text-anchor="middle">사용자 u (400)</text>
+<text x="460" y="332" class="xs m">기사 쪽을 풍부하게, 사용자 쪽은 단순하게 만든 모델</text>
+</svg>
+<p class="cap"><b>그림 14.</b> 기사 비중의 예(두 논문 공통): "날씨 예보"는 누구나 읽어서 그 사람의 취향을 잘 말해 주지 않으니 비중이 작고, "NBA 명장면"은 비중이 크다. 기사 제목은 설명용이다.</p>
+</div>
+<div class="tbl"><table>
+<tr><th style="width:32%">알아 두면 좋은 세부 (공개 코드)</th><th>내용</th></tr>
+<tr class="hl"><td>순서를 모른다</td><td>두 모델 모두 <b>위치 정보를 쓰지 않는다.</b> 읽은 기사 50개 순서를 섞어도 u가 같다. "최근 50개를 고르는 것"에만 시간이 쓰인다. NRMS 논문도 4절에서 "단어 위치와 클릭 시각을 넣는 것"을 앞으로 할 일로 적었다. 우리 SID Transformer는 history 순서를 읽는다.</td></tr>
+<tr><td>50개보다 적게 읽었으면</td><td>앞쪽을 "빈 기사"(모든 칸 0)로 채운다. 빈 기사도 가중 평균에서 빼지 않는다.</td></tr>
+<tr><td>기사 인코더는 하나</td><td>50개 각각에 같은 기사 인코더(같은 가중치)를 쓴다. 후보 5개에도 같은 것을 쓴다.</td></tr>
+</table></div>
+
+<!-- ============ 8 ============ -->
+<h2>8. 점수 · 확률 · 학습</h2>
+<p>여기부터는 두 모델이 <b>완전히 같다</b>. 후보 5개의 기사 벡터를 각각 사용자 u와 내적해 점수 5개를 만든다.</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 860 300" role="img" aria-label="내적, softmax, 손실">
+<text x="16" y="24" class="head">점수 → 확률 → 손실 <tspan class="sm m" font-weight="400">· 설명용 숫자</tspan></text>
+<!-- dot product mini -->
+<text x="16" y="56" class="sm b">내적이란</text>
+<g class="xs" text-anchor="middle">
+<text x="20" y="80" text-anchor="start">u</text>
+<rect x="40" y="68" width="40" height="18" fill="#ffd9b8"/><text x="60" y="81">0.5</text>
+<rect x="82" y="68" width="40" height="18" fill="#ffd9b8"/><text x="102" y="81">−0.2</text>
+<rect x="124" y="68" width="40" height="18" fill="#ffd9b8"/><text x="144" y="81">0.9</text>
+<text x="20" y="104" text-anchor="start">r</text>
+<rect x="40" y="92" width="40" height="18" fill="#dce8fb"/><text x="60" y="105">1.0</text>
+<rect x="82" y="92" width="40" height="18" fill="#dce8fb"/><text x="102" y="105">0.5</text>
+<rect x="124" y="92" width="40" height="18" fill="#dce8fb"/><text x="144" y="105">1.5</text>
+</g>
+<text x="20" y="132" class="xs">0.5×1.0 + (−0.2)×0.5 + 0.9×1.5 = <tspan class="b">1.75</tspan></text>
+<text x="20" y="150" class="xs m">같은 칸끼리 곱해 모두 더한다 (실제 400칸).</text>
+<text x="20" y="166" class="xs m">같은 방향이면 크고, 반대면 작다.</text>
+<!-- softmax bars -->
+<g class="sm">
+<text x="250" y="56" class="b">후보 1 (정답)</text><text x="360" y="56">점수 2.0</text><rect x="440" y="42" width="232" height="22" rx="4" fill="#2a78d6"/><text x="680" y="58" class="b">55.3%</text>
+<text x="250" y="88">후보 2</text><text x="360" y="88">점수 0.5</text><rect x="440" y="74" width="52" height="22" rx="4" fill="#9fb8ec"/><text x="500" y="90">12.3%</text>
+<text x="250" y="120">후보 3</text><text x="360" y="120">점수 1.0</text><rect x="440" y="106" width="85" height="22" rx="4" fill="#9fb8ec"/><text x="533" y="122">20.3%</text>
+<text x="250" y="152">후보 4</text><text x="360" y="152">점수 −0.5</text><rect x="440" y="138" width="19" height="22" rx="4" fill="#9fb8ec"/><text x="467" y="154">4.5%</text>
+<text x="250" y="184">후보 5</text><text x="360" y="184">점수 0.0</text><rect x="440" y="170" width="31" height="22" rx="4" fill="#9fb8ec"/><text x="479" y="186">7.5%</text>
+</g>
+<text x="440" y="214" class="xs m">softmax: 확률 = e^점수 ÷ (다섯 개 e^점수의 합) → 합 100%</text>
+<rect x="250" y="230" width="590" height="56" rx="10" fill="#fff" stroke="#cfd5de"/>
+<text x="266" y="252" class="sm"><tspan class="b">손실 = −log(정답 확률) = −log 0.553 = 0.592.</tspan> 정답 확률이 1에 가까울수록 0.</text>
+<text x="266" y="274" class="xs m">이 손실이 작아지도록 단어 벡터 · self-attention/CNN · 카테고리 표 · 비중 기계를 한꺼번에 고친다.</text>
+</svg>
+<p class="cap"><b>그림 15.</b> 논문 식 (NRMS 11 · 12, NAML 8 · 9). 오답 K = 4라 "5지선다"를 푸는 셈이고, 우리 1pos4neg와 같다. 두 논문 모두 내적이 다층 신경망보다 성능과 속도 모두 좋았다고 적었다.</p>
+</div>
+<div class="tbl"><table>
+<tr><th style="width:30%">학습 · 평가 세부</th><th>내용</th></tr>
+<tr><td>정답 위치</td><td>공개 코드는 학습 때 후보를 [정답, 오답 4] 순서로 넣는다. 후보마다 따로 벡터를 만들어 내적하므로 <b>위치가 점수에 영향을 주지 않는다.</b> (NRMS 논문은 위치 편향을 피하려고 섞었다고 적었다.)</td></tr>
+<tr><td>평가 점수</td><td>평가 때는 후보 하나씩 sigmoid(u · r)를 낸다. sigmoid는 크기 순서를 바꾸지 않으므로 줄 세운 결과는 내적과 같다.</td></tr>
+<tr><td>우리 실행 설정</td><td>batch 32, epoch 5, Adam. 학습률(5e-5 · 1e-4 · 2e-4) × dropout(0.1 · 0.2 · 0.3) 9개 중 validation 절반 Top-1로 고르고 seed 3개. 지표는 Top-1 · AUC · MRR · nDCG@5.</td></tr>
+</table></div>
+
+<!-- ============ 9 ============ -->
+<h2>9. 한 batch가 들어가서 나오기까지 (모양)</h2>
+<p>실제로는 1pos4neg 행 <b>32개</b>를 한 번에 넣는다. 각 단계에서 숫자 표의 모양이 이렇게 바뀐다.</p>
+<div class="fig">
+<svg class="chart" viewBox="0 0 860 300" role="img" aria-label="batch 모양 변화">
+<text x="16" y="24" class="head">batch 32행의 모양 (왼쪽 NRMS · 오른쪽 NAML)</text>
+<g class="sm" text-anchor="middle">
+<!-- headers -->
+<text x="140" y="52" class="b">단계</text><text x="430" y="52" class="b bl">NRMS</text><text x="690" y="52" class="b gr">NAML</text>
+</g>
+<g class="xs">
+<!-- rows -->
+<rect x="16" y="62" width="828" height="30" fill="#f3f4f7"/>
+<text x="26" y="81">읽은 기사 입력 (정수)</text><text x="340" y="81">32 × 50 × 30</text><text x="600" y="81">32 × 50 × 82</text>
+<text x="26" y="111">후보 입력 (정수)</text><text x="340" y="111">32 × 5 × 30</text><text x="600" y="111">32 × 5 × 82</text>
+<rect x="16" y="122" width="828" height="30" fill="#f3f4f7"/>
+<text x="26" y="141">정답 표시</text><text x="340" y="141">32 × 5 (예: 1 0 0 0 0)</text><text x="600" y="141">32 × 5</text>
+<text x="26" y="171">기사 인코더 통과 (읽은 기사)</text><text x="340" y="171">32 × 50 × 400</text><text x="600" y="171">32 × 50 × 400</text>
+<rect x="16" y="182" width="828" height="30" fill="#f3f4f7"/>
+<text x="26" y="201">사용자 인코더 → u</text><text x="340" y="201">32 × 400</text><text x="600" y="201">32 × 400</text>
+<text x="26" y="231">기사 인코더 통과 (후보)</text><text x="340" y="231">32 × 5 × 400</text><text x="600" y="231">32 × 5 × 400</text>
+<rect x="16" y="242" width="828" height="30" fill="#dce8fb"/>
+<text x="26" y="261" class="b">내적 → softmax</text><text x="340" y="261" class="b">32 × 5 확률</text><text x="600" y="261" class="b">32 × 5 확률</text>
+</g>
+<text x="16" y="292" class="xs m">기사 인코더는 한 번에 32 × 50 = 1,600개 기사(읽은 기사) + 160개 기사(후보)를 처리한다. NAML이 기사 하나에 읽는 칸이 더 많아 메모리를 더 쓴다.</text>
+</svg>
+<p class="cap"><b>그림 16.</b> 차이는 맨 위 입력 칸 수(30 대 82)뿐이고, 기사 인코더를 지나면 두 모델 모두 400차원으로 같아진다.</p>
+</div>
+
+<!-- ============ 10 ============ -->
+<h2>10. 나란히 비교와 논문이 보여 준 것</h2>
+<div class="tbl"><table>
+<tr><th style="width:22%"></th><th>NRMS</th><th>NAML</th></tr>
+<tr><td>기사에서 읽는 것</td><td>원 논문: 제목만<br><span class="tag o">우리 추가</span>TODO ①: 제목 + 부제목</td><td>원 논문: 제목 · 본문 · 카테고리 · 하위 카테고리<br><span class="tag o">우리 (A)</span>제목 칸 = 제목 + 부제목, 본문 칸 = 본문 (50칸)</td></tr>
+<tr><td>단어 섞기</td><td>self-attention: 모든 단어 참고, head 20 × 20</td><td>CNN: 양옆 한 칸, 필터 400 · 창 3</td></tr>
+<tr><td>가중 평균(additive attention)</td><td>2번: 단어 → 기사, 기사 → 사용자</td><td>4번: 단어 → 제목, 단어 → 본문, 관점 → 기사, 기사 → 사용자</td></tr>
+<tr><td>사용자</td><td>기사끼리 self-attention → 가중 평균</td><td>가중 평균만</td></tr>
+<tr><td>점수 · 학습</td><td colspan="2">같다: 내적, 후보 5개 softmax, −log 손실</td></tr>
+<tr><td>순서 · 시간</td><td colspan="2">둘 다 모른다 (위치 정보 없음)</td></tr>
+</table></div>
+<div class="tbl"><table>
+<tr><th style="width:22%">논문 원문</th><th>NRMS (EMNLP 2019)</th><th>NAML (IJCAI 2019)</th></tr>
+<tr><td>데이터</td><td colspan="2">같은 MSN 뉴스 로그(2018-12-13 ~ 2019-01-12), 사용자 10,000, 기사 42,255, 노출 445,230. 마지막 1주 test.</td></tr>
+<tr><td>원 논문 설정</td><td>GloVe 300, head 16 × 16 = 256, 질문 200, K = 4, dropout 0.2(단어 벡터만), batch 64</td><td>GloVe 300, 필터 400 · 창 3, 카테고리 100 → 400, 질문 200, K = 4, dropout 0.2(모든 층), batch 100</td></tr>
+<tr><td>결과 (AUC · MRR · nDCG@5 · nDCG@10)</td><td>0.6275 · 0.2985 · 0.3217 · 0.4139</td><td>0.6434 · 0.3411 · 0.3670 · 0.4501</td></tr>
+<tr><td>주요 발견</td><td>기사끼리 관계를 보는 방법(Conv3D · GRU · NRMS)이 낫다. self-attention과 additive attention 각각 도움이 되고, 같이 쓰면 가장 좋다. 파라미터 530K(단어 벡터 제외).</td><td>관점 하나만 쓰면 본문이 가장 강하다(그림 3). 셋을 합치면 더 좋다. 글을 이어 붙여 CNN 하나로 읽는 방법(AUC 0.5909)보다 관점별로 따로 읽는 것이 크게 낫다.</td></tr>
+</table></div>
+<div class="note"><b>두 논문 숫자를 서로 비교하면 안 된다.</b> 같은 데이터인데 같은 기준선 LibFM이 NAML 표에서 0.5880, NRMS 표에서 0.5661로 다르다. 평가 조건이 다르다는 뜻이다. 그래서 "NAML 0.6434 &gt; NRMS 0.6275"로 읽으면 안 되고, NRMS 논문은 NAML과 직접 비교하지 않았다. 우리 실험이 <b>같은 행 · 같은 지표 · 같은 설정 그리드</b>로 두 모델을 돌리는 이유다.</div>
+
+<!-- ============ 11 ============ -->
+<h2>11. 확인 문제 · 용어</h2>
+<details><summary>Q1. 제목 "Brand i Aarhus havn"은 NRMS에 어떤 모양으로 들어가나?</summary>단어 번호 30개(4개 + 0번 26개). 기사 인코더 안에서 단어 벡터 표를 거쳐 30 × 300 숫자 표가 된다.</details>
+<details><summary>Q2. NAML의 본문 칸 50칸에는 실제로 무엇이 들어가나?</summary>(A) 방식이라 본문만 들어간다. 본문 앞 50단어(첫 두세 문장)이고, 기사 90.9%가 50칸에서 잘린다. 부제목은 제목 칸에 들어간다.</details>
+<details><summary>Q3. self-attention 비율 표에서 한 줄의 합은? 그 줄은 무엇을 뜻하나?</summary>1. 한 단어가 다른 모든 단어를 얼마나 참고하는지의 비율이다.</details>
+<details><summary>Q4. NRMS 단어 벡터가 300에서 400차원이 되는 곳은?</summary>self-attention. head 20개가 각자 20차원을 내고, 이어 붙여 400이 된다.</details>
+<details><summary>Q5. NAML CNN에서 "aarhus" 자리의 새 벡터는 어떤 단어들을 보고 만드나?</summary>i · aarhus · havn (자기와 바로 양옆). brand는 창 밖이다.</details>
+<details><summary>Q6. NAML에서 네 관점을 가중 평균하려면 무엇이 같아야 하나?</summary>크기(차원). 그래서 카테고리를 Dense로 100 → 400으로 늘린다.</details>
+<details><summary>Q7. 같은 카테고리의 기사 두 개는 카테고리 관점에서 벡터가 다른가?</summary>같다. 번호 하나로만 정해지기 때문이다.</details>
+<details><summary>Q8. 사용자 인코더에서 NRMS에만 있는 단계는?</summary>읽은 기사끼리 서로 참고하는 self-attention.</details>
+<details><summary>Q9. 읽은 기사 순서를 거꾸로 넣으면 u가 바뀌나?</summary>안 바뀐다. 두 모델 모두 위치 정보를 쓰지 않는다.</details>
+<details><summary>Q10. 정답 점수 2.0, 오답 0.5 · 1.0 · −0.5 · 0.0이면 손실은?</summary>정답 확률 0.553, 손실 −log 0.553 ≈ 0.592.</details>
+
+<div class="tbl"><table>
+<tr><th style="width:24%">용어</th><th>뜻</th></tr>
+<tr><td>벡터 · 차원</td><td>숫자 목록. 숫자 개수가 차원. 의미 지도 위의 위치로 생각하면 쉽다.</td></tr>
+<tr><td>단어 벡터 표 (임베딩)</td><td>단어 번호마다 숫자 300개를 적어 둔 표. fastText로 시작해 학습 중 바뀐다.</td></tr>
+<tr><td>self-attention</td><td>각 단어(또는 기사)가 다른 모든 단어를 얼마나 참고할지 비율을 정해 섞는 방법. NRMS의 핵심.</td></tr>
+<tr><td>head</td><td>self-attention 비율 표 하나. 여러 개를 따로 만들어 다른 관계를 잡고, 결과를 이어 붙인다.</td></tr>
+<tr><td>CNN (1차원 합성곱)</td><td>창 몇 칸을 한 칸씩 밀며 주변 단어를 섞는 방법. 필터 하나 = 패턴 하나. NAML의 단어 읽기.</td></tr>
+<tr><td>additive attention</td><td>여러 벡터에 중요도 점수를 매기고(softmax로 합 1) 가중 평균해 하나로 줄이는 방법. 두 모델 모두 쓴다.</td></tr>
+<tr><td>관점 (view)</td><td>NAML에서 기사를 보는 정보 한 가지. 제목, 본문, 카테고리, 하위 카테고리.</td></tr>
+<tr><td>Dense (ReLU)</td><td>숫자 목록에 학습되는 표를 곱해 크기를 바꾸는 층. ReLU는 음수를 0으로.</td></tr>
+<tr><td>내적</td><td>두 벡터의 같은 칸끼리 곱해 모두 더한 값. 같은 방향일수록 크다.</td></tr>
+<tr><td>softmax</td><td>점수들을 합 100%인 확률로 바꾸는 함수. 큰 점수가 더 큰 몫을 가진다.</td></tr>
+<tr><td>dropout</td><td>학습 때 일부 숫자를 무작위로 0으로 만들어 외우기를 막는 방법.</td></tr>
+</table></div>
+
+<h2>출처</h2>
+<ul>
+<li>Chuhan Wu, Fangzhao Wu, Suyu Ge, Tao Qi, Yongfeng Huang, Xing Xie. "Neural News Recommendation with Multi-Head Self-Attention." EMNLP-IJCNLP 2019, pp. 6389–6394 (NRMS). 원문 PDF로 확인.</li>
+<li>Chuhan Wu, Fangzhao Wu, Mingxiao An, Jianqiang Huang, Yongfeng Huang, Xing Xie. "Neural News Recommendation with Attentive Multi-View Learning." IJCAI 2019, pp. 3863–3869, arXiv 1907.05576 (NAML). 원문 PDF로 확인.</li>
+<li>Microsoft Recommenders (recommenders-team/recommenders @ cc47866): NRMS · NAML 모델 코드와 MIND 예제 설정. 세부는 NRMS 동작 방식 · NAML 동작 방식 · NAML 공부 노트 문서 참고.</li>
+<li>EB-NeRD 칸별 단어 수 · 잘림 비율: 기사 20,738개 전체, 공개 코드 토크나이저 기준 (NAML 동작 방식 문서 5 · 7절).</li>
+</ul>
+</main></body></html>

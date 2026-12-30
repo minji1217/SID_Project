@@ -343,10 +343,10 @@ u = AttLayer2(200)(기사인코더(읽은기사 50개))   # 50 × 400 → 400
 <tr class="hl"><td>그림 2 (전체 구조)</td><td>꼭</td><td>이 노트의 그림 1 · 5와 같은 그림. 왼쪽이 기사 인코더, 오른쪽이 사용자 인코더와 점수.</td></tr>
 <tr class="hl"><td>3.1 News Encoder</td><td>꼭</td><td>제목 · 본문 · 카테고리 인코더와 관점 합치기(attentive pooling). 3절 1 ~ 5단계.</td></tr>
 <tr class="hl"><td>3.2 User Encoder</td><td>꼭</td><td>읽은 기사 가중 평균. 3절 6단계.</td></tr>
-<tr class="hl"><td>3.3 · 3.4 Click Predictor · Training</td><td>꼭</td><td>내적, 오답 K개, softmax와 −log (식 8 · 9). 3절 7단계. 내적이 다층 신경망보다 빠르고 좋았다고 적혀 있다.</td></tr>
+<tr class="hl"><td>3.3 · 3.4 Click Predictor · Training</td><td>꼭</td><td>내적, 오답 K개, softmax와 −log (식 8 · 9). 3절 7단계. 내적이 다층 신경망보다 빠르고 성능도 가장 좋았다고 적혀 있다(원문 확인).</td></tr>
 <tr><td>4.1 설정</td><td>훑기</td><td>데이터 크기와 하이퍼파라미터. NAML 동작 방식 문서 11절 표에 정리.</td></tr>
 <tr><td>4.3 그림 3</td><td>보기</td><td>관점 하나만 쓸 때와 모두 쓸 때 비교. 본문이 가장 강한 단일 관점이었다.</td></tr>
-<tr><td>4.4 그림 4</td><td>보기</td><td>관점 비중. 카테고리 비중이 가장 컸다.</td></tr>
+<tr><td>4.4 그림 4</td><td>보기</td><td>관점 비중. 카테고리 · 하위 카테고리가 가장 크고(둘이 비슷, 약 0.28), 본문(약 0.23) &gt; 제목(약 0.19). 값은 그림에서 눈으로 읽은 것이다.</td></tr>
 <tr><td>1 · 2장</td><td>가볍게</td><td>동기와 관련 연구.</td></tr>
 </table></div>
 
