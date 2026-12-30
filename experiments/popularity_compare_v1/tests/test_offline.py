@@ -85,13 +85,16 @@ def main():
     a = ap.parse_args()
     rng = np.random.default_rng(0)
     root = a.keep or Path(tempfile.mkdtemp(prefix="popcmp_"))
-    exp, raw = root / "data/output/fixedcluster_v1/experiments/c2fixed_a0p5_g1_s42", root / "data/raw"
+    exp, raw = root / "data/output/fixedcluster_v1/experiments" / C.RUN, root / "data/raw"
     sid = np.stack([rng.integers(0, 25, N_ART), rng.integers(0, 128, N_ART), rng.integers(0, 512, N_ART), np.zeros(N_ART, int)], 1)
     small = a.n <= 5000
     sp = {"val": make_split(rng, a.n, 10 ** 8, 0, sid, small), "test": make_split(rng, a.n, 2 * 10 ** 8, 5, sid, small)}
-    (exp / "split").mkdir(parents=True)
-    for k, d in sp.items():
-        d.to_parquet(exp / "split" / C.SPLIT[k])
+    pure = exp.parent / C.PURE                 # 순수 TIGER 의 후보: 문제 수와 후보가 다른 파일
+    sq = {"val": make_split(rng, a.n + 7, 10 ** 8, 0, sid[::-1], small), "test": make_split(rng, a.n + 7, 2 * 10 ** 8, 5, sid[::-1], small)}
+    for e, x in ((exp, sp), (pure, sq)):
+        (e / "split").mkdir(parents=True)
+        for k, d in x.items():
+            d.to_parquet(e / "split" / C.SPLIT[k])
     # 클릭: 정답 기사가 더 자주 눌린 것으로 (인기도가 도움이 되게)
     for s, k in (("train", "val"), ("validation", "test")):
         d = sp[k]
@@ -109,10 +112,10 @@ def main():
                     continue
                 f = root / tm.format(seed=s)
                 f.parent.mkdir(parents=True, exist_ok=True)
-                preds(rng, sp[k], is_sid, small and is_sid, m in ("실험 2", "NRMS")).to_parquet(f)
+                preds(rng, (sq if m == "TIGER" else sp)[k], is_sid, small and is_sid, m in ("실험 2", "NRMS")).to_parquet(f)
     env = {**os.environ, "ROOT": str(root), "PYTHON": sys.executable}
     run = lambda **e: subprocess.run(["bash", str(HERE / "run.sh")], env={**env, **e}, capture_output=True, text=True)   # noqa: E731
-    out = root / "data/output/popularity_compare_v1/result"
+    out = root / "data/output/popularity_compare_v1/result_pure_tiger"
     if a.no_tiger:
         t = time.time()
         r = run(PHASE="compare")
@@ -122,12 +125,12 @@ def main():
     r = run(PHASE="check")
     check(r.returncode != 0 and "checkpoint_best.pt" in r.stdout and not out.exists(), "파일이 없으면 이름을 알려 주고 멈춤")
     T = HERE.parent
-    tr = exp / "train.parquet"
-    sp["val"].to_parquet(tr)
+    tr = pure / "train.parquet"
+    sq["val"].to_parquet(tr)
     procs = []
     for s in C.SEEDS:
         d = root / C.MODELS["TIGER"][2].format(seed=s)
-        cmd = [sys.executable, str(T / "eventc2_tiger_reference_v1/run_reference.py"), "--train", str(tr), "--val", str(exp / "split" / C.SPLIT["val"]), "--test", str(exp / "split" / C.SPLIT["test"]),
+        cmd = [sys.executable, str(T / "eventc2_tiger_reference_v1/run_reference.py"), "--train", str(tr), "--val", str(pure / "split" / C.SPLIT["val"]), "--test", str(pure / "split" / C.SPLIT["test"]),
                "--out-dir", str(d.parent), "--seed", str(s), "--epochs", "1", "--d-model", "32", "--heads", "4", "--d-kv", "8", "--d-ff", "64", "--layers", "1", "--dropout", "0", "--no-sep", "--max-history", "50", "--scheduler", "none", "--lr", "1e-3"]
         procs.append(subprocess.Popen(cmd, env={**env, "OMP_NUM_THREADS": "1", "CUDA_VISIBLE_DEVICES": "", "PYTHONPATH": str(T / "uni_tiger_reference_v1/reference")}, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True))
     for p in procs:
@@ -142,7 +145,11 @@ def main():
         sys.exit(r.stderr[-3000:])
     check(all(f.stat().st_mtime_ns == t for f, t in before.items()), "원래 있던 파일은 하나도 바뀌지 않음")
     df, res = pd.read_csv(out / "per_seed.csv"), json.loads((out / "result.json").read_text())
-    check(res["n_test"] == a.n - 3 and res["n_val"] == a.n - 3, "기록 없는 사용자 3문제를 모든 모델에서 똑같이 뺌")
+    only = res["인기도만"]
+    check(only[C.RUN]["n"] == a.n - 3 and only[C.PURE]["n"] == a.n + 4 and res["n_val"] == {C.RUN: a.n - 3, C.PURE: a.n + 4}, "기록 없는 사용자 3문제를 똑같이 빼고, TIGER 는 자기 문제로 잼")
+    main_t = r.stdout[r.stdout.index("== c3 비중"):r.stdout.index("== 참고")].split("TIGER  |")[1].split("\n")[0]
+    tg = df[(df.model == "TIGER") & (df.w == 1)].groupby("way").test_top1.mean()
+    check(f"{tg['그대로'] * 100:.2f}%" in main_t and f"{(tg['+인기도'] - only[C.PURE]['top1']) * 100:+.2f}%" in main_t, "메인 표의 TIGER 는 비중 1 이고, TIGER 문제의 인기도만 값과 비교함")
     check(len(df) == (4 * 2 + 2) * 3 * 2, "모델 · 비중 · seed · 방법 조합이 모두 있음")
     # TIGER: 저장된 모델로 다시 잰 '그대로' 가 학습 프로그램이 잰 Test 와 같음
     for s in C.SEEDS:

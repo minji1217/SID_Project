@@ -4,9 +4,11 @@
   인기도 = ln(1 + 노출 직전 12시간 클릭 수 / 같은 12시간에 전체 기사 중 가장 많은 클릭 수)     (GRUT 논문 식 9 · 10. 창 길이만 우리에게 맞춤)
   크기 = 그 모델의 Validation 문제 안 후보 점수 표준편차의 평균. 모델마다 점수 단위가 달라 같은 λ 후보표를 쓰려고 나눈다 (순위는 안 바뀜)
   λ = 모델 · seed 마다 Validation 앞 절반 Top-1 이 가장 높은 값 (같으면 작은 쪽). 모두 고른 뒤에 Test 를 한 번 잰다
-  SID 모델 (기준 · 실험 1 · 실험 2 · TIGER) 점수 = c1 + c2 + w · c3.  w = 0.25 (Validation 에서 정한 값) 와 w = 1 (참고)
+  SID 모델 점수 = c1 + c2 + w · c3.  기준 · 실험 1 · 실험 2 는 w = 0.25 (Validation 에서 정한 값), 참고로 w = 1
+  TIGER = RQ-VAE 부터 공개 코드로 만든 순수 TIGER. 점수도 원래대로 w = 1, 참고로 w = 0.25
   클릭 수 = 모든 사용자의 클릭, [노출 시각 − 12시간, 노출 시각). 그 노출의 클릭과 나중 클릭은 들어가지 않는다
-  모든 모델은 같은 문제 · 같은 후보 5개로만 잰다. 후보가 다르거나 빠진 문제가 1% 를 넘으면 멈춘다
+  TIGER 말고는 모두 같은 문제 · 같은 후보 5개로 잰다. 후보가 다르거나 빠진 문제가 1% 를 넘으면 멈춘다
+  TIGER 는 SID 가 달라 후보 파일이 따로다 (같은 규칙 · 같은 seed 로 만듦). 그래서 인기도만 쓴 값도 TIGER 문제로 따로 재서 뺀다
 결과 (이미 있으면 멈춤): picks.json (Test 를 보기 전에 저장), result.json, per_seed.csv
 """
 from __future__ import annotations
@@ -35,28 +37,34 @@ MIN_COMMON = 0.99
 WAYS = ("그대로", "+인기도")
 O = "data/output"
 V2 = f"{O}/fixedcluster_v1/v2"
-RUN = "c2fixed_a0p5_g1_s42"
+RUN, PURE = "c2fixed_a0p5_g1_s42", "tigerrq_s42"          # 후보 폴더: 공통, 순수 TIGER
 # 이름: (SID 모델인가, Validation 점수, Test 점수)
 MODELS = {
     "기준": (True, f"{O}/soft_target_diag_v1/valpred/base_seed{{seed}}.parquet", f"{O}/c2_fixed_v1/transformer/a0p5_g1_seed{{seed}}/test_candidate_scores.parquet"),
     "실험 1": (True, f"{O}/codebook_vector_v1/a0p5_g1_init_seed{{seed}}/val_pred.parquet", f"{O}/codebook_both_v1/test/init_seed{{seed}}.parquet"),
     "실험 2": (True, f"{O}/codebook_vector_v1/a0p5_g1_freeze_seed{{seed}}/val_pred.parquet", f"{O}/codebook_both_v1/test/freeze_seed{{seed}}.parquet"),
-    "TIGER": (True, f"{O}/popularity_compare_v1/tiger_val/seed{{seed}}.parquet", f"{V2}/tiger/{RUN}_seed{{seed}}_v1cfg/test_candidate_scores.parquet"),
+    "TIGER": (True, f"{O}/popularity_compare_v1/tiger_pure_val/seed{{seed}}.parquet", f"{V2}/tiger/{PURE}_seed{{seed}}_v1cfg/test_candidate_scores.parquet"),
     "NAML": (False, f"{V2}/naml/{RUN}_a_sublast_fix/final/best_seed{{seed}}/val_candidate_scores.parquet", f"{V2}/naml/{RUN}_a_sublast_fix/final/best_seed{{seed}}/test_candidate_scores.parquet"),
     "NRMS": (False, f"{V2}/nrms/{RUN}_ts_fix/final/best_seed{{seed}}/val_candidate_scores.parquet", f"{V2}/nrms/{RUN}_ts_fix/final/best_seed{{seed}}/test_candidate_scores.parquet"),
 }
 SPLIT = {"val": "validation_sequences_1pos4neg_half.parquet", "test": "test_sequences_1pos4neg.parquet"}
 # 지금까지 보고한 Test Top-1 (인기도 없음). 다시 잰 '그대로' 값과 맞는지 보기만 한다
 REPORTED = {("기준", 0.25): 30.48, ("실험 1", 0.25): 31.27, ("실험 2", 0.25): 31.61, ("기준", 1.0): 28.87, ("실험 1", 1.0): 30.13,
-            ("실험 2", 1.0): 30.82, ("TIGER", 1.0): 21.53, ("NAML", None): 29.37, ("NRMS", None): 26.24}
+            ("실험 2", 1.0): 30.82, ("TIGER", 1.0): 20.27, ("NAML", None): 29.37, ("NRMS", None): 26.24}
 
 
 def log(msg: str) -> None:
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
-def needed(root: Path, exp: Path, raw: Path, models: list[str]) -> list[Path]:
-    fs = [exp / "split" / f for f in SPLIT.values()] + [raw / s / "behaviors.parquet" for s in ("train", "validation")]
+def groups(models: list[str]) -> dict[str, list[str]]:
+    """후보 폴더 → 그 후보로 잰 모델들."""
+    g = {RUN: [m for m in models if m != "TIGER"], PURE: [m for m in models if m == "TIGER"]}
+    return {k: v for k, v in g.items() if v}
+
+
+def needed(root: Path, exps: Path, raw: Path, models: list[str]) -> list[Path]:
+    fs = [exps / g / "split" / f for g in groups(models) for f in SPLIT.values()] + [raw / s / "behaviors.parquet" for s in ("train", "validation")]
     return fs + [root / t.format(seed=s) for m in models for t in MODELS[m][1:] for s in SEEDS]
 
 
@@ -134,7 +142,7 @@ def load_split(root: Path, exp: Path, models: list[str], split: str, clicks: np.
                 log(f"  {split} {m} seed {s}: 점수가 없는 문제 {(~h).sum():,}개")
             have &= h
     n = int(have.sum())
-    log(f"{split}: 후보 파일 {len(have):,}문제 중 모든 모델에 있는 {n:,}문제로 비교")
+    log(f"{split} ({', '.join(models)}): 후보 파일 {len(have):,}문제 중 모든 모델에 있는 {n:,}문제로 비교")
     if n < MIN_COMMON * len(have):
         sys.exit(f"{split}: 모든 모델에 있는 문제가 {n / len(have):.1%} 뿐이라 멈춤 (서로 다른 후보 파일로 만든 점수인지 확인)")
     art, t = q["art"][have], q["t"][have]
@@ -164,14 +172,17 @@ def score(raw: np.ndarray, w: float | None) -> np.ndarray:
     return raw if w is None else raw[:, :, 0] + raw[:, :, 1] + w * raw[:, :, 2]
 
 
-def variants(models: list[str]) -> list[tuple[str, float | None]]:
-    return [(m, w) for w in (W_MAIN, W_REF) for m in models if MODELS[m][0]] + [(m, None) for m in models if not MODELS[m][0]]
+def variants(models: list[str], ref: bool) -> list[tuple[str, float | None]]:
+    """(모델, c3 비중). ref = 참고 표."""
+    w = lambda m: W_REF if (m == "TIGER") != ref else W_MAIN                  # noqa: E731
+    return [(m, w(m) if MODELS[m][0] else None) for m in models if MODELS[m][0] or not ref]
 
 
-def choose(D: dict, models: list[str]) -> dict:
+def choose(Ds: dict, models: list[str]) -> dict:
     """Validation 만 보고 λ 를 모두 고른다."""
-    out = {"인기도만 val": top1(D["pop"], D["y"] == 1), "모델": []}
-    for m, w in variants(models):
+    out = {"인기도만 val": {g: top1(D["pop"], D["y"] == 1) for g, D in Ds.items()}, "모델": []}
+    for m, w in variants(models, False) + variants(models, True):
+        D = Ds[PURE if m == "TIGER" else RUN]
         for sd in SEEDS:
             s = score(D["S"][m, sd], w)
             size = float(s.std(1).mean())
@@ -183,27 +194,32 @@ def choose(D: dict, models: list[str]) -> dict:
     return out
 
 
-def test_once(D: dict, picks: dict) -> tuple[dict, pd.DataFrame]:
-    full = lambda s: metrics(pd.DataFrame({"label": D["y"].ravel()}), s)     # noqa: E731
+def test_once(Ds: dict, picks: dict) -> tuple[dict, pd.DataFrame]:
+    full = lambda s, D: metrics(pd.DataFrame({"label": D["y"].ravel()}), s)     # noqa: E731
     rows = []
     for p in picks["모델"]:
+        D = Ds[PURE if p["model"] == "TIGER" else RUN]
         s = score(D["S"][p["model"], p["seed"]], p["w"]) / p["size"] + p["λ"] * D["pop"]
-        rows.append({**p, **{f"test_{k}": v for k, v in full(s).items()}})
-    return full(D["pop"]), pd.DataFrame(rows)
+        rows.append({**p, **{f"test_{k}": v for k, v in full(s, D).items()}})
+    return {g: {"n": D["n"], **full(D["pop"], D)} for g, D in Ds.items()}, pd.DataFrame(rows)
 
 
 def report(only: dict, r: pd.DataFrame, models: list[str]) -> list[dict]:
     pc = lambda x: f"{x * 100:.2f}%"                                          # noqa: E731
-    print(f"\n== 인기도만 (모델 없음), Test ==\nTop-1 {pc(only['top1'])} · AUC {only['auc']:.4f} · MRR {only['mrr']:.4f} · nDCG@5 {only['ndcg@5']:.4f}")
+    print("\n== 인기도만 (모델 없음), Test ==")
+    for g, o in only.items():
+        print(f"{'TIGER 문제' if g == PURE else '공통 문제'} {o['n']:,}개: Top-1 {pc(o['top1'])} · AUC {o['auc']:.4f} · MRR {o['mrr']:.4f} · nDCG@5 {o['ndcg@5']:.4f}")
     summ = []
-    for title, ws in ((f"c3 비중 {W_MAIN} (NAML · NRMS 는 c3 가 없어 그대로)", (W_MAIN, None)), (f"참고: c3 비중 {W_REF:g}", (W_REF,))):
+    for title, ref in ((f"c3 비중 {W_MAIN} (TIGER 는 원래대로 1, NAML · NRMS 는 c3 가 없음)", False), (f"참고: c3 비중 {W_REF:g} (TIGER 는 {W_MAIN})", True)):
+        if not variants(models, ref):
+            continue
         print(f"\n== {title}, Test Top-1 (seed 3개 평균) ==")
         print(f"{'모델':<6} | {'그대로':>7} | {'+인기도':>7} | (+인기도) − 인기도만")
         warn = []
-        for m, w in [v for v in variants(models) if v[1] in ws]:
+        for m, w in variants(models, ref):
             g = r[(r.model == m) & (r.w.isna() if w is None else r.w == w)]
             T = {way: g[g.way == way].sort_values("seed").test_top1.to_numpy() for way in WAYS}
-            d = T["+인기도"] - only["top1"]
+            d = T["+인기도"] - only[PURE if m == "TIGER" else RUN]["top1"]
             print(f"{m:<6} | {pc(T['그대로'].mean()):>7} | {pc(T['+인기도'].mean()):>7} | {d.mean() * 100:+.2f}%" + ("" if (d > 0).all() or (d < 0).all() else " (seed 마다 방향 다름)"))
             for way in WAYS:
                 x = g[g.way == way]
@@ -222,13 +238,13 @@ def report(only: dict, r: pd.DataFrame, models: list[str]) -> list[dict]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", type=Path, default=Path("."), help="data/output 이 있는 폴더")
-    ap.add_argument("--exp", type=Path, required=True)
+    ap.add_argument("--exps", type=Path, required=True, help="후보 폴더들이 있는 곳")
     ap.add_argument("--raw", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--models", nargs="+", default=list(MODELS), choices=list(MODELS))
     ap.add_argument("--check", action="store_true", help="필요한 파일이 있는지만 본다")
     a = ap.parse_args()
-    fs = needed(a.root, a.exp, a.raw, a.models)
+    fs = needed(a.root, a.exps, a.raw, a.models)
     miss = [f for f in fs if not f.is_file()]
     print(f"필요한 파일 {len(fs)}개 중 {len(fs) - len(miss)}개 있음")
     for f in miss:
@@ -241,19 +257,19 @@ def main() -> None:
     log("클릭 기록 읽는 중")
     c = load_click_log(a.raw)
     clicks = np.sort(c.a.to_numpy() * BIG + c.t.to_numpy())
-    val = load_split(a.root, a.exp, a.models, "val", clicks)
+    val = {g: load_split(a.root, a.exps / g, ms, "val", clicks) for g, ms in groups(a.models).items()}
     log("Validation 으로 λ 고르는 중")
     picks = choose(val, a.models)
     a.out.mkdir(parents=True, exist_ok=True)
     files[0].write_text(json.dumps(picks, ensure_ascii=False, indent=2), encoding="utf-8")
-    n_val = val["n"]
+    n_val = {g: D["n"] for g, D in val.items()}
     del val
     log("고르기 끝. Test 를 한 번 재는 중")
-    test = load_split(a.root, a.exp, a.models, "test", clicks)
+    test = {g: load_split(a.root, a.exps / g, ms, "test", clicks) for g, ms in groups(a.models).items()}
     only, r = test_once(test, picks)
     summ = report(only, r, a.models)
     r.to_csv(files[2], index=False)
-    files[1].write_text(json.dumps({"window_hours": WINDOW_H, "n_val": n_val, "n_test": test["n"], "인기도만": only, "모델 평균": summ}, ensure_ascii=False, indent=2), encoding="utf-8")
+    files[1].write_text(json.dumps({"window_hours": WINDOW_H, "n_val": n_val, "인기도만": only, "모델 평균": summ}, ensure_ascii=False, indent=2), encoding="utf-8")
     log(f"저장: {a.out}")
     print("POPULARITY_COMPARE_DONE")
 
