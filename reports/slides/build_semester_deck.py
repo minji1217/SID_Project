@@ -123,7 +123,7 @@ for i, (lab, val) in enumerate([("발표", "정민지"), ("일시", "2026. 12. 1
     text(s, f"Meta value {i+1}", x, 908, 700, 32, val, "body", "ink", weight=600, one_line=True)
 
 # ════════ 2. 연구 목표와 질문 ════════
-s = d.new("무엇을 왜 했는지. 연구 질문 RQ1~RQ6을 한 장으로.")
+s = d.new("무엇을 왜 했는지. 연구 질문 RQ1~RQ5을 한 장으로.")
 d.frame(s, "01", "연구 개요", "기사마다 의미 있는 번호(SID)를 붙여 다음 클릭을 맞힌다",
         "SID = 기사를 짧은 번호 4자리로 나타낸 것. 비슷한 기사는 앞자리가 같게 만든다")
 sub(s, "Why heading", MARGIN, 300, 800, "왜", color="ink")
@@ -137,9 +137,8 @@ rows = [["", "연구 질문"],
         ["RQ2", "사건을 어떻게 묶을까 (개체 정규화 vs Entity Linking)"],
         ["RQ3", "Q2 초기화 공간: h 평균(H) vs 잔차 평균(R)"],
         ["RQ4", "SID 모델 단독 성능은 다른 모델 대비 어디쯤인가"],
-        ["RQ5", "인기 · 최신성이 강한 데이터에서 SID가 보태는 몫은"],
-        ["RQ6", "다른 데이터(MIND)에서도 같은가"]]
-table(s, "RQ table", 960, 300, [110, 754], 62, rows, align=["c", "l"], bold_cols=(0,))
+        ["RQ5", "인기 · 최신성이 강한 데이터에서 SID가 보태는 몫은"]]
+table(s, "RQ table", 960, 320, [110, 754], 66, rows, align=["c", "l"], bold_cols=(0,))
 
 # ════════ 3. 데이터와 과제 ════════
 s = d.new("과제 정의와 데이터의 두 특징. 숫자는 보고서 2.3.5절.")
@@ -163,10 +162,10 @@ takeaway(s, "Task takeaway", 840, "무작위는 20%. 인기 · 최신성이 매�
 
 # ════════ 4. 파이프라인과 역할 ════════
 s = d.new("아홉 단계와 역할 분담. 민지 = 전처리, 시퀀스, 1pos4neg 코드 + 11월부터 실험 전체.")
-d.frame(s, "02", "방법", "파이프라인 아홉 단계와 내 역할",
-        "보라 = 내가 코드를 쓴 단계 · 파랑 = 팀원(여민) 코드, 11월부터 설정 · 실행 · 분석은 내가 맡음")
+d.frame(s, "02", "방법", "파이프라인 아홉 단계",
+        "보라 = 데이터 구성 단계 · 파랑 = SID · 추천 모델 단계")
 steps = [("① 원본", "gray"), ("② 전처리 · 사건", "purple"), ("③ RQ-VAE", "blue"), ("④ SID 생성", "blue"),
-         ("⑤ 시퀀스", "purple"), ("⑥ 후보 5개", "purple"), ("⑦ 나누기", "gray"), ("⑧ Transformer", "blue"),
+         ("⑤ 시퀀스", "purple"), ("⑥ 후보 5개", "purple"), ("⑦ 나누기", "purple"), ("⑧ Transformer", "blue"),
          ("⑨ 평가", "blue")]
 chain(s, "Pipe row 1", MARGIN, 330, steps[:5], h=60, size=24, gap=60)
 chain(s, "Pipe row 2", MARGIN + 200, 450, steps[5:], h=60, size=24, gap=60)
@@ -259,7 +258,7 @@ for i, (big, lab, col) in enumerate([("+1.62%p", "카테고리 몫 (SID 없음)"
     text(s, f"Fuse stat {i} value", 1340, y + 20, 484, 80, big, "stat-lg", "brand-blue-deep", size=56, one_line=True)
     text(s, f"Fuse stat {i} label", 1340, y + 110, 484, 36, lab, "card-title", "ink", size=24, weight=700,
          one_line=True)
-takeaway(s, "Fuse takeaway", 860, "12/1에 본 ‘SID 몫 +1.8%p’의 절반 이상은 카테고리 정보였다 (정정) · SID 몫은 작지만 6번 모두 양수")
+takeaway(s, "Fuse takeaway", 860, "12/1에 본 ‘SID 몫 +1.8%p’의 절반 이상은 카테고리 정보였다 · SID 몫은 작지만 6번 모두 양수")
 
 # ════════ 9. 진단: 사건 신호 ════════
 s = d.new("12/2~3 진단. 매칭 효과 쪼개기, c2가 무엇을 따르는지.")
@@ -273,7 +272,7 @@ table(s, "Corr table", MARGIN, 560, [640, 260, 260], 68, [
     ["c2 점수와의 상관", "H", "R"],
     ["Train에서 인기였던 사건", "+0.30", "+0.21"],
     ["사용자가 읽은 사건", "+0.08", "−0.02"]], highlight_rows=(1,), align=["l", "c", "c"])
-sub(s, "Diag side heading", 1340, 310, 480, "왜 그런가 (해석)", color="ink")
+sub(s, "Diag side heading", 1340, 310, 480, "왜 그런가", color="ink")
 bullets(s, "Diag side", 1340, 360, 484, 520, [
     "정답 후보의 사건이 사용자 기록 50개 안에 있는 행이 test H 29% · R 36%뿐",
     "오답도 25% · 30%로 비슷해 사건으로 정답 · 오답이 잘 안 갈림",
@@ -312,7 +311,7 @@ delta_rows(s, "Var bars", MARGIN, 300, 1180, [
     ("설정 넓혀 다시 튜닝", -0.04, False),
     ("SID seed만 바꿔 다시 만들기", -0.25, False),
     ("새 기사 배정 기준 0.3 → 0.1", -0.99, False),
-    ("LLM으로 빈 개체 채우기 (12/10 TODO1)", -0.61, False),
+    ("LLM으로 빈 개체 채우기", -0.61, False),
     ("카테고리마다 C2 K = 3", -0.78, False),
     ("카테고리마다 C2 K = 5", 0.62, False),
     ("카테고리마다 C2 K = 7", 0.07, False),
@@ -388,7 +387,7 @@ bullets(s, "Aux side", 1180, 380, 644, 500, [
     "하드 네거티브 방향(flip · far)으로 바꿔도 23.78 · 23.84% vs 23.83%",
     "흔한 c3 쏠림도 그대로 (37.45 → 37.2%), (c1, c2)는 17.1 → 35%",
 ], gap=14, size=22)
-takeaway(s, "Aux takeaway", 860, "쏠림은 ε 모양이 아니라 ‘정답 번호 맞히기’ 자체에서 커지는 것으로 보인다 (해석)")
+takeaway(s, "Aux takeaway", 860, "쏠림은 ε 모양이 아니라 ‘정답 번호 맞히기’ 자체에서 커지는 것으로 보인다")
 
 # ════════ 14. 정리 ════════
 s = d.new("현재까지의 답과 다음 단계. 12/17 랩미팅에서 정한 방향은 확인 후 채우기.")
@@ -406,7 +405,7 @@ cols = [("확인한 것", [
             "**M3** 흔한 정답 번호일수록 보조 로스 약하게",
             "**M4** 최고 점수 오답과의 간격 벌점",
             "C2 고정 SID에 인기 · 나이 · 카테고리 결합",
-            "M3 · M4 시험 · MIND 재현"])]
+            "NAML · NRMS에도 같은 결합 적용"])]
 for i, (h, items) in enumerate(cols):
     x = MARGIN + i * 592
     hline(s, f"Sum rule {i}", x, 300, 544, color="brand-blue" if i == 0 else "hairline", width_px=3)
@@ -416,10 +415,8 @@ takeaway(s, "Sum takeaway", 860, "다음 아이디어: 하드 네거티브 = ‘
 
 # ════════ 15. 감사 ════════
 s = d.new()
-text(s, "Thanks title", MARGIN, 420, 1728, 130, "들어주셔서 감사합니다", "section-title", "ink")
-text(s, "Thanks subtitle", MARGIN, 570, 1728, 44,
-     "질문 받겠습니다 · 자세한 숫자는 최종 보고서와 부록(랩미팅 발표 자료)에 있습니다", "body-lg", "steel", one_line=True)
-d.footer(s, "코드: github.com/minji1217/SID_Project")
+text(s, "Thanks title", MARGIN, 475, 1728, 130, "들어주셔서 감사합니다", "section-title", "ink", align="c")
+
 
 d.save(OUT)
 probs = check(OUT)

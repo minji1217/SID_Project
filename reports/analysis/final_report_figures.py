@@ -14,8 +14,8 @@ LINE = "#d1d5db"
 H_C = "#257de0"   # 실험 H
 R_C = "#f47230"   # 실험 R
 GRAY = "#9ca3af"
-MJ_FILL, MJ_STROKE = "#e8f1fc", "#257de0"   # 민지
-YM_FILL, YM_STROKE = "#f3f4f6", "#6b7280"   # 여민
+MJ_FILL, MJ_STROKE = "#e8f1fc", "#257de0"   # 데이터 구성
+YM_FILL, YM_STROKE = "#f3f4f6", "#6b7280"   # 모델
 
 W = 960  # 모든 그림 가로 (px, 화면 배율 2로 뜸)
 
@@ -53,19 +53,19 @@ def fig_pipeline():
         ("④", "SID 생성", "(c1, c2, c3, c4)", "ym"),
         ("⑤", "시퀀스", "running history", "mj"),
         ("⑥", "1pos4neg", "정답 1 + 오답 4", "mj"),
-        ("⑦", "나누기", "val · test", "ym"),
+        ("⑦", "나누기", "val · test", "mj"),
         ("⑧", "Transformer", "후보 SID 점수", "ym"),
         ("⑨", "예측·평가", "Top-1 · AUC 등", "ym"),
     ]
     bw, bh, gap = 96, 78, 10
     x0, y0 = 7, 58
     out = [DEFS]
-    out.append(t(14, 26, "단계별 코드 작성 담당", 15, SUB, 600))
+    out.append(t(14, 26, "파이프라인 아홉 단계", 15, SUB, 600))
     # 범례
     out.append(box(214, 12, 18, 18, MJ_FILL, MJ_STROKE, 4))
-    out.append(t(238, 26, "민지 (이 저장소)", 14, INK))
-    out.append(box(370, 12, 18, 18, YM_FILL, YM_STROKE, 4))
-    out.append(t(394, 26, "여민 (모델 코드)", 14, INK))
+    out.append(t(238, 26, "데이터 구성", 14, INK))
+    out.append(box(350, 12, 18, 18, YM_FILL, YM_STROKE, 4))
+    out.append(t(374, 26, "SID · 추천 모델", 14, INK))
     for i, (n, a, b, who) in enumerate(steps):
         x = x0 + i * (bw + gap)
         f, s = (MJ_FILL, MJ_STROKE) if who == "mj" else (YM_FILL, YM_STROKE)
@@ -78,8 +78,8 @@ def fig_pipeline():
     # 아래 띠: v2 재실험 · 결합 실험
     yb = y0 + bh + 26
     out.append(box(x0, yb, 9 * bw + 8 * gap, 56, "#fff", MJ_STROKE, 10, 1.5, "6 4"))
-    out.append(t(x0 + 16, yb + 23, "v2 재실험 (③ ~ ⑨, 실험 V1 · H · R × seed 3개)과 재학습 없는 결합 실험, NRMS · TIGER 비교", 14.5, INK, 600))
-    out.append(t(x0 + 16, yb + 44, "→ 여민 코드를 그대로 쓰고, 설정 · 실행 · 분석은 민지가 전 과정 수행", 13.5, SUB))
+    out.append(t(x0 + 16, yb + 23, "실험: SID 설계 비교(H · R · C2 고정), 재학습 없는 점수 결합, NRMS · NAML · TIGER 비교", 14.5, INK, 600))
+    out.append(t(x0 + 16, yb + 44, "모든 실험은 Transformer seed 3개로 반복하고, 설정은 validation으로만 고름", 13.5, SUB))
     h = yb + 56 + 10
     return f'<svg width="{W}" height="{h}" viewBox="0 0 {W} {h}">{"".join(out)}</svg>'
 
