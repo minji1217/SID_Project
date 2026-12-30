@@ -1,0 +1,161 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>SURGE 그림 모음</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: 논문 읽기 자료, 단계별 그림을 순서대로 훑어보는 참고 문서
+   IDEA 지하철 노선도처럼 3.1 → 3.4를 한 줄로 잇고, 역마다 그림을 건다
+   PICTURE 맨 위 파이프라인 띠(4개 역)와 각 단계의 실제 숫자 그림
+   COLOUR 흰 바탕, 먹 #14181F, 그림과 같은 진한 파랑 #1F3F99, 단계색 4개
+   TYPE Noto Sans KR 800 제목 + Noto Sans KR 본문
+   LAYOUT 제목과 결론 한 줄, 노선 띠, 그 아래 단계별로 요약 + 그림 세로 나열; 폰도 같은 순서 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f131a);--ink:light-dark(#14181f,#e8ebf1);--mute:light-dark(#5b6577,#a3acbb);--line:light-dark(#e3e6eb,#2a313d);--deep:light-dark(#1f3f99,#9db4ff);--card:light-dark(#f4f6f9,#161c26);--c1:#4c7bf4;--c2:#6e56cf;--c3:#3fa374;--c4:#e8590c}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,46px);line-height:1.1;letter-spacing:-.02em;font-weight:800;margin:0 0 12px}
+.lead{font-size:17px;max-width:62em;margin:0;color:var(--ink)}
+.note{font-size:14px;color:var(--mute);margin-top:10px}
+.route{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:28px;position:relative}
+.route::before{content:"";position:absolute;left:10%;right:10%;top:22px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3),var(--c4),var(--deep))}
+.stop{position:relative;text-align:center;text-decoration:none;color:var(--ink);padding:0 8px}
+.dot{display:block;width:52px;height:52px;margin:0 auto 10px;border-radius:50%;background:var(--bg);border:8px solid var(--k);font-weight:800;line-height:36px;font-size:15px;color:var(--k)}
+.stop b{display:block;font-size:17px}
+.stop span{display:block;font-size:14px;color:var(--mute);line-height:1.4;margin-top:2px}
+.stop:hover b{color:var(--deep)}
+section{border-top:1px solid var(--line)}
+.head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:start;margin-bottom:22px}
+.num{width:56px;height:56px;border-radius:50%;background:var(--k);color:#fff;font-weight:800;font-size:18px;display:grid;place-items:center}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.2;letter-spacing:-.01em;margin:4px 0 8px}
+.sum{margin:0;max-width:64em}
+figure{margin:0 0 30px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+figure a{display:block;border-radius:8px;overflow:hidden;background:#fff}
+figure img{display:block;width:100%;height:auto}
+figcaption{font-size:15px;color:var(--mute);margin-top:10px;line-height:1.5}
+figcaption b{color:var(--ink)}
+.flow{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.flow li{font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+.end{background:var(--card)}
+.end p{margin:0 0 8px;max-width:64em}
+@media(max-width:600px){.route{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:22px}.route::before{display:none}.head{grid-template-columns:minmax(0,1fr)}.num{width:44px;height:44px;font-size:15px}figure{padding:8px}}
+</style>
+
+<header class="band">
+  <div class="wrap">
+    <h1>SURGE 단계별 그림 모음</h1>
+    <p class="lead">클릭 기록을 그래프로 잇고(3.1), 이웃끼리 섞어 다듬고(3.2), 관심 덩어리로 묶은 뒤(3.3), 후보와 관련된 덩어리만 시간순으로 읽어 클릭을 예측해요(3.4). 단계마다 같은 예시 기록 8개의 실제 숫자로 그린 그림을 순서대로 모으고, 마지막에 논문의 실험 결과를 붙였어요.</p>
+    <p class="note">모든 숫자는 설명용 값이에요. 3.2는 노드 4개(2차원), 나머지는 기록 8개(3차원: 스포츠·정치·요리) 예시이고, 후보는 정치예요. 그림을 누르면 원본 크기로 열려요.</p>
+    <nav class="route" aria-label="단계">
+      <a class="stop" href="#s31" style="--k:var(--c1)"><i class="dot">3.1</i><b>그래프</b><span>비슷한 클릭끼리 선으로</span></a>
+      <a class="stop" href="#s32" style="--k:var(--c2)"><i class="dot">3.2</i><b>융합</b><span>이웃을 섞어 노드를 또렷하게</span></a>
+      <a class="stop" href="#s33" style="--k:var(--c3)"><i class="dot">3.3</i><b>풀링</b><span>노드를 관심 덩어리로</span></a>
+      <a class="stop" href="#s34" style="--k:var(--c4)"><i class="dot">3.4</i><b>AUGRU·예측</b><span>관련 덩어리만 시간순으로</span></a>
+      <a class="stop" href="#s4" style="--k:var(--deep)"><i class="dot">4</i><b>실험 결과</b><span>성능·빼 보기·학습 시간</span></a>
+    </nav>
+  </div>
+</header>
+
+<section class="band" id="s31" style="--k:var(--c1)">
+  <div class="wrap">
+    <div class="head"><div class="num">3.1</div><div>
+      <h2>모든 쌍의 유사도를 재고, 상위 ε 칸만 선으로 남겨 클러스터를 만든다</h2>
+      <p class="sum">유사도 행렬 M을 행렬 전체 순위로 잘라 0/1 인접 행렬 A를 만들어요. 정치 4개는 서로 다 이어진 클러스터, 잡음·요리는 외톨이가 돼요. 이 A가 뒤의 섞기, 배정, 벌점에 계속 쓰여요.</p>
+    </div></div>
+    <figure><a href="figures/3.1_그래프만들기.png"><img src="figures/3.1_그래프만들기.png" alt="유사도 행렬 M에서 상위 ε 칸을 골라 인접 행렬 A와 그래프를 만드는 과정" loading="lazy"></a>
+      <figcaption><b>그래프 만들기.</b> M → 상위 ε → A → 그래프. 순위가 전체 기준이라 노드마다 이웃 수가 달라요.</figcaption></figure>
+  </div>
+</section>
+
+<section class="band" id="s32" style="--k:var(--c2)">
+  <div class="wrap">
+    <div class="head"><div class="num">3.2</div><div>
+      <h2>클러스터 안 1-hop 이웃 중 후보와 관련 있는 노드에게서 더 받아 노드 벡터를 또렷하게</h2>
+      <p class="sum">노드마다 α(내가 동네의 대표인가)와 β(내가 후보와 관련 있나)를 구하고, 이웃마다 α + β를 softmax해 몫 E를 정해요. α는 행 전체에 똑같이 붙어 약분되기 때문에 실제로 몫을 가르는 건 β예요. 받은 가중 평균은 잔차로 자기 벡터에 덧붙여요.</p>
+      <ul class="flow"><li>α, β 계산</li><li>E = softmax(α + β)</li><li>α 약분</li><li>h′ = σ(W<sub>a</sub>E·h + h)</li></ul>
+    </div></div>
+    <figure><a href="figures/3.2_알파베타_E.png"><img src="figures/3.2_알파베타_E.png" alt="α와 β 표, P1 행의 E 계산, h′ 식" loading="lazy"></a>
+      <figcaption><b>α·β로 E 만들기.</b> P1의 이웃 넷이 받는 몫 .261 / .260 / .262 / .217. α를 빼고 β만으로 계산해도 같아요.</figcaption></figure>
+    <figure><a href="figures/식8_softmax_약분.png"><img src="figures/식8_softmax_약분.png" alt="식 8 softmax에서 α가 분자와 분모에서 약분되는 과정" loading="lazy"></a>
+      <figcaption><b>식 (8) 약분.</b> e<sup>α</sup> = 2.718이 분자와 분모의 모든 항에 곱해져 지워지는 모습을 숫자로.</figcaption></figure>
+    <figure><a href="figures/E곱h_h프라임.png"><img src="figures/E곱h_h프라임.png" alt="E와 h를 곱해 가중 평균을 만들고 잔차를 더해 h′를 얻는 과정" loading="lazy"></a>
+      <figcaption><b>E·h와 h′.</b> P1: E·h = (0.91, 0.11), h′ = (1.91, 0.21). 가장자리 Q는 정치 쪽으로 끌려가요(1.58, 0.65).</figcaption></figure>
+  </div>
+</section>
+
+<section class="band" id="s33" style="--k:var(--c3)">
+  <div class="wrap">
+    <div class="head"><div class="num">3.3</div><div>
+      <h2>이웃 합으로 노드를 덩어리 m개에 나눠 담고, 덩어리 벡터·관련도·연결을 만든다</h2>
+      <p class="sum">이어진 노드의 h′를 그냥 더한 동네 벡터를 W<sub>p</sub>의 덩어리 기준 벡터와 내적해 배정표 S를 얻어요. S의 열로 노드를 퍼 담아 덩어리 벡터 h* = Sᵀh′, 관련도 γ* = Sᵀγ, 연결 A* = SᵀAS를 만들고, 벌점 셋이 배정을 바로잡아요. 융합이 노드를 손질했다면 풀링은 줄 자체를 관심 단위로 다시 짜요.</p>
+      <ul class="flow"><li>A·h′ 이웃 합</li><li>W<sub>p</sub> 내적 → softmax = S</li><li>h* = Sᵀh′</li><li>A* = SᵀAS</li><li>L<sub>M</sub>, L<sub>A</sub>, L<sub>P</sub></li></ul>
+    </div></div>
+    <figure><a href="figures/A곱h프라임_이웃합.png"><img src="figures/A곱h프라임_이웃합.png" alt="A의 2번 행으로 이어진 노드의 h′만 골라 더하는 과정" loading="lazy"></a>
+      <figcaption><b>A·h′ 이웃 합.</b> A가 0/1이라 곱하기 = 이어진 노드만 고르기. 2번 노드의 이웃 합 (0.22, 4.06, 0.46).</figcaption></figure>
+    <figure><a href="figures/S계산_행렬.png"><img src="figures/S계산_행렬.png" alt="A, h′, 이웃 합, 덩어리 점수, 배정표 S를 행렬로 나란히 보여 주고 W_p 내적을 풀어 쓴 그림" loading="lazy"></a>
+      <figcaption><b>S 계산 전체.</b> 동네 벡터와 덩어리 기준 w<sub>k</sub>의 내적 = 맞춤 점수 → softmax. 합이라서 .992로 또렷하고, 평균이면 .668로 애매해요.</figcaption></figure>
+    <figure><a href="figures/W_p_역할.png"><img src="figures/W_p_역할.png" alt="W_p 행렬의 행이 덩어리 기준 방향이고, 같은 이웃 집합이면 같은 S 행이 되며, W_p는 학습으로 정해진다는 그림" loading="lazy"></a>
+      <figcaption><b>W<sub>p</sub>의 역할.</b> 행 하나 = 덩어리 하나의 기준 방향(모든 칸이 학습값). 동네 벡터와 내적해 맞춤 점수를 내요. 이웃 집합이 같은 정치 2·5·7·8번은 배정이 똑같고 내용(h′)만 달라요. W<sub>p</sub>는 공식이 아니라 손실의 기울기로 "그 덩어리로 가야 할 동네 벡터" 쪽으로 끌려가며 학습돼요.</figcaption></figure>
+    <figure><a href="figures/Ah_곱하기_Wp_S.png"><img src="figures/Ah_곱하기_Wp_S.png" alt="동네 벡터 행렬과 W_p 전치 행렬을 곱해 점수 Z를 만들고 행마다 softmax해 S를 얻는 실제 행렬 계산" loading="lazy"></a>
+      <figcaption><b>(A·h′) × W<sub>p</sub>ᵀ 실제 행렬 곱.</b> (8 × 3) × (3 × 3) = (8 × 3). 칸 Z<sub>ik</sub>는 노드 i의 동네 벡터와 덩어리 기준 w<sub>k</sub>의 내적이에요. 2번 노드는 w₂와 내적 5.64 → e<sup>Z</sup> 280.34 → ÷ 286.82 = .977로 정치 덩어리에 가요.</figcaption></figure>
+    <figure><a href="figures/S전치h프라임_덩어리벡터.png"><img src="figures/S전치h프라임_덩어리벡터.png" alt="S의 열로 노드 h′를 가중합해 덩어리 벡터 h*를 만드는 과정" loading="lazy"></a>
+      <figcaption><b>h* = Sᵀh′.</b> 덩2 열(정치 4개 .992)로 퍼 담아 h*<sub>2</sub> = (0.43, 4.01, 0.54). 합이라 열 합 4.5만큼 길어요.</figcaption></figure>
+    <figure><a href="figures/감마별_덩어리관련도.png"><img src="figures/감마별_덩어리관련도.png" alt="노드별 γ를 S 비율만큼 덩어리별로 나눠 담아 더해 γ*를 만드는 계산" loading="lazy"></a>
+      <figcaption><b>γ* = Sᵀγ.</b> 노드의 후보 관련도 γ를 덩어리에 속한 비율 S만큼 쪼개 담아 열마다 더해요. 정치 노드 4개가 γ ≈ 0.23씩을 거의 통째로 덩2에 넣어 γ* = (0.042, 0.933, 0.024). h* = Sᵀh′와 같은 S 열로 모은 짝이라, AUGRU 걸음 k에서 h*<sub>k</sub>를 γ*<sub>k</sub>만큼 반영해요.</figcaption></figure>
+    <figure><a href="figures/A별_덩어리그래프.png"><img src="figures/A별_덩어리그래프.png" alt="AS와 SᵀAS를 계산해 덩어리 그래프 A*를 만드는 과정" loading="lazy"></a>
+      <figcaption><b>A* = SᵀAS.</b> 덩어리 안 연결이 대각선(정치 15.85), 덩어리 사이 연결이 비대각선이에요.</figcaption></figure>
+    <figure><a href="figures/벌점3개_LM_LA_LP.png"><img src="figures/벌점3개_LM_LA_LP.png" alt="벌점 L_M, L_A, L_P의 계산" loading="lazy"></a>
+      <figcaption><b>벌점 셋.</b> L<sub>M</sub> 1.74(이어진 노드는 같은 덩어리로), L<sub>A</sub> 0.35(한 덩어리에 몰리게), L<sub>P</sub> 23.0(덩어리 순서 = 시간 순서). L<sub>P</sub>는 합으로 계산해 순서보다 크기에 반응해요.</figcaption></figure>
+    <figure><a href="figures/외톨이_노드_한계.png"><img src="figures/외톨이_노드_한계.png" alt="외톨이 노드가 후보와 관련 있을 때 노드 단위와 덩어리 단위에서 받는 대우 비교, 애매한 노드와의 차이, 리뷰어 메모" loading="lazy"></a>
+      <figcaption><b>외톨이 노드의 한계.</b> 요리 후보일 때 외톨이 6번은 노드 단위 γ = 0.63, h<sub>g</sub>의 요리 0.66으로 잘 잡혀요. 하지만 배정이 퍼져 γ*는 요리 0.41 ≈ 정치 0.40이 되고, AUGRU 흐름에서는 요리가 가장 작아요(0.10). 애매한 노드는 클러스터에 흡수되고, 외톨이는 고립돼요. 배정에 후보가 들어가지 않는 게 원인이에요.</figcaption></figure>
+  </div>
+</section>
+
+<section class="band" id="s34" style="--k:var(--c4)">
+  <div class="wrap">
+    <div class="head"><div class="num">3.4</div><div>
+      <h2>덩어리를 시간순으로 AUGRU에 넣되 후보와 관련된 덩어리만 기억을 바꾸고, 그 흐름으로 예측</h2>
+      <p class="sum">걸음마다 업데이트 문 u를 덩어리의 후보 관련도 γ*로 줄여(ũ = γ*u) 무관한 덩어리는 그냥 지나가게 해요. 마지막 상태 h<sub>s</sub>(관심의 흐름)를 h<sub>g</sub>(후보 관련 클릭의 양)·후보와 함께 MLP에 넣어 클릭 확률을 내고, 교차 엔트로피에 벌점 셋을 더해 전부 함께 학습해요.</p>
+      <ul class="flow"><li>h*<sub>1</sub> → h*<sub>2</sub> → h*<sub>3</sub></li><li>ũ = γ* × u</li><li>h<sub>s</sub></li><li>MLP(h<sub>s</sub> ∥ h<sub>g</sub> ∥ h<sub>t</sub> ∥ h<sub>g</sub>⊙h<sub>t</sub>)</li></ul>
+    </div></div>
+    <figure><a href="figures/3.4_AUGRU_정리.png"><img src="figures/3.4_AUGRU_정리.png" alt="덩어리 줄, AUGRU 세 걸음의 실제 숫자, 마지막 상태 비교, 예측과 손실" loading="lazy"></a>
+      <figcaption><b>3.4 한 장 정리.</b> 정치 걸음만 ũ가 열려 h<sub>s</sub> = (0.12, 0.79, 0.14). GRU였다면 (0.33, 0.67, 0.21)로 섞여요.</figcaption></figure>
+    <figure><a href="figures/GRU_vs_AUGRU.png"><img src="figures/GRU_vs_AUGRU.png" alt="같은 덩어리 줄을 GRU와 AUGRU로 읽은 결과 비교" loading="lazy"></a>
+      <figcaption><b>GRU vs AUGRU.</b> W<sub>u</sub>·U<sub>u</sub>는 모든 걸음이 공유하니 입력마다 다르게 못 열어요. γ*가 후보마다 다른 문을 만들어요. 요리 후보면 요리 흐름이 남아요.</figcaption></figure>
+    <figure><a href="figures/희석_DIN_DIEN_vs_SURGE.png"><img src="figures/희석_DIN_DIEN_vs_SURGE.png" alt="기록 246개 속 축구 클릭 10개를 DIN·DIEN과 SURGE가 다루는 방식 비교" loading="lazy"></a>
+      <figcaption><b>DIN·DIEN vs SURGE.</b> 클릭 단위 softmax는 합이 1이라, 긴 기록에선 무관한 클릭 236개가 몫의 54%를 가져가고(희석) 조금씩 지워요(누수). 축구 기억은 0.18이에요. 문(γ) 계산만 보면 덩어리 단위도 거의 같아요(0.17). 차이는 융합으로 쓰는 벡터 h′가 또렷해지고, 풀링으로 h* = 합이라 내용이 강해지고 걸음이 246 → 3으로 줄어드는 데서 와요. 점수 γ는 원래 h로 계산해서 융합이 바꾸지 않아요.</figcaption></figure>
+    <figure><a href="figures/관련도와_순서.png"><img src="figures/관련도와_순서.png" alt="후보 관련도와 시간 순서가 함께 작동하는 방식" loading="lazy"></a>
+      <figcaption><b>관련도 × 순서.</b> 먼저 후보 관련도로 고르고, 고른 것 중에서는 나중 덩어리일수록 마지막 상태에 크게 남아요. 타임스탬프는 쓰지 않아요.</figcaption></figure>
+    <figure><a href="figures/h_s와_h_g_만드는법.png"><img src="figures/h_s와_h_g_만드는법.png" alt="h_s와 h_g를 각각 어떻게 만드는지" loading="lazy"></a>
+      <figcaption><b>h<sub>s</sub>와 h<sub>g</sub>.</b> h<sub>s</sub>는 AUGRU 마지막 상태(흐름), h<sub>g</sub> = Σγh′(양, 풀링 전 노드 전체). 둘은 다른 정보라 함께 넣어요.</figcaption></figure>
+    <figure><a href="figures/h_g_만들기와_효과.png"><img src="figures/h_g_만들기와_효과.png" alt="점수 줄(β→γ)과 내용 줄(h′)이 각각 h_g, S, γ*를 만드는 흐름도와 후보별 h_g 계산, h_s와의 비교" loading="lazy"></a>
+      <figcaption><b>h<sub>g</sub> 만들기와 효과.</b> 점수 γ = softmax(β)는 원래 h로("얼마나"), 내용 h′는 융합으로("무엇을") 만들어져 h<sub>g</sub> = Σγh′에서 만나요. 융합은 점수를 바꾸지 않고 내용을 또렷하게 해요. 후보가 정치면 h<sub>g</sub> 정치 0.96, 요리면 요리 0.66. 외톨이 관련 노드도 노드 단위라 그대로 잡혀요.</figcaption></figure>
+    <figure><a href="figures/예측층_hs_hg.png"><img src="figures/예측층_hs_hg.png" alt="예측층 MLP에 네 조각을 넣어 클릭 확률을 내는 과정" loading="lazy"></a>
+      <figcaption><b>예측층.</b> MLP [100, 64] → ŷ. 읽기(h<sub>g</sub>)를 빼면 AUC가 Taobao 0.8906 → 0.8578, Kuaishou 0.8525 → 0.8422로 떨어져요.</figcaption></figure>
+  </div>
+</section>
+
+<section class="band" id="s4" style="--k:var(--deep)">
+  <div class="wrap">
+    <div class="head"><div class="num">4</div><div>
+      <h2>두 데이터 모두 가장 높고, 기록이 길수록 차이가 커진다</h2>
+      <p class="sum">Taobao(평균 기록 길이 39.85)와 Kuaishou(245.88)에서 AUC·GAUC·MRR·NDCG@2 모두 1위예요. 구성 요소를 빼 보면 융합과 풀링이 가장 큰 몫을 하고, 풀링으로 줄을 줄여 학습도 빨라요. 이 그림의 숫자만 설명용이 아니라 논문 표 그대로예요.</p>
+      <ul class="flow"><li>RQ1 전체 성능 (Table 2)</li><li>RQ3 빼 보기 (Table 4)</li><li>RQ2 학습 시간 (Table 3)</li></ul>
+    </div></div>
+    <figure><a href="figures/4_실험결과.png"><img src="figures/4_실험결과.png" alt="Table 2 AUC, Table 4 ablation, Table 3 학습 시간 막대 그래프" loading="lazy"></a>
+      <figcaption><b>실험 결과.</b> AUC 2위 대비 Taobao +0.024, Kuaishou +0.037. 융합을 빼면 Kuaishou 0.8525 → 0.7149. Taobao 학습 14.96분으로 가장 빨라요. α를 빼도 떨어진다는 결과는 식 (8)의 약분과 맞지 않아 주황으로 표시했어요.</figcaption></figure>
+  </div>
+</section>
+
+<section class="band end">
+  <div class="wrap">
+    <h2>한 줄로 이으면</h2>
+    <p>비슷한 클릭만 선으로 잇고(울타리), 그 안에서 후보와 관련된 이웃에게서 더 받아 다듬고(β), 친구 합으로 관심 덩어리에 나눠 담은 뒤(S), 후보와 관련된 덩어리만 시간순으로 기억해(γ*·AUGRU) 클릭을 맞혀요.</p>
+    <p class="note">읽기 노트(SURGE 논문 다시 읽기)의 설명용 예시와 같은 숫자예요. 논문의 α 밸브와 L<sub>P</sub>는 식 그대로면 의도대로 작동하지 않고, 공개 코드에는 S와 벌점이 없어요.</p>
+  </div>
+</section>
+
+</body></html>
